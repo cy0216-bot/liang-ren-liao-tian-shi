@@ -110,7 +110,8 @@
   }
   .field input::placeholder{color:var(--muted);opacity:.75}
   .field input:focus{border-color:var(--pine);outline:none;box-shadow:0 0 0 3px var(--pine-soft)}
-  #codeInput{text-transform:uppercase;letter-spacing:.22em;font-weight:700;text-align:center;font-size:19px}
+  .field .hint{margin:8px 2px 0;font-size:13px;line-height:1.65;color:var(--muted)}
+  #codeInput,#customCodeInput{letter-spacing:.08em;font-weight:700;text-align:center;font-size:18px}
 
   .btn{
     width:100%;min-height:54px;
@@ -210,12 +211,21 @@
   .invite.show{display:block}
   .invite p{margin:0 0 6px;font-size:14px;line-height:1.7;color:var(--muted)}
   .invite .code{
-    font-size:34px;font-weight:800;letter-spacing:.18em;
+    font-size:clamp(22px,7vw,34px);font-weight:800;letter-spacing:.12em;
     margin:8px 0 4px;color:var(--pine-deep);
     font-variant-numeric:tabular-nums;
+    word-break:break-all;line-height:1.35;
   }
   @media (prefers-color-scheme:dark){.invite .code{color:var(--pine)}}
   .invite .btn{max-width:300px;margin:14px auto 0;min-height:48px}
+  .invite{position:relative}
+  .invite-close{
+    position:absolute;top:8px;right:8px;
+    width:34px;height:34px;border-radius:50%;
+    border:none;background:transparent;color:var(--muted);
+    font-size:18px;line-height:1;
+  }
+  .invite-close:hover{color:var(--ink);background:var(--pine-soft)}
   .waiting-dots::after{content:"";animation:dots 1.6s steps(4) infinite}
   @keyframes dots{0%{content:""}25%{content:"·"}50%{content:"··"}75%{content:"···"}}
   @media (prefers-reduced-motion:reduce){.waiting-dots::after{animation:none;content:"···"}}
@@ -248,7 +258,11 @@
   }
   .row.mine .bubble{background:var(--mine);color:var(--mine-ink);border-bottom-right-radius:6px}
   .row.theirs .bubble{background:var(--theirs);border:1px solid var(--line);border-bottom-left-radius:6px}
-  .time{font-size:11px;color:var(--muted);margin:4px 6px 0}
+  .time{font-size:11px;color:var(--muted);margin:4px 6px 0;display:flex;gap:6px;align-items:center}
+  .read-state{font-weight:700}
+  .read-state.read{color:var(--pine)}
+  @media (prefers-color-scheme:dark){.read-state.read{color:var(--pine)}}
+  .read-state.unread{color:var(--coral)}
   .typing{
     display:none;align-self:flex-start;
     margin-top:10px;padding:12px 16px;
@@ -303,22 +317,29 @@
         <div class="pulse"></div>
       </div>
       <h1 id="lobbyTitle">兩個人，說說話</h1>
-      <p class="lede" id="lobbyLede">不用註冊、不用登入。取個名字，建立房間，把連結和房間代碼傳給對方，兩個人同時在線就能即時聊天。</p>
+      <p class="lede" id="lobbyLede">不用註冊、不用登入。取個名字，建立房間，把連結和房間代碼傳給對方就能聊天。對方不在線也可以先留言，他上線就會看到，你這邊也會顯示已讀。</p>
 
       <p class="error" id="lobbyError" role="alert"></p>
 
       <div class="field">
         <label for="nameInput">你的名字</label>
         <input id="nameInput" type="text" maxlength="12" placeholder="例如：阿耀" autocomplete="off" />
+        <p class="hint">兩個人請用不同的名字。下次回來用同一個名字和同一組代碼，就能看到之前的訊息和已讀狀態。</p>
       </div>
 
-      <button class="btn btn-primary" id="createBtn" type="button">建立房間，等對方進來</button>
+      <div class="field" id="customCodeField">
+        <label for="customCodeInput">自訂房間代碼（可留空）</label>
+        <input id="customCodeInput" type="text" maxlength="24" placeholder="例如：yaoyao2026" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <p class="hint">留空會自動產生一組。自訂代碼可用 4–24 個英文字母、數字、中文、- 或 _，建議至少 8 個字、英數混合、獨一無二，不要用太好猜的（例如生日、123456），也不要跟別人的房間重複。</p>
+      </div>
+
+      <button class="btn btn-primary" id="createBtn" type="button">建立房間，開始聊天</button>
 
       <div class="divider" id="joinDivider">或是加入對方的房間</div>
 
       <div class="field" id="codeField">
         <label for="codeInput">房間代碼</label>
-        <input id="codeInput" type="text" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <input id="codeInput" type="text" maxlength="24" placeholder="輸入對方的代碼" autocomplete="off" autocapitalize="off" spellcheck="false" />
       </div>
       <button class="btn btn-ghost" id="joinBtn" type="button">用代碼加入聊天</button>
       <button class="btn btn-ghost" id="showAllBtn" type="button" style="display:none;margin-top:12px">我想自己建立房間</button>
@@ -326,12 +347,13 @@
       <div class="how" id="howBox">
         <h2>怎麼邀請對方</h2>
         <ol>
-          <li><span>先取好名字，按<b>「建立房間」</b>，會拿到一組房間代碼。</span></li>
-          <li><span>把<b>這個頁面的連結和代碼</b>一起傳給對方（用頁面上方的分享按鈕傳連結，再把代碼貼給他）。</span></li>
-          <li><span>對方用<b>電腦或手機</b>打開連結、取個名字、輸入代碼，就能進來跟你聊天，不用登入。</span></li>
+          <li><span>先取好名字，可以自己填一組<b>自訂代碼</b>，或留空讓系統自動產生，再按<b>「建立房間」</b>。</span></li>
+          <li><span>把<b>這個頁面的連結和代碼</b>一起傳給對方。</span></li>
+          <li><span>對方用<b>電腦或手機</b>打開連結、取個名字、輸入同一組代碼，就能進來聊天，不用登入。</span></li>
+          <li><span>對方不在線時，你也可以<b>先留言</b>；他上線看到後，你傳的訊息會從「未讀」變成「已讀」。</span></li>
         </ol>
       </div>
-      <p class="note">只有拿到連結（或房間代碼）的人進得來，房間一次只容納兩個人。訊息會用房間代碼加密後轉送，不會被保存下來；兩個人要同時開著這個頁面才能聊，關掉頁面訊息就消失。</p>
+      <p class="note">只有知道房間代碼的人進得來，房間一次只容納兩個人。訊息會用房間代碼加密；離線留言會以加密形式留在中繼站，等對方上線讀取，中繼站看不到內容。代碼請不要太簡單，免得被別人猜到。中繼站若維護重啟，舊訊息可能消失，重要內容請另外保存。</p>
     </div>
 
     <!-- Chat -->
@@ -346,9 +368,10 @@
       </header>
 
       <div class="invite" id="invite">
+        <button class="invite-close" id="inviteCloseBtn" type="button" aria-label="關閉邀請提示">×</button>
         <p>房間開好了，現在把這個頁面的連結和下面這組代碼一起傳給對方<span class="waiting-dots"></span></p>
         <div class="code" id="inviteCode">----</div>
-        <p>對方用電腦或手機打開連結、取個名字、輸入代碼就能進來。等他的時候保持這個頁面開著；如果切到其他 App，回到這個頁面後會自動重新連上。</p>
+        <p>對方用電腦或手機打開連結、取個名字、輸入代碼就能進來。不用等他上線，你現在就可以在下面先留言，他上線就會看到。</p>
         <button class="btn btn-primary" id="copyBtn" type="button">複製邀請文字</button>
       </div>
 
@@ -379,10 +402,12 @@ if (typeof mqtt === "undefined") {
   var $ = function(id){ return document.getElementById(id); };
   var lobby = $("lobby"), chat = $("chat"), lobbyError = $("lobbyError");
   var nameInput = $("nameInput"), codeInput = $("codeInput");
+  var customCodeInput = $("customCodeInput");
   var createBtn = $("createBtn"), joinBtn = $("joinBtn");
   var peerNameEl = $("peerName"), peerAvatar = $("peerAvatar");
   var statusDot = $("statusDot"), statusText = $("statusText");
   var invite = $("invite"), inviteCode = $("inviteCode"), copyBtn = $("copyBtn");
+  var inviteCloseBtn = $("inviteCloseBtn");
   var messagesEl = $("messages"), composer = $("composer");
   var msgInput = $("msgInput"), sendBtn = $("sendBtn"), leaveBtn = $("leaveBtn");
 
@@ -394,7 +419,19 @@ if (typeof mqtt === "undefined") {
   // home routers, office networks and in-app browsers, on phones and
   // computers alike; any single reachable relay is enough. Payloads are
   // AES-GCM encrypted with a key derived from the room code, so relays
-  // only ever see ciphertext, and nothing is retained or stored.
+  // only ever see ciphertext.
+  //
+  // Offline delivery + read receipts: every chat message is also
+  // published as a *retained* MQTT message on its own sub-topic
+  // (<room>/store/<message-id>), and every read receipt as a retained
+  // message on <room>/ack/<message-id>. A retained message is handed to
+  // anyone who subscribes later, so a message sent while the other
+  // person is offline is waiting for them when they come back with the
+  // same code, and its read receipt is likewise waiting for the sender.
+  // Coming back with the same name + code therefore rebuilds the
+  // history and each message's read/unread state. A live copy is also
+  // sent on the room topic itself so an older copy of this page still
+  // receives messages in real time.
   var BROKERS = [
     "wss://broker.emqx.io:8084/mqtt",
     "wss://broker.hivemq.com:8884/mqtt",
@@ -409,8 +446,15 @@ if (typeof mqtt === "undefined") {
   var clients = [], brokersUp = 0, everBrokerUp = false, warnedNoBroker = false;
   var members = {};         // id -> {name, peer, firstSeen, lastSeen, goneAt}
   var peerId = null, peerName = "", connected = false;
+  var knownPeerName = "";   // peer's name learned from history, even offline
+  var hasConnected = false, inviteDismissed = false;
   var seen = {};            // "from:seq" -> true, de-dupe across relays
   var seenCount = 0;
+  var msgStore = {};        // message id -> record (see handleIncomingMessage)
+  var ackStore = {};        // message id -> {reader, ts}
+  var myAckPayloads = {};   // message id -> ack payload I published (to replicate)
+  var outbox = {};          // message id -> payload waiting for a relay
+  var ackTimers = {};       // message id -> timer before publishing my ack
   var cryptoKey = null, keyReady = null, warnedNoCrypto = false;
   var heartbeatTimer = null, watchdogTimer = null;
   var typingTimer = null, typingSent = false, typingEl = null;
@@ -420,14 +464,15 @@ if (typeof mqtt === "undefined") {
   // invited: they only pick a name and join — no code to type.
   var invitedCode = null;
   try {
-    var m = location.hash.match(/([A-Za-z0-9]{4})-?([A-Za-z0-9]{4})/);
-    if (m) invitedCode = (m[1] + "-" + m[2]).toUpperCase();
-  } catch (e) {}
+    var hashCode = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (hashCode) invitedCode = normalizeCode(hashCode);
+  } catch (e) { invitedCode = null; }
   if (invitedCode){
     codeInput.value = invitedCode;
     $("lobbyTitle").textContent = "有人邀請你聊天";
-    $("lobbyLede").textContent = "不用註冊、不用登入。取個名字，按下面的按鈕，就能直接進到對方的房間聊天。";
+    $("lobbyLede").textContent = "不用註冊、不用登入。取個名字，按下面的按鈕，就能直接進到對方的房間聊天；對方不在線也可以先留言。";
     createBtn.style.display = "none";
+    $("customCodeField").style.display = "none";
     $("joinDivider").style.display = "none";
     $("codeField").style.display = "none";
     $("howBox").style.display = "none";
@@ -437,8 +482,9 @@ if (typeof mqtt === "undefined") {
     $("showAllBtn").addEventListener("click", function(){
       invitedCode = null;
       $("lobbyTitle").textContent = "兩個人，說說話";
-      $("lobbyLede").textContent = "不用註冊、不用登入。取個名字，建立房間，把連結和房間代碼傳給對方，兩個人同時在線就能即時聊天。";
+      $("lobbyLede").textContent = "不用註冊、不用登入。取個名字，建立房間，把連結和房間代碼傳給對方就能聊天。對方不在線也可以先留言，他上線就會看到，你這邊也會顯示已讀。";
       createBtn.style.display = "";
+      $("customCodeField").style.display = "";
       $("joinDivider").style.display = "";
       $("codeField").style.display = "";
       $("howBox").style.display = "";
@@ -462,10 +508,25 @@ if (typeof mqtt === "undefined") {
     for (var j = 0; j < 8; j++) out += ALPHABET[buf[j] % ALPHABET.length];
     return out.slice(0,4) + "-" + out.slice(4);
   }
+  // One normalisation for auto-generated codes, custom codes and codes
+  // typed by the other person, so both sides always land in the same
+  // room: spaces are dropped, ASCII letters are upper-cased (so
+  // "yaoyao2026" and "YAOYAO2026" match), and a plain 8-character
+  // alphanumeric code is shown in the familiar XXXX-XXXX form.
   function normalizeCode(raw){
-    var clean = (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (clean.length !== 8) return null;
-    return clean.slice(0,4) + "-" + clean.slice(4);
+    var clean = (raw || "").trim().replace(/\s+/g, "");
+    if (!clean) return null;
+    var legacy = clean.replace(/-/g, "");
+    if (/^[A-Za-z0-9]{8}$/.test(legacy)){
+      legacy = legacy.toUpperCase();
+      return legacy.slice(0,4) + "-" + legacy.slice(4);
+    }
+    if (clean.length < 4 || clean.length > 24) return null;
+    if (!/^[\p{L}\p{N}_-]+$/u.test(clean)) return null;
+    return clean.replace(/[a-z]/g, function(c){ return c.toUpperCase(); });
+  }
+  function makeMessageId(){
+    return Date.now().toString(36) + "-" + randId();
   }
   function randId(){
     var buf = new Uint8Array(9);
@@ -557,13 +618,20 @@ if (typeof mqtt === "undefined") {
     statusText.textContent = text;
   }
   function updateComposer(){
-    var on = connected && brokersUp > 0;
-    var wasDisabled = msgInput.disabled;
-    msgInput.disabled = !on;
-    sendBtn.disabled = !on;
-    msgInput.placeholder = on ? "輸入訊息…" :
-      (connected ? "連線中斷，正在自動重連…" : "等對方進來就能打字了");
-    if (on && wasDisabled && document.activeElement !== msgInput) msgInput.focus();
+    // The composer stays usable while the other person is offline:
+    // the message is stored (encrypted) on the relays and delivered
+    // when they come back. If every relay is unreachable right now,
+    // the message waits in the outbox and goes out on reconnect.
+    msgInput.disabled = false;
+    sendBtn.disabled = false;
+    if (brokersUp === 0){
+      msgInput.placeholder = everBrokerUp ?
+        "連線中斷，訊息會先排隊，連上後自動送出…" : "正在連線，可以先打字…";
+    } else if (connected){
+      msgInput.placeholder = "輸入訊息…";
+    } else {
+      msgInput.placeholder = "對方不在線，先留言給他…";
+    }
   }
   function refreshStatus(){
     if (leaving) return;
@@ -571,12 +639,24 @@ if (typeof mqtt === "undefined") {
       setStatus("off", everBrokerUp ? "連線中斷，正在自動重連" : "正在連線");
     } else if (connected){
       setStatus("on", "在線上");
+    } else if (knownPeerName){
+      setStatus("", "不在線，可以先留言，他上線就會看到");
     } else if (isHost){
-      setStatus("", "房間已開啟，等對方進來");
+      setStatus("", "房間已開啟，等對方進來，也可以先留言");
     } else {
-      setStatus("", "等對方進到房間，連上後會自動開始");
+      setStatus("", "對方還沒進來，可以先留言，他上線就會看到");
     }
     updateComposer();
+  }
+  function refreshPeerHeader(){
+    var name = connected ? peerName : (knownPeerName || peerName);
+    if (name){
+      peerNameEl.textContent = name;
+      peerAvatar.textContent = name.charAt(0);
+    } else {
+      peerNameEl.textContent = "等待對方";
+      peerAvatar.textContent = "?";
+    }
   }
   function scrollDown(){ messagesEl.scrollTop = messagesEl.scrollHeight; }
   function addSystem(text){
@@ -591,27 +671,68 @@ if (typeof mqtt === "undefined") {
     var h = d.getHours(), min = ("0" + d.getMinutes()).slice(-2);
     var ap = h < 12 ? "上午" : "下午";
     var h12 = h % 12 === 0 ? 12 : h % 12;
-    return ap + " " + h12 + ":" + min;
+    var label = ap + " " + h12 + ":" + min;
+    var today = new Date();
+    if (d.getFullYear() !== today.getFullYear() ||
+        d.getMonth() !== today.getMonth() ||
+        d.getDate() !== today.getDate()){
+      label = (d.getMonth() + 1) + "/" + d.getDate() + " " + label;
+    }
+    return label;
   }
-  function addMessage(text, mine, who, ts){
+  // Render one message record, inserted in timestamp order so history
+  // arriving from the relays (in any order) still reads correctly.
+  // My own messages carry a read state: 傳送中 -> 未讀 -> 已讀 + time.
+  function renderMessage(record){
     var row = document.createElement("div");
-    row.className = "row " + (mine ? "mine" : "theirs");
-    if (!mine){
+    row.className = "row " + (record.mine ? "mine" : "theirs");
+    row.dataset.ts = String(record.ts || 0);
+    if (!record.mine){
       var w = document.createElement("div");
       w.className = "who";
-      w.textContent = who || peerName || "對方";
+      w.textContent = record.who || knownPeerName || "對方";
       row.appendChild(w);
     }
     var b = document.createElement("div");
     b.className = "bubble";
-    b.textContent = text;
+    b.textContent = record.text;
     row.appendChild(b);
     var t = document.createElement("div");
     t.className = "time";
-    t.textContent = timeLabel(ts);
+    var timeSpan = document.createElement("span");
+    timeSpan.textContent = timeLabel(record.ts);
+    t.appendChild(timeSpan);
+    if (record.mine){
+      var state = document.createElement("span");
+      state.className = "read-state";
+      t.appendChild(state);
+      record.stateEl = state;
+    }
     row.appendChild(t);
-    messagesEl.insertBefore(row, typingEl);
-    scrollDown();
+    record.rowEl = row;
+    var rows = messagesEl.querySelectorAll(".row");
+    var before = typingEl;
+    for (var i = 0; i < rows.length; i++){
+      if (Number(rows[i].dataset.ts || 0) > (record.ts || 0)){ before = rows[i]; break; }
+    }
+    var nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 160;
+    messagesEl.insertBefore(row, before);
+    if (nearBottom || record.mine) scrollDown();
+    updateReadState(record);
+  }
+  function updateReadState(record){
+    if (!record.mine || !record.stateEl) return;
+    var ack = ackStore[record.id];
+    if (ack && ack.reader !== myName){
+      record.stateEl.textContent = "已讀 " + timeLabel(ack.ts);
+      record.stateEl.className = "read-state read";
+    } else if (record.pending){
+      record.stateEl.textContent = "傳送中";
+      record.stateEl.className = "read-state unread";
+    } else {
+      record.stateEl.textContent = "未讀";
+      record.stateEl.className = "read-state unread";
+    }
   }
   function showTyping(on){
     if (!typingEl) return;
@@ -630,9 +751,10 @@ if (typeof mqtt === "undefined") {
     messagesEl.appendChild(typingEl);
     peerNameEl.textContent = "等待對方";
     peerAvatar.textContent = "…";
-    msgInput.disabled = true;
-    sendBtn.disabled = true;
-    msgInput.placeholder = "等對方進來就能打字了";
+    msgInput.disabled = false;
+    sendBtn.disabled = false;
+    msgInput.value = "";
+    msgInput.placeholder = "正在連線，可以先打字…";
   }
   function backToLobby(message){
     teardown();
@@ -652,32 +774,87 @@ if (typeof mqtt === "undefined") {
     clients = [];
     brokersUp = 0; everBrokerUp = false; warnedNoBroker = false;
     members = {}; peerId = null; peerName = ""; connected = false;
+    knownPeerName = ""; hasConnected = false; inviteDismissed = false;
     seen = {}; seenCount = 0; extraSince = 0;
+    msgStore = {}; ackStore = {}; myAckPayloads = {}; outbox = {};
+    Object.keys(ackTimers).forEach(function(id){ clearTimeout(ackTimers[id]); });
+    ackTimers = {};
     typingSent = false;
     if (isHost){ try { history.replaceState(null, "", "#"); } catch(e){} }
   }
 
   /* ---------- relay transport ---------- */
-  function publishRaw(envelope, qos){
+  function storeTopic(id){ return topic + "/store/" + id; }
+  function ackTopic(id){ return topic + "/ack/" + id; }
+  function publishRaw(envelope, qos, toTopic, retain, onlyClient){
     var text = JSON.stringify(envelope);
     var sent = 0;
-    clients.forEach(function(c){
+    var targets = onlyClient ? [onlyClient] : clients;
+    targets.forEach(function(c){
       if (c.connected){
-        try { c.publish(topic, text, { qos: qos, retain: false }); sent++; } catch(e){}
+        try { c.publish(toTopic || topic, text, { qos: qos, retain: !!retain }); sent++; } catch(e){}
       }
     });
     return sent;
   }
-  function publish(type, payload, qos){
+  function publish(type, payload, qos, toTopic, retain, onlyClient){
     var mySeq = ++seq;
     return keyReady.then(function(){
       if (leaving) return 0;
       return encryptPayload(payload).then(function(packed){
         if (leaving) return 0;
         return publishRaw(
-          { v: 2, from: myId, seq: mySeq, type: type, enc: packed.enc, data: packed.data }, qos);
+          { v: 2, from: myId, seq: mySeq, type: type, enc: packed.enc, data: packed.data },
+          qos, toTopic, retain, onlyClient);
       });
     }).catch(function(){ return 0; });
+  }
+  // Send one of my messages: a retained copy on its own sub-topic (this
+  // is what waits for the other person while they are offline, and what
+  // rebuilds history + read state when either side comes back), plus a
+  // live copy on the room topic for older copies of this page.
+  function publishStoredMessage(payload, onlyClient){
+    var jobs = [publish("stored", payload, 1, storeTopic(payload.id), true, onlyClient)];
+    if (!onlyClient) jobs.push(publish("msg", payload, 1));
+    return Promise.all(jobs).then(function(results){
+      return Math.max.apply(null, results.concat([0]));
+    });
+  }
+  function publishAck(payload, onlyClient){
+    return publish("ack", payload, 1, ackTopic(payload.id), true, onlyClient);
+  }
+  function flushOutbox(){
+    if (leaving || brokersUp === 0) return;
+    Object.keys(outbox).forEach(function(id){
+      var payload = outbox[id];
+      delete outbox[id];
+      publishStoredMessage(payload).then(function(sent){
+        var record = msgStore[id];
+        if (!record) return;
+        if (sent > 0){
+          record.pending = false;
+          updateReadState(record);
+        } else if (!leaving){
+          outbox[id] = payload; // still unreachable; retry on next connect
+        }
+      });
+    });
+  }
+  // When another relay comes up later in the session, copy my stored
+  // messages and read receipts onto it too, so the other person finds
+  // them whichever relay their network can reach.
+  function replicateTo(client){
+    if (leaving) return;
+    Object.keys(msgStore).forEach(function(id){
+      var record = msgStore[id];
+      if (record.mine && !record.pending){
+        publishStoredMessage(
+          { id: record.id, text: record.text, ts: record.ts, sender: myName }, client);
+      }
+    });
+    Object.keys(myAckPayloads).forEach(function(id){
+      publishAck(myAckPayloads[id], client);
+    });
   }
   function publishPresence(){
     if (leaving) return;
@@ -689,30 +866,122 @@ if (typeof mqtt === "undefined") {
 
   function onEnvelope(env){
     if (leaving || !env || env.v !== 2 || typeof env.from !== "string") return;
-    if (env.from === myId) return;
-    var dedupeKey = env.from + ":" + env.seq;
+    var dedupeKey = env.from + ":" + env.seq + ":" + env.type;
     if (seen[dedupeKey]) return;
     seen[dedupeKey] = true;
-    if (++seenCount > 2000){ seen = {}; seenCount = 0; }
+    if (++seenCount > 4000){ seen = {}; seenCount = 0; }
 
     if (env.type === "bye"){
+      if (env.from === myId) return;
       var member = members[env.from];
       if (member && !member.goneAt) member.goneAt = Date.now();
       return;
     }
-    if (env.type !== "presence" && env.type !== "msg" && env.type !== "typing") return;
-    decryptPayload(env.enc, env.data).then(function(payload){
+    if (env.type !== "presence" && env.type !== "msg" && env.type !== "typing" &&
+        env.type !== "stored" && env.type !== "ack") return;
+    // Presence/typing from myself are echoes; stored messages and acks
+    // are processed even when they are mine (history after rejoining,
+    // or the relay confirming my own message was stored).
+    if (env.from === myId && env.type !== "stored" && env.type !== "ack") return;
+    keyReady.then(function(){
+      return decryptPayload(env.enc, env.data);
+    }).then(function(payload){
       if (leaving || !payload) return;
       if (env.type === "presence") onPresence(env.from, payload);
-      else if (env.type === "msg"){
-        if (env.from === peerId && typeof payload.text === "string" && payload.text){
-          showTyping(false);
-          addMessage(payload.text.slice(0, 2000), false, peerName, payload.ts);
-        }
+      else if (env.type === "msg" || env.type === "stored"){
+        handleIncomingMessage(env, payload);
+      } else if (env.type === "ack"){
+        handleAck(payload);
       } else if (env.type === "typing"){
         if (env.from === peerId) showTyping(!!payload.typing && connected);
       }
     });
+  }
+
+  function handleIncomingMessage(env, payload){
+    if (typeof payload.text !== "string" || !payload.text) return;
+    var id = (typeof payload.id === "string" && payload.id) ?
+      payload.id : (env.from + "-" + env.seq); // older page: no id
+    var sender = (typeof payload.sender === "string" && payload.sender) ?
+      payload.sender.slice(0, 12) : (peerName || knownPeerName || "對方");
+    var existing = msgStore[id];
+    if (existing){
+      // My own message echoed back by a relay: it is safely stored.
+      if (existing.mine && existing.pending && env.type === "stored"){
+        existing.pending = false;
+        delete outbox[id];
+        updateReadState(existing);
+      }
+      return;
+    }
+    var mine = sender === myName;
+    var record = {
+      id: id,
+      text: payload.text.slice(0, 2000),
+      ts: typeof payload.ts === "number" ? payload.ts : Date.now(),
+      mine: mine,
+      who: sender,
+      pending: false,
+      rowEl: null,
+      stateEl: null
+    };
+    msgStore[id] = record;
+    if (!mine){
+      showTyping(false);
+      if (sender && sender !== "對方"){
+        knownPeerName = sender;
+        refreshPeerHeader();
+        refreshStatus();
+      }
+    }
+    renderMessage(record);
+    if (!mine) scheduleAck(id);
+  }
+
+  function handleAck(payload){
+    if (typeof payload.id !== "string" || !payload.id) return;
+    var reader = (typeof payload.reader === "string" && payload.reader) ?
+      payload.reader.slice(0, 12) : "";
+    if (!reader) return;
+    var ts = typeof payload.ts === "number" ? payload.ts : Date.now();
+    var existing = ackStore[payload.id];
+    if (existing && existing.ts <= ts){
+      // Keep the earliest read time; still remember my own ack payload
+      // so it can be replicated to relays that come up later.
+      if (reader === myName && !myAckPayloads[payload.id]){
+        myAckPayloads[payload.id] = { id: payload.id, reader: reader, ts: existing.ts };
+      }
+      return;
+    }
+    ackStore[payload.id] = { reader: reader, ts: ts };
+    if (reader === myName){
+      myAckPayloads[payload.id] = { id: payload.id, reader: reader, ts: ts };
+    } else {
+      knownPeerName = reader;
+      refreshPeerHeader();
+      refreshStatus();
+    }
+    var record = msgStore[payload.id];
+    if (record) updateReadState(record);
+  }
+
+  // Mark the other person's message as read once it is actually on
+  // screen. The short delay lets an already-stored ack arrive first, so
+  // re-reading old history does not move the original read time. If the
+  // page is hidden, the ack waits until it is visible again.
+  function scheduleAck(id){
+    if (ackStore[id] && ackStore[id].reader === myName) return;
+    if (ackTimers[id]) return;
+    ackTimers[id] = setTimeout(function(){
+      delete ackTimers[id];
+      if (leaving) return;
+      if (document.hidden){ scheduleAck(id); return; }
+      if (ackStore[id] && ackStore[id].reader === myName) return;
+      var payload = { id: id, reader: myName, ts: Date.now() };
+      ackStore[id] = { reader: myName, ts: payload.ts };
+      myAckPayloads[id] = payload;
+      publishAck(payload);
+    }, 1200);
   }
 
   function onPresence(id, payload){
@@ -759,8 +1028,8 @@ if (typeof mqtt === "undefined") {
       if (candidates.length) adoptPeer(candidates[0]);
     } else if (members[peerId] && members[peerId].name !== peerName){
       peerName = members[peerId].name;
-      peerNameEl.textContent = peerName;
-      peerAvatar.textContent = peerName.charAt(0);
+      knownPeerName = peerName;
+      refreshPeerHeader();
     }
 
     // Am I the extra third person? Two others paired with each other,
@@ -788,24 +1057,24 @@ if (typeof mqtt === "undefined") {
   function adoptPeer(id){
     peerId = id;
     peerName = members[id].name || "對方";
+    knownPeerName = peerName;
     connected = true;
-    peerNameEl.textContent = peerName;
-    peerAvatar.textContent = peerName.charAt(0);
+    hasConnected = true;
+    refreshPeerHeader();
     invite.classList.remove("show");
     addSystem(peerName + " 進來了，開始聊天吧");
     publishPresence(); // let them confirm the pairing right away
     refreshStatus();
   }
   function peerGone(){
-    var goneName = peerName || "對方";
+    var goneName = peerName || knownPeerName || "對方";
     if (peerId) delete members[peerId];
     peerId = null;
     connected = false;
     showTyping(false);
-    addSystem(goneName + " 離開了，等他用同一組代碼再進來就能繼續聊");
-    peerNameEl.textContent = "等待對方";
-    peerAvatar.textContent = "?";
-    if (isHost) invite.classList.add("show");
+    addSystem(goneName + " 離開了。你可以先留言，他上線後會看到，訊息也會變成已讀。");
+    refreshPeerHeader();
+    if (isHost && !hasConnected && !inviteDismissed) invite.classList.add("show");
     publishPresence();
     refreshStatus();
   }
@@ -840,7 +1109,11 @@ if (typeof mqtt === "undefined") {
     topic = topicFor(roomCode);
     roomStartedAt = Date.now();
     members = {}; peerId = null; peerName = ""; connected = false;
+    knownPeerName = ""; hasConnected = false; inviteDismissed = false;
     seen = {}; seenCount = 0; extraSince = 0;
+    msgStore = {}; ackStore = {}; myAckPayloads = {}; outbox = {};
+    Object.keys(ackTimers).forEach(function(id){ clearTimeout(ackTimers[id]); });
+    ackTimers = {};
     brokersUp = 0; everBrokerUp = false; warnedNoBroker = false;
     keyReady = deriveKey(roomCode).then(function(key){
       if (!key && !warnedNoCrypto){
@@ -864,8 +1137,14 @@ if (typeof mqtt === "undefined") {
         if (leaving){ try { client.end(true); } catch(e){} return; }
         if (!client.__countedUp){ client.__countedUp = true; brokersUp++; }
         everBrokerUp = true;
+        // Room topic for presence/typing/live messages, plus the
+        // wildcard so retained offline messages and read receipts
+        // stored under it are delivered as soon as we subscribe.
         client.subscribe(topic, { qos: 1 });
+        client.subscribe(topic + "/#", { qos: 1 });
         publishPresence();
+        flushOutbox();
+        replicateTo(client);
         refreshStatus();
       });
       client.on("message", function(t, message){
@@ -889,6 +1168,11 @@ if (typeof mqtt === "undefined") {
   document.addEventListener("visibilitychange", function(){
     if (!document.hidden && !leaving){
       publishPresence();
+      // Messages that arrived while the page was hidden are only
+      // marked read now that they are actually on screen.
+      Object.keys(msgStore).forEach(function(id){
+        if (!msgStore[id].mine) scheduleAck(id);
+      });
       clients.forEach(function(c){
         if (!c.connected && !c.reconnecting){ try { c.reconnect(); } catch(e){} }
       });
@@ -915,10 +1199,20 @@ if (typeof mqtt === "undefined") {
     var name = validName(); if (!name) return;
     var code;
     if (host){
-      code = makeCode();
+      var customRaw = customCodeInput.value.trim();
+      if (customRaw){
+        code = normalizeCode(customRaw);
+        if (!code){
+          showError("自訂代碼要用 4–24 個英文字母、數字、中文、- 或 _，不能有空白或其他符號。");
+          customCodeInput.focus();
+          return;
+        }
+      } else {
+        code = makeCode();
+      }
     } else {
       code = normalizeCode(codeInput.value);
-      if (!code){ showError("房間代碼是 8 個字，例如 ABCD-EFGH，請跟對方確認一次。"); codeInput.focus(); return; }
+      if (!code){ showError("房間代碼格式不對，請跟對方確認一次（自訂代碼是 4–24 個字，自動產生的像 ABCD-EFGH）。"); codeInput.focus(); return; }
     }
     createBtn.disabled = true; joinBtn.disabled = true;
     ensureLib(function(ok){
@@ -930,12 +1224,12 @@ if (typeof mqtt === "undefined") {
       myName = name; isHost = host; roomCode = code;
       enterChat();
       if (host){
-        try { history.replaceState(null, "", "#" + roomCode); } catch(e){}
+        try { history.replaceState(null, "", "#" + encodeURIComponent(roomCode)); } catch(e){}
         inviteCode.textContent = roomCode;
         invite.classList.add("show");
-        addSystem("你是「" + myName + "」，房間代碼是 " + roomCode + "，把連結和代碼傳給對方");
+        addSystem("你是「" + myName + "」，房間代碼是 " + roomCode + "，把連結和代碼傳給對方。對方不在線也可以先在下面留言。");
       } else {
-        addSystem("你是「" + myName + "」，正在進到房間 " + roomCode + "。如果等很久，請確認代碼正確，而且對方也開著這個頁面。");
+        addSystem("你是「" + myName + "」，正在進到房間 " + roomCode + "。之前的訊息會自動載入；對方不在線也可以先留言。");
       }
       startRoom();
     });
@@ -943,9 +1237,21 @@ if (typeof mqtt === "undefined") {
   createBtn.addEventListener("click", function(){ beginRoom(true); });
   joinBtn.addEventListener("click", function(){ beginRoom(false); });
 
+  // Codes may be custom now, so no forced XXXX-XXXX formatting while
+  // typing; normalizeCode() settles the final form on submit.
   codeInput.addEventListener("input", function(){
-    var clean = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-    codeInput.value = clean.length > 4 ? clean.slice(0,4) + "-" + clean.slice(4) : clean;
+    codeInput.value = codeInput.value.replace(/\s+/g, "");
+  });
+  customCodeInput.addEventListener("input", function(){
+    customCodeInput.value = customCodeInput.value.replace(/\s+/g, "");
+  });
+  customCodeInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); createBtn.click(); }
+  });
+  inviteCloseBtn.addEventListener("click", function(){
+    inviteDismissed = true;
+    invite.classList.remove("show");
+    msgInput.focus();
   });
   nameInput.addEventListener("keydown", function(e){
     if (e.key === "Enter"){ e.preventDefault(); (invitedCode ? joinBtn : createBtn).click(); }
@@ -955,7 +1261,7 @@ if (typeof mqtt === "undefined") {
   });
 
   copyBtn.addEventListener("click", function(){
-    var text = "來跟我聊天吧，不用登入。用電腦或手機打開我傳給你的連結，取個名字，再輸入房間代碼 " + roomCode + " 就能進來。";
+    var text = "來跟我聊天吧，不用登入。用電腦或手機打開我傳給你的連結，取個名字，再輸入房間代碼 " + roomCode + " 就能進來。我不在線的時候你也可以先留言，我上線就會看到。之後用同一個名字和這組代碼回來，就能繼續聊。";
     function done(){ copyBtn.textContent = "已複製，貼給對方吧"; setTimeout(function(){ copyBtn.textContent = "複製邀請文字"; }, 2200); }
     if (navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
@@ -973,23 +1279,23 @@ if (typeof mqtt === "undefined") {
   composer.addEventListener("submit", function(e){
     e.preventDefault();
     var text = msgInput.value.trim();
-    if (!text || !connected || leaving) return;
+    if (!text || leaving) return;
+    var payload = { id: makeMessageId(), text: text, ts: Date.now(), sender: myName };
+    var record = {
+      id: payload.id, text: text, ts: payload.ts,
+      mine: true, who: myName, pending: true, rowEl: null, stateEl: null
+    };
+    msgStore[payload.id] = record;
+    renderMessage(record); // shows 傳送中, then 未讀, then 已讀
+    msgInput.value = "";
+    autoGrow();
+    sendTyping(false);
+    outbox[payload.id] = payload;
     if (brokersUp === 0){
-      addSystem("目前連線中斷，訊息還沒送出，等重新連上後再送一次。");
-      return;
+      addSystem("目前連不上中繼站，訊息會先排隊，連上後自動送出。");
     }
-    var ts = Date.now();
-    publish("msg", { text: text, ts: ts }, 1).then(function(sent){
-      if (sent > 0){
-        addMessage(text, true, myName, ts);
-        msgInput.value = "";
-        autoGrow();
-        sendTyping(false);
-      } else {
-        addSystem("訊息沒送出去，請確認網路後再試一次。");
-      }
-      msgInput.focus();
-    });
+    flushOutbox();
+    msgInput.focus();
   });
   msgInput.addEventListener("keydown", function(e){
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing){
