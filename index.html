@@ -420,6 +420,93 @@
   .sheet-btn:hover{background:var(--grape-soft)}
   .sheet-btn.danger{background:var(--blush-soft);color:var(--danger)}
   .sheet-btn.ghost{background:transparent;color:var(--muted)}
+  /* ---------- pinned bar, search, reactions ---------- */
+  .icon-btn{
+    width:42px;height:42px;flex:none;border-radius:50%;
+    border:1px solid var(--line);background:transparent;color:var(--muted);
+    display:grid;place-items:center;
+  }
+  .icon-btn:hover{color:var(--grape-deep);border-color:var(--grape);background:var(--grape-soft)}
+  .icon-btn[aria-expanded="true"]{color:var(--grape-deep);border-color:var(--grape);background:var(--grape-soft)}
+  .icon-btn svg{width:20px;height:20px}
+  .pinned-bar{
+    flex:none;padding:9px 14px 10px;
+    border-bottom:1px solid var(--line);background:var(--grape-soft);
+  }
+  .pinned-bar[hidden]{display:none}
+  .pinned-head{
+    display:flex;align-items:center;gap:6px;
+    font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--grape-deep);
+    margin:0 2px 6px;
+  }
+  @media (prefers-color-scheme:dark){.pinned-head{color:var(--grape)}}
+  .pinned-head svg{width:14px;height:14px}
+  .pinned-list{display:flex;flex-direction:column;gap:5px;max-height:138px;overflow-y:auto}
+  .pinned-item{
+    display:flex;align-items:center;gap:8px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:7px 6px 7px 12px;
+  }
+  .pinned-main{
+    flex:1;min-width:0;border:none;background:transparent;text-align:left;
+    padding:2px 0;font-size:14px;line-height:1.5;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .pinned-who{font-weight:700;color:var(--grape-deep);margin-right:7px}
+  @media (prefers-color-scheme:dark){.pinned-who{color:var(--grape)}}
+  .pinned-unpin{
+    width:32px;height:32px;flex:none;border:none;border-radius:50%;
+    background:transparent;color:var(--muted);font-size:17px;line-height:1;
+  }
+  .pinned-unpin:hover{background:var(--blush-soft);color:var(--danger)}
+  .pin-mark{color:var(--blush);font-weight:700}
+  .search-panel{
+    flex:none;padding:12px 14px 10px;
+    border-bottom:1px solid var(--line);background:var(--surface);
+  }
+  .search-panel[hidden]{display:none}
+  .search-row{display:flex;align-items:center;gap:8px}
+  .search-row input{
+    flex:1;min-width:0;min-height:46px;padding:10px 16px;
+    border:1.5px solid var(--line);border-radius:999px;
+    background:var(--surface-2);font-size:16px;
+  }
+  .search-row input:focus{border-color:var(--grape);outline:none;box-shadow:0 0 0 3px var(--grape-soft)}
+  .search-close{
+    width:40px;height:40px;flex:none;border:none;border-radius:50%;
+    background:transparent;color:var(--muted);font-size:20px;line-height:1;
+  }
+  .search-close:hover{background:var(--grape-soft);color:var(--ink)}
+  .search-count{font-size:13px;color:var(--muted);margin:9px 4px 4px}
+  .search-results{display:flex;flex-direction:column;max-height:264px;overflow-y:auto}
+  .search-result{
+    display:block;width:100%;text-align:left;border:none;background:transparent;
+    padding:9px 8px;border-radius:12px;font-size:14.5px;line-height:1.55;
+  }
+  .search-result:hover,.search-result:active{background:var(--grape-soft)}
+  .search-meta{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  .search-snippet{display:block;word-break:break-word}
+  .search-snippet mark{background:#ffd166;color:#37204d;border-radius:3px;padding:0 1px}
+  .reactions{display:flex;flex-wrap:wrap;gap:6px;margin:5px 6px 0}
+  .reactions[hidden]{display:none}
+  .row.mine .reactions{justify-content:flex-end}
+  .reaction-chip{
+    min-height:32px;padding:3px 10px;border-radius:999px;
+    border:1px solid var(--line);background:var(--surface);
+    font-size:15px;line-height:1.3;display:inline-flex;align-items:center;gap:5px;
+  }
+  .reaction-chip .reaction-count{font-size:12.5px;font-weight:700;color:var(--muted)}
+  .reaction-chip.mine{background:var(--blush-soft);border-color:var(--blush)}
+  .reaction-chip.mine .reaction-count{color:var(--blush)}
+  .reaction-chip:hover{border-color:var(--blush)}
+  .sheet-reactions-label{font-size:13px;font-weight:700;color:var(--muted);margin:2px 2px 8px}
+  .sheet-reactions{display:flex;gap:6px;margin-bottom:6px}
+  .sheet-reactions button{
+    flex:1;min-height:52px;border:1px solid var(--line);border-radius:14px;
+    background:var(--surface-2);font-size:24px;line-height:1;padding:6px 0;
+  }
+  .sheet-reactions button:hover{background:var(--blush-soft)}
+  .sheet-reactions button.selected{background:var(--blush-soft);border-color:var(--blush);box-shadow:0 0 0 2px var(--blush-soft)}
   /* animated blob stickers */
   .st-body{transform-box:fill-box;transform-origin:50% 92%}
   .anim-wave .st-body{animation:stBounce 1.1s ease-in-out infinite}
@@ -502,7 +589,7 @@
           <li><span>對方不在線時，你也可以<b>先留言</b>；他上線看到後，你傳的訊息會從「未讀」變成「已讀」。</span></li>
         </ol>
       </div>
-      <p class="note">只有知道房間代碼的人進得來，房間一次只容納兩個人。訊息會用房間代碼加密；離線留言會以加密形式留在中繼站，等對方上線讀取，中繼站看不到內容。代碼請不要太簡單，免得被別人猜到。中繼站若維護重啟，舊訊息可能消失，重要內容請另外保存。百變怪貼圖、回覆、編輯和收回需要兩個人都用新版頁面，才會同步到對方那邊。</p>
+      <p class="note">只有知道房間代碼的人進得來，房間一次只容納兩個人。訊息會用房間代碼加密；離線留言會以加密形式留在中繼站，等對方上線讀取，中繼站看不到內容。代碼請不要太簡單，免得被別人猜到。中繼站若維護重啟，舊訊息可能消失，重要內容請另外保存。百變怪貼圖、回覆、編輯、收回、釘選和表情回應需要兩個人都用新版頁面，才會同步到對方那邊。</p>
     </div>
 
     <!-- Chat -->
@@ -513,8 +600,28 @@
           <div class="head-name" id="peerName">等待對方</div>
           <div class="head-status"><span class="status-dot" id="statusDot"></span><span id="statusText">連線中</span></div>
         </div>
+        <button class="icon-btn" id="searchBtn" type="button" aria-label="搜尋訊息" aria-expanded="false" aria-controls="searchPanel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+        </button>
         <button class="leave-btn" id="leaveBtn" type="button">離開</button>
       </header>
+
+      <div class="pinned-bar" id="pinnedBar" hidden aria-label="已釘選的訊息">
+        <div class="pinned-head">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.5 3.5a2.12 2.12 0 0 1 3 0l3 3a2.12 2.12 0 0 1-3 3L14 13v5l-2.5 2.5V14H6l-2.5 2.5L2 15l7-7V4.5L11.5 2v6l3-4.5Z" transform="scale(.92) translate(1 1)"/></svg>
+          <span id="pinnedTitle">已釘選</span>
+        </div>
+        <div class="pinned-list" id="pinnedList"></div>
+      </div>
+
+      <div class="search-panel" id="searchPanel" hidden aria-label="搜尋訊息">
+        <div class="search-row">
+          <input id="searchInput" type="search" placeholder="搜尋訊息內容或關鍵字…" aria-label="搜尋訊息內容" autocomplete="off" />
+          <button class="search-close" id="searchCloseBtn" type="button" aria-label="關閉搜尋">×</button>
+        </div>
+        <div class="search-count" id="searchCount"></div>
+        <div class="search-results" id="searchResults"></div>
+      </div>
 
       <div class="invite" id="invite">
         <button class="invite-close" id="inviteCloseBtn" type="button" aria-label="關閉邀請提示">×</button>
@@ -584,6 +691,10 @@ if (typeof mqtt === "undefined") {
   var contextBar = $("contextBar"), contextTitle = $("contextTitle"), contextSnippet = $("contextSnippet");
   var contextCancelBtn = $("contextCancelBtn");
   var sheetOverlay = $("sheetOverlay"), sheet = $("sheet");
+  var searchBtn = $("searchBtn"), searchPanel = $("searchPanel");
+  var searchInput = $("searchInput"), searchCloseBtn = $("searchCloseBtn");
+  var searchCount = $("searchCount"), searchResults = $("searchResults");
+  var pinnedBar = $("pinnedBar"), pinnedTitle = $("pinnedTitle"), pinnedList = $("pinnedList");
 
   var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no confusing 0/O/1/I/L
 
@@ -634,6 +745,10 @@ if (typeof mqtt === "undefined") {
   var typingTimer = null, typingSent = false, typingEl = null;
   var peerTyping = false, peerTypingTimer = null;
   var replyTarget = null, editingTarget = null, draftBeforeEdit = "", menuRecord = null;
+  var pinStore = {};        // message id -> {pinned, ts, by, sender, kind, sticker, text}
+  var myPinPayloads = {};   // message id -> latest pin payload I published
+  var reactStore = {};      // message id -> { reactor name -> {emoji, ts} }
+  var myReactPayloads = {}; // message id -> my reaction payload (to replicate)
 
   // Animated blob stickers, drawn as inline SVG so they need no image
   // files. A sticker message carries the sticker id plus a text
@@ -656,6 +771,7 @@ if (typeof mqtt === "undefined") {
     var s = stickerById(id);
     return s ? s.label : "貼圖";
   }
+  var REACTIONS = ["❤️", "😂", "👍", "😮", "😢", "😡"];
   var leaving = true, extraSince = 0;
 
   // If the shared link carries a room code in its hash, this visitor was
@@ -981,6 +1097,7 @@ if (typeof mqtt === "undefined") {
     if (record.editedEl){
       record.editedEl.style.display = (record.edited && !record.recalled) ? "" : "none";
     }
+    if (record.reactEl && record.recalled) record.reactEl.hidden = true;
     if (record.recalled){
       b.className += " recalled";
       b.textContent = (record.mine ? "你" : (record.who || "對方")) + "收回了一則訊息";
@@ -1039,6 +1156,10 @@ if (typeof mqtt === "undefined") {
   }
   function updateMessageUI(record){
     fillBubble(record);
+    updateReactions(record);
+    updatePinMark(record);
+    renderPinnedBar();
+    if (!searchPanel.hidden) runSearch();
     updateReadState(record);
   }
   function refreshQuotesFor(id){
@@ -1077,15 +1198,24 @@ if (typeof mqtt === "undefined") {
     actionBtn.type = "button";
     actionBtn.className = "msg-action-btn";
     actionBtn.textContent = "⋯";
-    actionBtn.setAttribute("aria-label", "訊息選項：回覆" + (record.mine ? "、編輯、收回" : ""));
+    actionBtn.setAttribute("aria-label", "訊息選項：表情回應、回覆、釘選" + (record.mine ? "、編輯、收回" : ""));
     actionBtn.addEventListener("click", function(e){
       e.stopPropagation();
       openMenu(record);
     });
     wrap.appendChild(actionBtn);
     row.appendChild(wrap);
+    var reactEl = document.createElement("div");
+    reactEl.className = "reactions";
+    reactEl.hidden = true;
+    row.appendChild(reactEl);
     var t = document.createElement("div");
     t.className = "time";
+    var pinSpan = document.createElement("span");
+    pinSpan.className = "pin-mark";
+    pinSpan.textContent = "已釘選";
+    pinSpan.style.display = "none";
+    t.appendChild(pinSpan);
     var editedSpan = document.createElement("span");
     editedSpan.className = "edited-mark";
     editedSpan.textContent = "已編輯";
@@ -1105,6 +1235,8 @@ if (typeof mqtt === "undefined") {
     record.bubbleEl = b;
     record.actionBtn = actionBtn;
     record.editedEl = editedSpan;
+    record.reactEl = reactEl;
+    record.pinEl = pinSpan;
     var rows = messagesEl.querySelectorAll(".row");
     var before = typingEl;
     for (var i = 0; i < rows.length; i++){
@@ -1113,6 +1245,10 @@ if (typeof mqtt === "undefined") {
     var nearBottom = messagesEl.scrollHeight - messagesEl.scrollTop - messagesEl.clientHeight < 160;
     messagesEl.insertBefore(row, before);
     fillBubble(record);
+    updateReactions(record);
+    updatePinMark(record);
+    renderPinnedBar(); // a pin may have arrived before its message
+    if (!searchPanel.hidden) runSearch();
     refreshQuotesFor(record.id); // quotes that arrived before their original
     if (nearBottom || record.mine) scrollDown();
     updateReadState(record);
@@ -1148,6 +1284,264 @@ if (typeof mqtt === "undefined") {
     }
     refreshStatus();
   }
+
+  /* ---------- pin, reactions, search ---------- */
+  // Pins and reactions sync like read receipts: encrypted retained
+  // messages on their own sub-topics, so they reach the other person
+  // live or when they next come online, and rebuild on rejoin.
+  // A pin lives on <room>/pin/<message-id> (latest toggle wins); a
+  // reaction on <room>/react/<message-id>/<reactor-hash>, one slot per
+  // person, so both sides reacting to the same message never overwrite
+  // each other.
+  function isPinned(id){
+    return !!(pinStore[id] && pinStore[id].pinned);
+  }
+  function updatePinMark(record){
+    if (record.pinEl) record.pinEl.style.display = isPinned(record.id) ? "" : "none";
+  }
+  function renderPinnedBar(){
+    var ids = Object.keys(pinStore).filter(function(id){ return pinStore[id].pinned; });
+    ids.sort(function(a, b){ return (pinStore[b].ts || 0) - (pinStore[a].ts || 0); });
+    pinnedBar.hidden = ids.length === 0;
+    pinnedList.innerHTML = "";
+    if (!ids.length) return;
+    pinnedTitle.textContent = "已釘選 " + ids.length + " 則，點一下跳回訊息";
+    ids.forEach(function(id){
+      var pin = pinStore[id];
+      var record = msgStore[id];
+      var item = document.createElement("div");
+      item.className = "pinned-item";
+      var main = document.createElement("button");
+      main.type = "button";
+      main.className = "pinned-main";
+      var who = document.createElement("span");
+      who.className = "pinned-who";
+      who.textContent = record ? (record.mine ? "你" : record.who)
+        : (pin.sender === myName ? "你" : (pin.sender || "對方"));
+      var text = document.createElement("span");
+      text.textContent = record ? recordSnippet(record)
+        : (pin.text || (pin.kind === "sticker" ? "百變怪貼圖：" + stickerLabel(pin.sticker) : ""));
+      main.appendChild(who);
+      main.appendChild(text);
+      main.setAttribute("aria-label", "跳到釘選的訊息：" + text.textContent);
+      main.addEventListener("click", function(){ flashMessage(id); });
+      var unpin = document.createElement("button");
+      unpin.type = "button";
+      unpin.className = "pinned-unpin";
+      unpin.textContent = "×";
+      unpin.setAttribute("aria-label", "取消釘選這則訊息");
+      unpin.addEventListener("click", function(){
+        var rec = msgStore[id];
+        if (rec) togglePin(rec);
+        else applyPin(id, false, pin);
+      });
+      item.appendChild(main);
+      item.appendChild(unpin);
+      pinnedList.appendChild(item);
+    });
+  }
+  function applyPin(id, pinned, snapshot){
+    var existing = pinStore[id];
+    var ts = Math.max(Date.now(), existing ? (existing.ts || 0) + 1 : 0);
+    var payload = {
+      id: id, pinned: !!pinned, ts: ts, by: myName,
+      sender: snapshot.sender || myName,
+      kind: snapshot.kind || "text",
+      sticker: snapshot.sticker || null,
+      text: (snapshot.text || "").slice(0, 300)
+    };
+    handlePin(payload);
+    publishPin(payload);
+  }
+  function togglePin(record){
+    // A recalled message can still be unpinned from the pinned bar,
+    // even though it can no longer be pinned in the first place.
+    if (!record || (record.recalled && !isPinned(record.id))) return;
+    applyPin(record.id, !isPinned(record.id), {
+      sender: record.who,
+      kind: record.kind || "text",
+      sticker: record.sticker || null,
+      text: recordSnippet(record)
+    });
+  }
+  function handlePin(payload){
+    if (typeof payload.id !== "string" || !payload.id) return;
+    var ts = typeof payload.ts === "number" ? payload.ts : Date.now();
+    var existing = pinStore[payload.id];
+    if (existing && ts < (existing.ts || 0)) return; // stale relay copy
+    var by = (typeof payload.by === "string" && payload.by) ? payload.by.slice(0, 12) : "";
+    var pin = {
+      pinned: !!payload.pinned, ts: ts, by: by,
+      sender: (typeof payload.sender === "string" && payload.sender) ? payload.sender.slice(0, 12) : "",
+      kind: payload.kind === "sticker" && stickerById(payload.sticker) ? "sticker" : "text",
+      sticker: stickerById(payload.sticker) ? payload.sticker : null,
+      text: typeof payload.text === "string" ? payload.text.slice(0, 300) : ""
+    };
+    pinStore[payload.id] = pin;
+    if (by === myName){
+      myPinPayloads[payload.id] = {
+        id: payload.id, pinned: pin.pinned, ts: pin.ts, by: by,
+        sender: pin.sender, kind: pin.kind, sticker: pin.sticker, text: pin.text
+      };
+    }
+    var record = msgStore[payload.id];
+    if (record) updatePinMark(record);
+    renderPinnedBar();
+  }
+  function myReaction(id){
+    var byReactor = reactStore[id];
+    return (byReactor && byReactor[myName]) ? byReactor[myName].emoji : "";
+  }
+  function updateReactions(record){
+    var el = record.reactEl;
+    if (!el) return;
+    el.innerHTML = "";
+    if (record.recalled){ el.hidden = true; return; }
+    var byReactor = reactStore[record.id] || {};
+    var groups = {};
+    Object.keys(byReactor).forEach(function(name){
+      var emoji = byReactor[name].emoji;
+      if (!emoji) return;
+      if (!groups[emoji]) groups[emoji] = [];
+      groups[emoji].push(name);
+    });
+    var emojis = REACTIONS.filter(function(e){ return groups[e]; });
+    el.hidden = emojis.length === 0;
+    emojis.forEach(function(emoji){
+      var names = groups[emoji];
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "reaction-chip" + (names.indexOf(myName) !== -1 ? " mine" : "");
+      chip.title = names.join("、") + " 的回應";
+      chip.setAttribute("aria-label",
+        names.join("、") + " 用 " + emoji + " 回應這則訊息" +
+        (names.indexOf(myName) !== -1 ? "，點一下取消你的回應" : "，點一下也用這個表情回應"));
+      var face = document.createElement("span");
+      face.textContent = emoji;
+      chip.appendChild(face);
+      if (names.length > 1){
+        var count = document.createElement("span");
+        count.className = "reaction-count";
+        count.textContent = String(names.length);
+        chip.appendChild(count);
+      }
+      chip.addEventListener("click", function(e){
+        e.stopPropagation();
+        setReaction(record, emoji);
+      });
+      el.appendChild(chip);
+    });
+  }
+  function setReaction(record, emoji){
+    if (!record || record.recalled || leaving) return;
+    var next = myReaction(record.id) === emoji ? "" : emoji;
+    var byReactor = reactStore[record.id] || {};
+    var mine = byReactor[myName];
+    var payload = {
+      id: record.id, reactor: myName, emoji: next,
+      ts: Math.max(Date.now(), mine ? (mine.ts || 0) + 1 : 0)
+    };
+    handleReaction(payload);
+    publishReaction(payload);
+  }
+  function handleReaction(payload){
+    if (typeof payload.id !== "string" || !payload.id) return;
+    var reactor = (typeof payload.reactor === "string" && payload.reactor) ?
+      payload.reactor.slice(0, 12) : "";
+    if (!reactor) return;
+    var emoji = REACTIONS.indexOf(payload.emoji) !== -1 ? payload.emoji : "";
+    var ts = typeof payload.ts === "number" ? payload.ts : Date.now();
+    if (!reactStore[payload.id]) reactStore[payload.id] = {};
+    var existing = reactStore[payload.id][reactor];
+    if (existing && ts < (existing.ts || 0)) return; // stale relay copy
+    reactStore[payload.id][reactor] = { emoji: emoji, ts: ts };
+    if (reactor === myName){
+      myReactPayloads[payload.id] = { id: payload.id, reactor: reactor, emoji: emoji, ts: ts };
+    }
+    var record = msgStore[payload.id];
+    if (record) updateReactions(record);
+  }
+  function setSearchPanel(open){
+    searchPanel.hidden = !open;
+    searchBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open){
+      runSearch();
+      searchInput.focus();
+    }
+  }
+  function appendHighlighted(el, text, queryLower){
+    var lower = text.toLowerCase();
+    var first = lower.indexOf(queryLower);
+    var start = 0, end = text.length;
+    if (first > 24) start = first - 24;
+    if (end - start > 110) end = start + 110;
+    var windowText = text.slice(start, end);
+    if (start > 0) el.appendChild(document.createTextNode("…"));
+    var wLower = windowText.toLowerCase();
+    var pos = 0;
+    while (pos < windowText.length){
+      var idx = wLower.indexOf(queryLower, pos);
+      if (idx === -1){
+        el.appendChild(document.createTextNode(windowText.slice(pos)));
+        break;
+      }
+      if (idx > pos) el.appendChild(document.createTextNode(windowText.slice(pos, idx)));
+      var mark = document.createElement("mark");
+      mark.textContent = windowText.slice(idx, idx + queryLower.length);
+      el.appendChild(mark);
+      pos = idx + queryLower.length;
+    }
+    if (end < text.length) el.appendChild(document.createTextNode("…"));
+  }
+  function runSearch(){
+    var query = searchInput.value.trim();
+    searchResults.innerHTML = "";
+    if (!query){
+      searchCount.textContent = "輸入關鍵字，搜尋之前聊過的訊息，點結果就能跳過去。";
+      return;
+    }
+    var q = query.toLowerCase();
+    var matches = Object.keys(msgStore).map(function(id){ return msgStore[id]; })
+      .filter(function(record){
+        if (record.recalled) return false;
+        return recordSnippet(record).toLowerCase().indexOf(q) !== -1 ||
+          (record.who || "").toLowerCase().indexOf(q) !== -1;
+      })
+      .sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    searchCount.textContent = matches.length ?
+      "找到 " + matches.length + " 則，點一下跳到那則訊息" :
+      "找不到包含「" + query + "」的訊息";
+    matches.forEach(function(record){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "search-result";
+      var meta = document.createElement("span");
+      meta.className = "search-meta";
+      meta.textContent = (record.mine ? "你" : record.who) + " · " + timeLabel(record.ts) +
+        (isPinned(record.id) ? " · 已釘選" : "");
+      var snippet = document.createElement("span");
+      snippet.className = "search-snippet";
+      appendHighlighted(snippet, recordSnippet(record), q);
+      btn.appendChild(meta);
+      btn.appendChild(snippet);
+      btn.addEventListener("click", function(){
+        setSearchPanel(false);
+        flashMessage(record.id);
+      });
+      searchResults.appendChild(btn);
+    });
+  }
+  searchBtn.addEventListener("click", function(){
+    setSearchPanel(searchPanel.hidden);
+  });
+  searchCloseBtn.addEventListener("click", function(){
+    setSearchPanel(false);
+    msgInput.focus();
+  });
+  searchInput.addEventListener("input", runSearch);
+  searchInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter") e.preventDefault();
+  });
 
   /* ---------- message actions: reply, edit, recall, stickers ---------- */
   function payloadFor(record){
@@ -1266,7 +1660,32 @@ if (typeof mqtt === "undefined") {
     preview.className = "sheet-preview";
     preview.textContent = (record.mine ? "你" : record.who) + "：" + recordSnippet(record);
     sheet.appendChild(preview);
+    var reactLabel = document.createElement("div");
+    reactLabel.className = "sheet-reactions-label";
+    reactLabel.textContent = "按表情回應";
+    sheet.appendChild(reactLabel);
+    var reactRow = document.createElement("div");
+    reactRow.className = "sheet-reactions";
+    var currentReaction = myReaction(record.id);
+    REACTIONS.forEach(function(emoji){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = emoji;
+      if (emoji === currentReaction) btn.className = "selected";
+      btn.setAttribute("aria-label", emoji === currentReaction ?
+        "取消 " + emoji + " 回應" : "用 " + emoji + " 回應這則訊息");
+      btn.addEventListener("click", function(){
+        setReaction(record, emoji);
+        closeMenu();
+      });
+      reactRow.appendChild(btn);
+    });
+    sheet.appendChild(reactRow);
     var first = sheetButton("回覆這則訊息", "", function(){ startReply(record); });
+    sheetButton(isPinned(record.id) ? "取消釘選" : "釘選這則訊息", "", function(){
+      togglePin(record);
+      closeMenu();
+    });
     if (record.mine && record.kind !== "sticker"){
       sheetButton("編輯訊息", "", function(){ startEdit(record); });
     }
@@ -1346,6 +1765,9 @@ if (typeof mqtt === "undefined") {
     replyTarget = null; editingTarget = null; draftBeforeEdit = "";
     updateContextBar();
     closeMenu();
+    searchInput.value = "";
+    setSearchPanel(false);
+    renderPinnedBar();
     peerNameEl.textContent = "等待對方";
     peerAvatar.textContent = "…";
     msgInput.disabled = false;
@@ -1383,8 +1805,12 @@ if (typeof mqtt === "undefined") {
     knownPeerName = ""; hasConnected = false; inviteDismissed = false;
     seen = {}; seenCount = 0; extraSince = 0;
     msgStore = {}; ackStore = {}; myAckPayloads = {}; outbox = {};
+    pinStore = {}; myPinPayloads = {}; reactStore = {}; myReactPayloads = {};
     Object.keys(ackTimers).forEach(function(id){ clearTimeout(ackTimers[id]); });
     ackTimers = {};
+    searchInput.value = "";
+    setSearchPanel(false);
+    renderPinnedBar();
     typingSent = false;
     if (isHost){ try { history.replaceState(null, "", "#"); } catch(e){} }
   }
@@ -1392,6 +1818,10 @@ if (typeof mqtt === "undefined") {
   /* ---------- relay transport ---------- */
   function storeTopic(id){ return topic + "/store/" + id; }
   function ackTopic(id){ return topic + "/ack/" + id; }
+  function pinTopic(id){ return topic + "/pin/" + id; }
+  function reactTopic(id, reactor){
+    return topic + "/react/" + id + "/" + cyrb53("liangren-reactor:" + reactor, 99);
+  }
   function publishRaw(envelope, qos, toTopic, retain, onlyClient){
     var text = JSON.stringify(envelope);
     var sent = 0;
@@ -1429,6 +1859,12 @@ if (typeof mqtt === "undefined") {
   function publishAck(payload, onlyClient){
     return publish("ack", payload, 1, ackTopic(payload.id), true, onlyClient);
   }
+  function publishPin(payload, onlyClient){
+    return publish("pin", payload, 1, pinTopic(payload.id), true, onlyClient);
+  }
+  function publishReaction(payload, onlyClient){
+    return publish("react", payload, 1, reactTopic(payload.id, payload.reactor), true, onlyClient);
+  }
   function flushOutbox(){
     if (leaving || brokersUp === 0) return;
     Object.keys(outbox).forEach(function(id){
@@ -1462,6 +1898,16 @@ if (typeof mqtt === "undefined") {
     Object.keys(myAckPayloads).forEach(function(id){
       publishAck(myAckPayloads[id], client);
     });
+    Object.keys(myPinPayloads).forEach(function(id){
+      // Only if my toggle is still the latest state, so an old pin
+      // never overwrites the other person's newer unpin on this relay.
+      if (pinStore[id] && pinStore[id].ts === myPinPayloads[id].ts){
+        publishPin(myPinPayloads[id], client);
+      }
+    });
+    Object.keys(myReactPayloads).forEach(function(id){
+      publishReaction(myReactPayloads[id], client);
+    });
   }
   function publishPresence(){
     if (leaving) return;
@@ -1485,11 +1931,13 @@ if (typeof mqtt === "undefined") {
       return;
     }
     if (env.type !== "presence" && env.type !== "msg" && env.type !== "typing" &&
-        env.type !== "stored" && env.type !== "ack") return;
+        env.type !== "stored" && env.type !== "ack" &&
+        env.type !== "pin" && env.type !== "react") return;
     // Presence/typing from myself are echoes; stored messages and acks
     // are processed even when they are mine (history after rejoining,
     // or the relay confirming my own message was stored).
-    if (env.from === myId && env.type !== "stored" && env.type !== "ack") return;
+    if (env.from === myId && env.type !== "stored" && env.type !== "ack" &&
+        env.type !== "pin" && env.type !== "react") return;
     keyReady.then(function(){
       return decryptPayload(env.enc, env.data);
     }).then(function(payload){
@@ -1499,6 +1947,10 @@ if (typeof mqtt === "undefined") {
         handleIncomingMessage(env, payload);
       } else if (env.type === "ack"){
         handleAck(payload);
+      } else if (env.type === "pin"){
+        handlePin(payload);
+      } else if (env.type === "react"){
+        handleReaction(payload);
       } else if (env.type === "typing"){
         if (env.from === peerId) showTyping(!!payload.typing && connected);
       }
@@ -1780,8 +2232,12 @@ if (typeof mqtt === "undefined") {
     knownPeerName = ""; hasConnected = false; inviteDismissed = false;
     seen = {}; seenCount = 0; extraSince = 0;
     msgStore = {}; ackStore = {}; myAckPayloads = {}; outbox = {};
+    pinStore = {}; myPinPayloads = {}; reactStore = {}; myReactPayloads = {};
     Object.keys(ackTimers).forEach(function(id){ clearTimeout(ackTimers[id]); });
     ackTimers = {};
+    searchInput.value = "";
+    setSearchPanel(false);
+    renderPinnedBar();
     brokersUp = 0; everBrokerUp = false; warnedNoBroker = false;
     keyReady = deriveKey(roomCode).then(function(key){
       if (!key && !warnedNoCrypto){
@@ -2100,6 +2556,7 @@ if (typeof mqtt === "undefined") {
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape"){
       if (!sheetOverlay.hidden){ closeMenu(); return; }
+      if (!searchPanel.hidden){ setSearchPanel(false); msgInput.focus(); return; }
       if (!emojiPanel.hidden || !stickerPanel.hidden){
         setEmojiPanel(false);
         setStickerPanel(false);
