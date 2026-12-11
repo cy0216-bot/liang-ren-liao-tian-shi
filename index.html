@@ -7,45 +7,46 @@
 <link rel="icon" href="data:," />
 <title>兩人聊天室</title>
 <style>
+  /* Ditto purple: soft lavender body, deep grape, pink-cheek blush */
   :root{
-    --bg:#e9efec;
-    --bg-dot:#cfddd6;
-    --surface:#fbfcfb;
-    --surface-2:#eef4f1;
-    --ink:#17332c;
-    --muted:#5f7670;
-    --line:#d3e0da;
-    --pine:#146356;
-    --pine-deep:#0d4a40;
-    --pine-soft:#d8ebe4;
-    --coral:#e86a4e;
-    --coral-soft:#fde3db;
-    --mine:#146356;
+    --bg:#f0e9fc;
+    --bg-dot:#d9c8f5;
+    --surface:#fdfaff;
+    --surface-2:#f4eefc;
+    --ink:#37204d;
+    --muted:#7a6890;
+    --line:#e2d4f2;
+    --grape:#7c4dbd;
+    --grape-deep:#5f3696;
+    --grape-soft:#e6d9f8;
+    --blush:#c94f8d;
+    --blush-soft:#fbe3f0;
+    --mine:#7c4dbd;
     --mine-ink:#ffffff;
     --theirs:#ffffff;
-    --danger:#b3372a;
-    --shadow:0 24px 60px rgba(18,64,54,.16), 0 2px 10px rgba(18,64,54,.08);
+    --danger:#b3375a;
+    --shadow:0 24px 60px rgba(95,54,150,.20), 0 2px 10px rgba(95,54,150,.10);
     --radius:22px;
   }
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#0d1a17;
-      --bg-dot:#1c332d;
-      --surface:#152622;
-      --surface-2:#1a2f2a;
-      --ink:#e6f2ee;
-      --muted:#9db8b0;
-      --line:#2a443d;
-      --pine:#3fbfa5;
-      --pine-deep:#2ea68d;
-      --pine-soft:#1d3d36;
-      --coral:#ff8a6b;
-      --coral-soft:#3d2a24;
-      --mine:#177a66;
+      --bg:#1d1229;
+      --bg-dot:#32204a;
+      --surface:#281a3d;
+      --surface-2:#2f2047;
+      --ink:#f0e8fb;
+      --muted:#bda8d6;
+      --line:#45305f;
+      --grape:#b794e6;
+      --grape-deep:#c9aef0;
+      --grape-soft:#3a2860;
+      --blush:#f29ac4;
+      --blush-soft:#452740;
+      --mine:#8b5cc7;
       --mine-ink:#ffffff;
-      --theirs:#203832;
-      --danger:#ff9a8a;
-      --shadow:0 24px 60px rgba(0,0,0,.45);
+      --theirs:#382854;
+      --danger:#ff9ab8;
+      --shadow:0 24px 60px rgba(0,0,0,.5);
     }
   }
   *{box-sizing:border-box}
@@ -62,7 +63,7 @@
   button,input,textarea{font:inherit;color:inherit}
   button{cursor:pointer}
   button:disabled{cursor:not-allowed;opacity:.55}
-  :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+  :focus-visible{outline:3px solid var(--blush);outline-offset:2px}
 
   .app{
     min-height:100dvh;
@@ -85,22 +86,27 @@
   .lobby{padding:38px 34px 32px}
   .duo{display:flex;align-items:center;margin-bottom:22px}
   .duo .dot{
-    width:52px;height:52px;border-radius:50%;
+    width:56px;height:52px;
+    border-radius:58% 42% 55% 45% / 52% 58% 42% 48%;
     display:grid;place-items:center;
-    font-size:22px;
+    font-size:22px;font-weight:700;
+    animation:squish 2.6s ease-in-out infinite;
+    transform-origin:50% 90%;
   }
-  .duo .dot-a{background:var(--pine-soft);color:var(--pine-deep);border:2px solid var(--pine)}
-  .duo .dot-b{background:var(--coral-soft);color:var(--coral);border:2px solid var(--coral);margin-left:-14px}
+  .duo .dot-a{background:var(--grape-soft);color:var(--grape-deep);border:2px solid var(--grape)}
+  .duo .dot-b{background:var(--blush-soft);color:var(--blush);border:2px solid var(--blush);margin-left:-14px;border-radius:42% 58% 45% 55% / 58% 45% 55% 42%;animation-delay:.7s}
+  @keyframes squish{0%,100%{transform:scale(1,1)}35%{transform:scale(1.07,.9)}65%{transform:scale(.95,1.06)}}
+  @media (prefers-reduced-motion:reduce){.duo .dot{animation:none}}
   .duo .link-line{flex:1;height:2px;margin-left:16px;background:repeating-linear-gradient(90deg,var(--line) 0 7px,transparent 7px 14px)}
-  .duo .pulse{width:9px;height:9px;border-radius:50%;background:var(--coral);flex:none;animation:pulse 1.8s ease-in-out infinite}
+  .duo .pulse{width:9px;height:9px;border-radius:50%;background:var(--blush);flex:none;animation:pulse 1.8s ease-in-out infinite}
   @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.55}}
   @media (prefers-reduced-motion:reduce){.duo .pulse{animation:none}}
 
   h1{font-size:32px;line-height:1.25;margin:0 0 10px;letter-spacing:.01em}
   .lede{margin:0 0 28px;color:var(--muted);line-height:1.7;font-size:15px}
   .field{margin-bottom:18px}
-  .field label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;margin-bottom:8px;color:var(--pine-deep)}
-  @media (prefers-color-scheme:dark){.field label{color:var(--pine)}}
+  .field label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;margin-bottom:8px;color:var(--grape-deep)}
+  @media (prefers-color-scheme:dark){.field label{color:var(--grape)}}
   .field input{
     width:100%;min-height:52px;
     padding:12px 16px;
@@ -109,7 +115,7 @@
     font-size:17px;
   }
   .field input::placeholder{color:var(--muted);opacity:.75}
-  .field input:focus{border-color:var(--pine);outline:none;box-shadow:0 0 0 3px var(--pine-soft)}
+  .field input:focus{border-color:var(--grape);outline:none;box-shadow:0 0 0 3px var(--grape-soft)}
   .field .hint{margin:8px 2px 0;font-size:13px;line-height:1.65;color:var(--muted)}
   #codeInput,#customCodeInput{letter-spacing:.08em;font-weight:700;text-align:center;font-size:18px}
 
@@ -121,12 +127,12 @@
     transition:transform .12s ease, background .15s ease;
   }
   .btn:active{transform:scale(.985)}
-  .btn-primary{background:var(--pine);color:#fff}
-  .btn-primary:hover{background:var(--pine-deep)}
-  @media (prefers-color-scheme:dark){.btn-primary{color:#06231d}.btn-primary:hover{background:var(--pine)}}
-  .btn-ghost{background:transparent;color:var(--pine-deep);border:1.5px solid var(--pine)}
-  .btn-ghost:hover{background:var(--pine-soft)}
-  @media (prefers-color-scheme:dark){.btn-ghost{color:var(--pine)}}
+  .btn-primary{background:var(--grape);color:#fff}
+  .btn-primary:hover{background:var(--grape-deep)}
+  @media (prefers-color-scheme:dark){.btn-primary{color:#2a1745}.btn-primary:hover{background:var(--grape)}}
+  .btn-ghost{background:transparent;color:var(--grape-deep);border:1.5px solid var(--grape)}
+  .btn-ghost:hover{background:var(--grape-soft)}
+  @media (prefers-color-scheme:dark){.btn-ghost{color:var(--grape)}}
 
   .divider{display:flex;align-items:center;gap:14px;margin:26px 0;color:var(--muted);font-size:13px}
   .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -146,18 +152,18 @@
   .how li::before{
     content:counter(step);
     flex:none;width:22px;height:22px;border-radius:50%;
-    background:var(--pine);color:#fff;
+    background:var(--grape);color:#fff;
     display:grid;place-items:center;
     font-size:12px;font-weight:700;margin-top:2px;
   }
-  @media (prefers-color-scheme:dark){.how li::before{color:#06231d}}
+  @media (prefers-color-scheme:dark){.how li::before{color:#2a1745}}
   .how b{font-weight:700}
   .note{margin:18px 2px 0;font-size:13px;line-height:1.7;color:var(--muted)}
   .error{
     display:none;
     margin:0 0 18px;padding:12px 14px;
     border-radius:12px;
-    background:var(--coral-soft);color:var(--danger);
+    background:var(--blush-soft);color:var(--danger);
     font-size:14px;line-height:1.6;
   }
   .error.show{display:block}
@@ -179,11 +185,12 @@
     background:var(--surface);
   }
   .avatar{
-    width:44px;height:44px;border-radius:50%;flex:none;
+    width:46px;height:44px;flex:none;
+    border-radius:58% 42% 55% 45% / 52% 58% 42% 48%;
     display:grid;place-items:center;
     font-weight:700;font-size:18px;
-    background:var(--coral-soft);color:var(--coral);
-    border:2px solid var(--coral);
+    background:var(--blush-soft);color:var(--blush);
+    border:2px solid var(--blush);
   }
   .head-meta{flex:1;min-width:0}
   .head-name{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -203,7 +210,7 @@
     display:none;
     margin:16px 16px 0;
     padding:20px;
-    border:1.5px dashed var(--pine);
+    border:1.5px dashed var(--grape);
     border-radius:18px;
     background:var(--surface-2);
     text-align:center;
@@ -212,11 +219,11 @@
   .invite p{margin:0 0 6px;font-size:14px;line-height:1.7;color:var(--muted)}
   .invite .code{
     font-size:clamp(22px,7vw,34px);font-weight:800;letter-spacing:.12em;
-    margin:8px 0 4px;color:var(--pine-deep);
+    margin:8px 0 4px;color:var(--grape-deep);
     font-variant-numeric:tabular-nums;
     word-break:break-all;line-height:1.35;
   }
-  @media (prefers-color-scheme:dark){.invite .code{color:var(--pine)}}
+  @media (prefers-color-scheme:dark){.invite .code{color:var(--grape)}}
   .invite .btn{max-width:300px;margin:14px auto 0;min-height:48px}
   .invite{position:relative}
   .invite-close{
@@ -225,7 +232,7 @@
     border:none;background:transparent;color:var(--muted);
     font-size:18px;line-height:1;
   }
-  .invite-close:hover{color:var(--ink);background:var(--pine-soft)}
+  .invite-close:hover{color:var(--ink);background:var(--grape-soft)}
   .waiting-dots::after{content:"";animation:dots 1.6s steps(4) infinite}
   @keyframes dots{0%{content:""}25%{content:"·"}50%{content:"··"}75%{content:"···"}}
   @media (prefers-reduced-motion:reduce){.waiting-dots::after{animation:none;content:"···"}}
@@ -256,27 +263,59 @@
     line-height:1.65;font-size:16px;
     white-space:pre-wrap;word-break:break-word;
   }
-  .row.mine .bubble{background:var(--mine);color:var(--mine-ink);border-bottom-right-radius:6px}
+  .row.mine .bubble{background:linear-gradient(135deg,#9a6ad0,var(--mine));color:var(--mine-ink);border-bottom-right-radius:6px}
   .row.theirs .bubble{background:var(--theirs);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .bubble.emoji-only{font-size:38px;line-height:1.3;padding:8px 16px}
   .time{font-size:11px;color:var(--muted);margin:4px 6px 0;display:flex;gap:6px;align-items:center}
   .read-state{font-weight:700}
-  .read-state.read{color:var(--pine)}
-  @media (prefers-color-scheme:dark){.read-state.read{color:var(--pine)}}
-  .read-state.unread{color:var(--coral)}
+  .read-state.read{color:var(--grape)}
+  @media (prefers-color-scheme:dark){.read-state.read{color:var(--grape)}}
+  .read-state.unread{color:var(--blush)}
   .typing{
-    display:none;align-self:flex-start;
-    margin-top:10px;padding:12px 16px;
+    display:none;align-self:flex-start;align-items:center;
+    margin-top:10px;padding:11px 16px;
     background:var(--theirs);border:1px solid var(--line);
     border-radius:19px;border-bottom-left-radius:6px;
     gap:5px;
   }
   .typing.show{display:flex}
-  .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
-  .typing span:nth-child(2){animation-delay:.18s}
-  .typing span:nth-child(3){animation-delay:.36s}
+  .typing .t-dot{width:7px;height:7px;border-radius:50%;background:var(--grape);animation:blink 1.2s infinite;flex:none}
+  .typing .t-dot:nth-child(2){animation-delay:.18s}
+  .typing .t-dot:nth-child(3){animation-delay:.36s}
+  .typing .typing-label{font-size:13px;color:var(--muted);margin-left:5px;white-space:nowrap}
   @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
-  @media (prefers-reduced-motion:reduce){.typing span{animation:none}}
+  @media (prefers-reduced-motion:reduce){.typing .t-dot{animation:none}}
+  .head-status.typing-on{color:var(--grape-deep);font-weight:700}
+  @media (prefers-color-scheme:dark){.head-status.typing-on{color:var(--grape)}}
 
+  .emoji-panel{
+    flex:none;max-height:248px;overflow-y:auto;
+    padding:12px 14px 10px;
+    border-top:1px solid var(--line);
+    background:var(--surface);
+  }
+  .emoji-panel[hidden]{display:none}
+  .emoji-group h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:10px 2px 6px;font-weight:700}
+  .emoji-group:first-child h3{margin-top:0}
+  .emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:2px}
+  .emoji-grid button{
+    min-height:44px;border:none;border-radius:12px;background:transparent;
+    font-size:25px;line-height:1;padding:6px 0;
+  }
+  .emoji-grid button:hover,.emoji-grid button:active{background:var(--grape-soft)}
+  .emoji-btn{
+    width:48px;height:48px;flex:none;
+    border:1.5px solid var(--line);
+    border-radius:58% 42% 55% 45% / 52% 58% 42% 48%;
+    background:var(--surface-2);color:var(--grape-deep);
+    display:grid;place-items:center;
+    transition:transform .12s ease, background .15s ease;
+  }
+  @media (prefers-color-scheme:dark){.emoji-btn{color:var(--grape)}}
+  .emoji-btn:hover{background:var(--grape-soft)}
+  .emoji-btn:active{transform:scale(.92)}
+  .emoji-btn[aria-expanded="true"]{background:var(--grape-soft);border-color:var(--grape)}
+  .emoji-btn svg{width:25px;height:25px}
   .composer{
     display:flex;align-items:flex-end;gap:10px;
     padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
@@ -291,16 +330,16 @@
     background:var(--surface-2);
     font-size:16px;line-height:1.5;
   }
-  .composer textarea:focus{border-color:var(--pine);outline:none}
+  .composer textarea:focus{border-color:var(--grape);outline:none}
   .send-btn{
     width:48px;height:48px;border-radius:50%;flex:none;
-    border:none;background:var(--pine);color:#fff;
+    border:none;background:var(--grape);color:#fff;
     display:grid;place-items:center;
     transition:transform .12s ease, background .15s ease;
   }
-  .send-btn:hover{background:var(--pine-deep)}
+  .send-btn:hover{background:var(--grape-deep)}
   .send-btn:active{transform:scale(.94)}
-  @media (prefers-color-scheme:dark){.send-btn{color:#06231d}}
+  @media (prefers-color-scheme:dark){.send-btn{color:#2a1745}}
   .send-btn svg{width:21px;height:21px}
 </style>
 </head>
@@ -377,7 +416,12 @@
 
       <div class="messages" id="messages" aria-live="polite"></div>
 
+      <div class="emoji-panel" id="emojiPanel" hidden aria-label="表情符號"></div>
+
       <form class="composer" id="composer">
+        <button class="emoji-btn" id="emojiBtn" type="button" aria-label="插入表情符號" aria-expanded="false" aria-controls="emojiPanel" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.2 14.2c.9 1.3 2.2 2 3.8 2s2.9-.7 3.8-2"/><circle cx="8.6" cy="9.6" r=".4" fill="currentColor"/><circle cx="15.4" cy="9.6" r=".4" fill="currentColor"/></svg>
+        </button>
         <textarea id="msgInput" rows="1" placeholder="輸入訊息…" aria-label="輸入訊息" disabled></textarea>
         <button class="send-btn" id="sendBtn" type="submit" aria-label="送出訊息" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
@@ -410,6 +454,7 @@ if (typeof mqtt === "undefined") {
   var inviteCloseBtn = $("inviteCloseBtn");
   var messagesEl = $("messages"), composer = $("composer");
   var msgInput = $("msgInput"), sendBtn = $("sendBtn"), leaveBtn = $("leaveBtn");
+  var emojiBtn = $("emojiBtn"), emojiPanel = $("emojiPanel");
 
   var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no confusing 0/O/1/I/L
 
@@ -458,6 +503,7 @@ if (typeof mqtt === "undefined") {
   var cryptoKey = null, keyReady = null, warnedNoCrypto = false;
   var heartbeatTimer = null, watchdogTimer = null;
   var typingTimer = null, typingSent = false, typingEl = null;
+  var peerTyping = false, peerTypingTimer = null;
   var leaving = true, extraSince = 0;
 
   // If the shared link carries a room code in its hash, this visitor was
@@ -585,9 +631,9 @@ if (typeof mqtt === "undefined") {
   }
   function encryptPayload(obj){
     var json = JSON.stringify(obj);
-    if (!cryptoKey){
-      return Promise.resolve({ enc: "plain", data: b64encode(new TextEncoder().encode(json)) });
-    }
+    // Fail closed: without WebCrypto nothing is published, rather than
+    // sending readable content to the public relays.
+    if (!cryptoKey) return Promise.resolve(null);
     var iv = new Uint8Array(12);
     crypto.getRandomValues(iv);
     return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, cryptoKey, new TextEncoder().encode(json))
@@ -624,6 +670,7 @@ if (typeof mqtt === "undefined") {
     // the message waits in the outbox and goes out on reconnect.
     msgInput.disabled = false;
     sendBtn.disabled = false;
+    emojiBtn.disabled = false;
     if (brokersUp === 0){
       msgInput.placeholder = everBrokerUp ?
         "連線中斷，訊息會先排隊，連上後自動送出…" : "正在連線，可以先打字…";
@@ -635,8 +682,11 @@ if (typeof mqtt === "undefined") {
   }
   function refreshStatus(){
     if (leaving) return;
+    statusText.parentNode.classList.toggle("typing-on", !!(connected && peerTyping && brokersUp > 0));
     if (brokersUp === 0){
       setStatus("off", everBrokerUp ? "連線中斷，正在自動重連" : "正在連線");
+    } else if (connected && peerTyping){
+      setStatus("on", "正在輸入中…");
     } else if (connected){
       setStatus("on", "在線上");
     } else if (knownPeerName){
@@ -695,6 +745,17 @@ if (typeof mqtt === "undefined") {
     }
     var b = document.createElement("div");
     b.className = "bubble";
+    // A message that is just one to three emoji shows them big.
+    var trimmed = record.text.trim();
+    if (/^[\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200D\s]+$/u.test(trimmed)){
+      var count = trimmed.length;
+      try {
+        if (window.Intl && Intl.Segmenter){
+          count = Array.from(new Intl.Segmenter().segment(trimmed)).length;
+        }
+      } catch(e){}
+      if (count <= 3) b.className += " emoji-only";
+    }
     b.textContent = record.text;
     row.appendChild(b);
     var t = document.createElement("div");
@@ -734,10 +795,22 @@ if (typeof mqtt === "undefined") {
       record.stateEl.className = "read-state unread";
     }
   }
+  // Peer is typing: dots + label in the message list, and the header
+  // status switches to 正在輸入中…. Auto-expires if the "stopped"
+  // signal never arrives (peer closed the page mid-typing, etc.).
   function showTyping(on){
-    if (!typingEl) return;
-    typingEl.classList.toggle("show", !!on);
-    if (on) scrollDown();
+    peerTyping = !!on;
+    if (peerTypingTimer){ clearTimeout(peerTypingTimer); peerTypingTimer = null; }
+    if (typingEl){
+      typingEl.classList.toggle("show", peerTyping);
+      var label = typingEl.querySelector(".typing-label");
+      if (label) label.textContent = (peerName || knownPeerName || "對方") + " 正在輸入中";
+    }
+    if (peerTyping){
+      peerTypingTimer = setTimeout(function(){ showTyping(false); }, 4000);
+      scrollDown();
+    }
+    refreshStatus();
   }
 
   function enterChat(){
@@ -746,13 +819,16 @@ if (typeof mqtt === "undefined") {
     messagesEl.innerHTML = "";
     typingEl = document.createElement("div");
     typingEl.className = "typing";
-    typingEl.setAttribute("aria-label", "對方正在輸入");
-    typingEl.innerHTML = "<span></span><span></span><span></span>";
+    typingEl.setAttribute("aria-label", "對方正在輸入中");
+    typingEl.innerHTML = "<span class=\"t-dot\"></span><span class=\"t-dot\"></span><span class=\"t-dot\"></span><span class=\"typing-label\">對方 正在輸入中</span>";
     messagesEl.appendChild(typingEl);
+    peerTyping = false;
+    setEmojiPanel(false);
     peerNameEl.textContent = "等待對方";
     peerAvatar.textContent = "…";
     msgInput.disabled = false;
     sendBtn.disabled = false;
+    emojiBtn.disabled = false;
     msgInput.value = "";
     msgInput.placeholder = "正在連線，可以先打字…";
   }
@@ -770,6 +846,9 @@ if (typeof mqtt === "undefined") {
     if (heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (watchdogTimer){ clearInterval(watchdogTimer); watchdogTimer = null; }
     if (typingTimer){ clearTimeout(typingTimer); typingTimer = null; }
+    if (peerTypingTimer){ clearTimeout(peerTypingTimer); peerTypingTimer = null; }
+    peerTyping = false;
+    setEmojiPanel(false);
     clients.forEach(function(c){ try { c.end(true); } catch(e){} });
     clients = [];
     brokersUp = 0; everBrokerUp = false; warnedNoBroker = false;
@@ -802,7 +881,7 @@ if (typeof mqtt === "undefined") {
     return keyReady.then(function(){
       if (leaving) return 0;
       return encryptPayload(payload).then(function(packed){
-        if (leaving) return 0;
+        if (leaving || !packed) return 0;
         return publishRaw(
           { v: 2, from: myId, seq: mySeq, type: type, enc: packed.enc, data: packed.data },
           qos, toTopic, retain, onlyClient);
@@ -1290,6 +1369,7 @@ if (typeof mqtt === "undefined") {
     msgInput.value = "";
     autoGrow();
     sendTyping(false);
+    setEmojiPanel(false);
     outbox[payload.id] = payload;
     if (brokersUp === 0){
       addSystem("目前連不上中繼站，訊息會先排隊，連上後自動送出。");
@@ -1312,13 +1392,73 @@ if (typeof mqtt === "undefined") {
     typingSent = on;
     publish("typing", { typing: on }, 0);
   }
-  msgInput.addEventListener("input", function(){
-    autoGrow();
-    if (!connected) return;
+  // Tell the other side I'm typing (their header + message list show
+  // 正在輸入中…), and clear it after a short pause. Sent even before
+  // presence pairing settles, so the indicator never misses.
+  function notifyTyping(){
     sendTyping(msgInput.value.length > 0);
     if (typingTimer) clearTimeout(typingTimer);
-    typingTimer = setTimeout(function(){ sendTyping(false); }, 2500);
+    if (msgInput.value.length > 0){
+      typingTimer = setTimeout(function(){ sendTyping(false); }, 2500);
+    }
+  }
+  msgInput.addEventListener("input", function(){
+    autoGrow();
+    notifyTyping();
   });
+
+  /* ---------- emoji picker ---------- */
+  var EMOJI_GROUPS = [
+    ["常用表情", "😀 😄 😁 😂 🤣 😊 😍 😘 😎 🤔 😅 😭 😢 😡 🥺 😴 🤯 🥳 😇 🙃 😉 😋 🤗 🤫 😱 🥰 😌 🙄 😏 😬"],
+    ["愛心與手勢", "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💖 💕 💔 👍 👎 👌 ✌️ 🤞 👏 🙏 💪 👋 🤝 🫶 👉 👈 ☝️ ✋ 🤙"],
+    ["日常", "🔥 ✨ 🎉 🎂 🍰 ☕ 🍺 🍜 🍣 🐱 🐶 🌸 🌙 ⭐ ☀️ 🌧️ 🚗 ✈️ 🏠 💰 📱 🎮 🎵 📷 💤 💯 ✅ ❌ ❓ ❗ 💬"],
+    ["百變怪的紫色", "🟣 🍇 🔮 💜 🪻 🍆 🧞 🦄 🐙 🪼 🍬 🫐"]
+  ];
+  EMOJI_GROUPS.forEach(function(group){
+    var wrap = document.createElement("div");
+    wrap.className = "emoji-group";
+    var h = document.createElement("h3");
+    h.textContent = group[0];
+    wrap.appendChild(h);
+    var grid = document.createElement("div");
+    grid.className = "emoji-grid";
+    group[1].split(" ").forEach(function(emoji){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = emoji;
+      btn.setAttribute("aria-label", "插入 " + emoji);
+      btn.addEventListener("click", function(){ insertEmoji(emoji); });
+      grid.appendChild(btn);
+    });
+    wrap.appendChild(grid);
+    emojiPanel.appendChild(wrap);
+  });
+  function setEmojiPanel(open){
+    emojiPanel.hidden = !open;
+    emojiBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) scrollDown();
+  }
+  emojiBtn.addEventListener("click", function(){
+    setEmojiPanel(emojiPanel.hidden);
+    if (!emojiPanel.hidden) msgInput.focus();
+  });
+  messagesEl.addEventListener("click", function(){ setEmojiPanel(false); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && !emojiPanel.hidden){
+      setEmojiPanel(false);
+      msgInput.focus();
+    }
+  });
+  function insertEmoji(emoji){
+    var start = (typeof msgInput.selectionStart === "number") ? msgInput.selectionStart : msgInput.value.length;
+    var end = (typeof msgInput.selectionEnd === "number") ? msgInput.selectionEnd : msgInput.value.length;
+    msgInput.value = msgInput.value.slice(0, start) + emoji + msgInput.value.slice(end);
+    var pos = start + emoji.length;
+    msgInput.focus();
+    try { msgInput.setSelectionRange(pos, pos); } catch(e){}
+    autoGrow();
+    notifyTyping();
+  }
 
   leaveBtn.addEventListener("click", function(){
     publishBye();
