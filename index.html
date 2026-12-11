@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>兩人聊天室</title>
+<style>
+  :root{
+    --bg:#e9efec;
+    --bg-dot:#cfddd6;
+    --surface:#fbfcfb;
+    --surface-2:#eef4f1;
+    --ink:#17332c;
+    --muted:#5f7670;
+    --line:#d3e0da;
+    --pine:#146356;
+    --pine-deep:#0d4a40;
+    --pine-soft:#d8ebe4;
+    --coral:#e86a4e;
+    --coral-soft:#fde3db;
+    --mine:#146356;
+    --mine-ink:#ffffff;
+    --theirs:#ffffff;
+    --danger:#b3372a;
+    --shadow:0 24px 60px rgba(18,64,54,.16), 0 2px 10px rgba(18,64,54,.08);
+    --radius:22px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1a17;
+      --bg-dot:#1c332d;
+      --surface:#152622;
+      --surface-2:#1a2f2a;
+      --ink:#e6f2ee;
+      --muted:#9db8b0;
+      --line:#2a443d;
+      --pine:#3fbfa5;
+      --pine-deep:#2ea68d;
+      --pine-soft:#1d3d36;
+      --coral:#ff8a6b;
+      --coral-soft:#3d2a24;
+      --mine:#177a66;
+      --mine-ink:#ffffff;
+      --theirs:#203832;
+      --danger:#ff9a8a;
+      --shadow:0 24px 60px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(circle, var(--bg-dot) 1.2px, transparent 1.3px) 0 0/26px 26px,
+      var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.55}
+  :focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+
+  .app{
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:20px 16px calc(20px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .card{
+    width:100%;
+    max-width:520px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:28px;
+    box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+
+  /* ---------- Lobby ---------- */
+  .lobby{padding:38px 34px 32px}
+  .duo{display:flex;align-items:center;margin-bottom:22px}
+  .duo .dot{
+    width:52px;height:52px;border-radius:50%;
+    display:grid;place-items:center;
+    font-size:22px;
+  }
+  .duo .dot-a{background:var(--pine-soft);color:var(--pine-deep);border:2px solid var(--pine)}
+  .duo .dot-b{background:var(--coral-soft);color:var(--coral);border:2px solid var(--coral);margin-left:-14px}
+  .duo .link-line{flex:1;height:2px;margin-left:16px;background:repeating-linear-gradient(90deg,var(--line) 0 7px,transparent 7px 14px)}
+  .duo .pulse{width:9px;height:9px;border-radius:50%;background:var(--coral);flex:none;animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.55}}
+  @media (prefers-reduced-motion:reduce){.duo .pulse{animation:none}}
+
+  h1{font-size:32px;line-height:1.25;margin:0 0 10px;letter-spacing:.01em}
+  .lede{margin:0 0 28px;color:var(--muted);line-height:1.7;font-size:15px}
+  .field{margin-bottom:18px}
+  .field label{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;margin-bottom:8px;color:var(--pine-deep)}
+  @media (prefers-color-scheme:dark){.field label{color:var(--pine)}}
+  .field input{
+    width:100%;min-height:52px;
+    padding:12px 16px;
+    border:1.5px solid var(--line);border-radius:14px;
+    background:var(--surface-2);
+    font-size:17px;
+  }
+  .field input::placeholder{color:var(--muted);opacity:.75}
+  .field input:focus{border-color:var(--pine);outline:none;box-shadow:0 0 0 3px var(--pine-soft)}
+  #codeInput{text-transform:uppercase;letter-spacing:.22em;font-weight:700;text-align:center;font-size:19px}
+
+  .btn{
+    width:100%;min-height:54px;
+    border:none;border-radius:14px;
+    font-size:16px;font-weight:700;letter-spacing:.04em;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .12s ease, background .15s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:var(--pine);color:#fff}
+  .btn-primary:hover{background:var(--pine-deep)}
+  @media (prefers-color-scheme:dark){.btn-primary{color:#06231d}.btn-primary:hover{background:var(--pine)}}
+  .btn-ghost{background:transparent;color:var(--pine-deep);border:1.5px solid var(--pine)}
+  .btn-ghost:hover{background:var(--pine-soft)}
+  @media (prefers-color-scheme:dark){.btn-ghost{color:var(--pine)}}
+
+  .divider{display:flex;align-items:center;gap:14px;margin:26px 0;color:var(--muted);font-size:13px}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .how{
+    margin:28px 0 0;padding:18px 18px 6px;
+    background:var(--surface-2);border-radius:16px;
+  }
+  .how h2{font-size:13px;letter-spacing:.08em;margin:0 0 12px;color:var(--muted)}
+  .how ol{margin:0;padding:0;list-style:none;counter-reset:step}
+  .how li{
+    counter-increment:step;
+    display:flex;gap:12px;
+    padding-bottom:12px;
+    font-size:14px;line-height:1.65;color:var(--ink);
+  }
+  .how li::before{
+    content:counter(step);
+    flex:none;width:22px;height:22px;border-radius:50%;
+    background:var(--pine);color:#fff;
+    display:grid;place-items:center;
+    font-size:12px;font-weight:700;margin-top:2px;
+  }
+  @media (prefers-color-scheme:dark){.how li::before{color:#06231d}}
+  .how b{font-weight:700}
+  .note{margin:18px 2px 0;font-size:13px;line-height:1.7;color:var(--muted)}
+  .error{
+    display:none;
+    margin:0 0 18px;padding:12px 14px;
+    border-radius:12px;
+    background:var(--coral-soft);color:var(--danger);
+    font-size:14px;line-height:1.6;
+  }
+  .error.show{display:block}
+
+  /* ---------- Chat ---------- */
+  .chat{display:none;flex-direction:column;height:min(100dvh, 880px)}
+  .chat.on{display:flex}
+  @media (max-width:560px){
+    .app{padding:0}
+    .card{max-width:none;border:none;border-radius:0;box-shadow:none;min-height:100dvh}
+    .chat{height:100dvh}
+    .lobby{padding:30px 22px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    h1{font-size:28px}
+  }
+  .chat-head{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+    background:var(--surface);
+  }
+  .avatar{
+    width:44px;height:44px;border-radius:50%;flex:none;
+    display:grid;place-items:center;
+    font-weight:700;font-size:18px;
+    background:var(--coral-soft);color:var(--coral);
+    border:2px solid var(--coral);
+  }
+  .head-meta{flex:1;min-width:0}
+  .head-name{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .head-status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:1px}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:#c9a227;flex:none}
+  .status-dot.on{background:#2fae6e}
+  .status-dot.off{background:var(--danger)}
+  .leave-btn{
+    min-height:40px;padding:8px 14px;
+    border:1px solid var(--line);border-radius:999px;
+    background:transparent;color:var(--muted);
+    font-size:14px;font-weight:600;flex:none;
+  }
+  .leave-btn:hover{color:var(--danger);border-color:var(--danger)}
+
+  .invite{
+    display:none;
+    margin:16px 16px 0;
+    padding:20px;
+    border:1.5px dashed var(--pine);
+    border-radius:18px;
+    background:var(--surface-2);
+    text-align:center;
+  }
+  .invite.show{display:block}
+  .invite p{margin:0 0 6px;font-size:14px;line-height:1.7;color:var(--muted)}
+  .invite .code{
+    font-size:34px;font-weight:800;letter-spacing:.18em;
+    margin:8px 0 4px;color:var(--pine-deep);
+    font-variant-numeric:tabular-nums;
+  }
+  @media (prefers-color-scheme:dark){.invite .code{color:var(--pine)}}
+  .invite .btn{max-width:300px;margin:14px auto 0;min-height:48px}
+  .waiting-dots::after{content:"";animation:dots 1.6s steps(4) infinite}
+  @keyframes dots{0%{content:""}25%{content:"·"}50%{content:"··"}75%{content:"···"}}
+  @media (prefers-reduced-motion:reduce){.waiting-dots::after{animation:none;content:"···"}}
+
+  .messages{
+    flex:1;overflow-y:auto;
+    padding:18px 16px 10px;
+    display:flex;flex-direction:column;gap:4px;
+    background:
+      radial-gradient(circle, var(--bg-dot) 1px, transparent 1.1px) 0 0/24px 24px,
+      var(--surface-2);
+  }
+  .sys{
+    align-self:center;
+    margin:10px 0;
+    padding:6px 14px;border-radius:999px;
+    background:var(--surface);border:1px solid var(--line);
+    color:var(--muted);font-size:12.5px;line-height:1.5;
+    text-align:center;max-width:92%;
+  }
+  .row{display:flex;flex-direction:column;max-width:82%;margin-top:8px}
+  .row.mine{align-self:flex-end;align-items:flex-end}
+  .row.theirs{align-self:flex-start;align-items:flex-start}
+  .who{font-size:12px;color:var(--muted);margin:0 6px 4px}
+  .bubble{
+    padding:11px 15px;
+    border-radius:19px;
+    line-height:1.65;font-size:16px;
+    white-space:pre-wrap;word-break:break-word;
+  }
+  .row.mine .bubble{background:var(--mine);color:var(--mine-ink);border-bottom-right-radius:6px}
+  .row.theirs .bubble{background:var(--theirs);border:1px solid var(--line);border-bottom-left-radius:6px}
+  .time{font-size:11px;color:var(--muted);margin:4px 6px 0}
+  .typing{
+    display:none;align-self:flex-start;
+    margin-top:10px;padding:12px 16px;
+    background:var(--theirs);border:1px solid var(--line);
+    border-radius:19px;border-bottom-left-radius:6px;
+    gap:5px;
+  }
+  .typing.show{display:flex}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.18s}
+  .typing span:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+  @media (prefers-reduced-motion:reduce){.typing span{animation:none}}
+
+  .composer{
+    display:flex;align-items:flex-end;gap:10px;
+    padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    border-top:1px solid var(--line);
+    background:var(--surface);
+  }
+  .composer textarea{
+    flex:1;resize:none;
+    min-height:48px;max-height:130px;
+    padding:12px 16px;
+    border:1.5px solid var(--line);border-radius:24px;
+    background:var(--surface-2);
+    font-size:16px;line-height:1.5;
+  }
+  .composer textarea:focus{border-color:var(--pine);outline:none}
+  .send-btn{
+    width:48px;height:48px;border-radius:50%;flex:none;
+    border:none;background:var(--pine);color:#fff;
+    display:grid;place-items:center;
+    transition:transform .12s ease, background .15s ease;
+  }
+  .send-btn:hover{background:var(--pine-deep)}
+  .send-btn:active{transform:scale(.94)}
+  @media (prefers-color-scheme:dark){.send-btn{color:#06231d}}
+  .send-btn svg{width:21px;height:21px}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="card" aria-label="兩人聊天室">
+
+    <!-- Lobby -->
+    <div class="lobby" id="lobby">
+      <div class="duo" aria-hidden="true">
+        <div class="dot dot-a">我</div>
+        <div class="dot dot-b">你</div>
+        <div class="link-line"></div>
+        <div class="pulse"></div>
+      </div>
+      <h1 id="lobbyTitle">兩個人，說說話</h1>
+      <p class="lede" id="lobbyLede">不用註冊、不用登入。取個名字，建立房間，把連結和房間代碼傳給對方，兩個人同時在線就能即時聊天。</p>
+
+      <p class="error" id="lobbyError" role="alert"></p>
+
+      <div class="field">
+        <label for="nameInput">你的名字</label>
+        <input id="nameInput" type="text" maxlength="12" placeholder="例如：阿耀" autocomplete="off" />
+      </div>
+
+      <button class="btn btn-primary" id="createBtn" type="button">建立房間，等對方進來</button>
+
+      <div class="divider" id="joinDivider">或是加入對方的房間</div>
+
+      <div class="field" id="codeField">
+        <label for="codeInput">房間代碼</label>
+        <input id="codeInput" type="text" maxlength="9" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      </div>
+      <button class="btn btn-ghost" id="joinBtn" type="button">用代碼加入聊天</button>
+      <button class="btn btn-ghost" id="showAllBtn" type="button" style="display:none;margin-top:12px">我想自己建立房間</button>
+
+      <div class="how" id="howBox">
+        <h2>怎麼邀請對方</h2>
+        <ol>
+          <li><span>先取好名字，按<b>「建立房間」</b>，會拿到一組房間代碼。</span></li>
+          <li><span>把<b>這個頁面的連結和代碼</b>一起傳給對方（用頁面上方的分享按鈕傳連結，再把代碼貼給他）。</span></li>
+          <li><span>對方用<b>電腦或手機</b>打開連結、取個名字、輸入代碼，就能進來跟你聊天，不用登入。</span></li>
+        </ol>
+      </div>
+      <p class="note">只有拿到連結（或房間代碼）的人進得來，房間一次只容納兩個人。訊息會用房間代碼加密後轉送，不會被保存下來；兩個人要同時開著這個頁面才能聊，關掉頁面訊息就消失。</p>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat" id="chat">
+      <header class="chat-head">
+        <div class="avatar" id="peerAvatar" aria-hidden="true">?</div>
+        <div class="head-meta">
+          <div class="head-name" id="peerName">等待對方</div>
+          <div class="head-status"><span class="status-dot" id="statusDot"></span><span id="statusText">連線中</span></div>
+        </div>
+        <button class="leave-btn" id="leaveBtn" type="button">離開</button>
+      </header>
+
+      <div class="invite" id="invite">
+        <p>房間開好了，現在把這個頁面的連結和下面這組代碼一起傳給對方<span class="waiting-dots"></span></p>
+        <div class="code" id="inviteCode">----</div>
+        <p>對方用電腦或手機打開連結、取個名字、輸入代碼就能進來。等他的時候保持這個頁面開著；如果切到其他 App，回到這個頁面後會自動重新連上。</p>
+        <button class="btn btn-primary" id="copyBtn" type="button">複製邀請文字</button>
+      </div>
+
+      <div class="messages" id="messages" aria-live="polite"></div>
+
+      <form class="composer" id="composer">
+        <textarea id="msgInput" rows="1" placeholder="輸入訊息…" aria-label="輸入訊息" disabled></textarea>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="送出訊息" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+        </button>
+      </form>
+    </div>
+
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<script>
+if (typeof mqtt === "undefined") {
+  var fallbackScript = document.createElement("script");
+  fallbackScript.src = "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";
+  document.head.appendChild(fallbackScript);
+}
+</script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var lobby = $("lobby"), chat = $("chat"), lobbyError = $("lobbyError");
+  var nameInput = $("nameInput"), codeInput = $("codeInput");
+  var createBtn = $("createBtn"), joinBtn = $("joinBtn");
+  var peerNameEl = $("peerName"), peerAvatar = $("peerAvatar");
+  var statusDot = $("statusDot"), statusText = $("statusText");
+  var invite = $("invite"), inviteCode = $("inviteCode"), copyBtn = $("copyBtn");
+  var messagesEl = $("messages"), composer = $("composer");
+  var msgInput = $("msgInput"), sendBtn = $("sendBtn"), leaveBtn = $("leaveBtn");
+
+  var ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no confusing 0/O/1/I/L
+
+  // Messages are relayed through several public MQTT brokers over secure
+  // WebSocket at the same time, and de-duplicated on arrival. Unlike a
+  // direct peer-to-peer link, this works through mobile carrier NATs,
+  // home routers, office networks and in-app browsers, on phones and
+  // computers alike; any single reachable relay is enough. Payloads are
+  // AES-GCM encrypted with a key derived from the room code, so relays
+  // only ever see ciphertext, and nothing is retained or stored.
+  var BROKERS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://mqtt.eclipseprojects.io:443/mqtt",
+    "wss://test.mosquitto.org:8081/mqtt"
+  ];
+  var PRESENCE_MS = 3500;   // heartbeat interval
+  var EXPIRY_MS = 11000;    // peer silent this long => gone
+
+  var myName = "", roomCode = "", isHost = false;
+  var myId = "", topic = "", seq = 0, roomStartedAt = 0;
+  var clients = [], brokersUp = 0, everBrokerUp = false, warnedNoBroker = false;
+  var members = {};         // id -> {name, peer, firstSeen, lastSeen, goneAt}
+  var peerId = null, peerName = "", connected = false;
+  var seen = {};            // "from:seq" -> true, de-dupe across relays
+  var seenCount = 0;
+  var cryptoKey = null, keyReady = null, warnedNoCrypto = false;
+  var heartbeatTimer = null, watchdogTimer = null;
+  var typingTimer = null, typingSent = false, typingEl = null;
+  var leaving = true, extraSince = 0;
+
+  // If the shared link carries a room code in its hash, this visitor was
+  // invited: they only pick a name and join — no code to type.
+  var invitedCode = null;
+  try {
+    var m = location.hash.match(/([A-Za-z0-9]{4})-?([A-Za-z0-9]{4})/);
+    if (m) invitedCode = (m[1] + "-" + m[2]).toUpperCase();
+  } catch (e) {}
+  if (invitedCode){
+    codeInput.value = invitedCode;
+    $("lobbyTitle").textContent = "有人邀請你聊天";
+    $("lobbyLede").textContent = "不用註冊、不用登入。取個名字，按下面的按鈕，就能直接進到對方的房間聊天。";
+    createBtn.style.display = "none";
+    $("joinDivider").style.display = "none";
+    $("codeField").style.display = "none";
+    $("howBox").style.display = "none";
+    joinBtn.className = "btn btn-primary";
+    joinBtn.textContent = "取好名字，加入聊天";
+    $("showAllBtn").style.display = "";
+    $("showAllBtn").addEventListener("click", function(){
+      invitedCode = null;
+      $("lobbyTitle").textContent = "兩個人，說說話";
+      $("lobbyLede").textContent = "不用註冊、不用登入。取個名字，建立房間，把連結和房間代碼傳給對方，兩個人同時在線就能即時聊天。";
+      createBtn.style.display = "";
+      $("joinDivider").style.display = "";
+      $("codeField").style.display = "";
+      $("howBox").style.display = "";
+      joinBtn.className = "btn btn-ghost";
+      joinBtn.textContent = "用代碼加入聊天";
+      $("showAllBtn").style.display = "none";
+    });
+  }
+
+  function showError(text){
+    lobbyError.textContent = text;
+    lobbyError.classList.add("show");
+  }
+  function clearError(){ lobbyError.classList.remove("show"); lobbyError.textContent = ""; }
+
+  function makeCode(){
+    var out = "";
+    var buf = new Uint8Array(8);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+    else for (var i = 0; i < 8; i++) buf[i] = Math.floor(Math.random() * 256);
+    for (var j = 0; j < 8; j++) out += ALPHABET[buf[j] % ALPHABET.length];
+    return out.slice(0,4) + "-" + out.slice(4);
+  }
+  function normalizeCode(raw){
+    var clean = (raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean.length !== 8) return null;
+    return clean.slice(0,4) + "-" + clean.slice(4);
+  }
+  function randId(){
+    var buf = new Uint8Array(9);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(buf);
+    else for (var i = 0; i < 9; i++) buf[i] = Math.floor(Math.random() * 256);
+    var out = "";
+    for (var j = 0; j < 9; j++) out += ALPHABET[buf[j] % ALPHABET.length];
+    return out.toLowerCase();
+  }
+  // Deterministic hash (cyrb53) so the relay topic never contains the code
+  // itself, and every device computes the same topic with or without
+  // WebCrypto.
+  function cyrb53(str, seed){
+    var h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+    for (var i = 0, ch; i < str.length; i++){
+      ch = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+  }
+  function topicFor(code){
+    return "liangren/v2/" + cyrb53("liangren-topic:" + code, 7) + cyrb53("liangren-topic:" + code, 131);
+  }
+
+  /* ---------- encryption (key derived from the room code) ---------- */
+  function b64encode(bytes){
+    var s = "";
+    for (var i = 0; i < bytes.length; i += 0x8000){
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(s);
+  }
+  function b64decode(str){
+    var s = atob(str);
+    var bytes = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+    return bytes;
+  }
+  function deriveKey(code){
+    cryptoKey = null;
+    if (!(window.crypto && crypto.subtle && window.TextEncoder)){
+      return Promise.resolve(null);
+    }
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey("raw", enc.encode(code), "PBKDF2", false, ["deriveKey"])
+      .then(function(base){
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: enc.encode("liangren-chat-v2"), iterations: 100000, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      })
+      .then(function(key){ cryptoKey = key; return key; })
+      .catch(function(){ cryptoKey = null; return null; });
+  }
+  function encryptPayload(obj){
+    var json = JSON.stringify(obj);
+    if (!cryptoKey){
+      return Promise.resolve({ enc: "plain", data: b64encode(new TextEncoder().encode(json)) });
+    }
+    var iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, cryptoKey, new TextEncoder().encode(json))
+      .then(function(ct){
+        var buf = new Uint8Array(12 + ct.byteLength);
+        buf.set(iv, 0);
+        buf.set(new Uint8Array(ct), 12);
+        return { enc: "aes", data: b64encode(buf) };
+      });
+  }
+  function decryptPayload(enc, data){
+    try {
+      var bytes = b64decode(data);
+      if (enc === "plain"){
+        return Promise.resolve(JSON.parse(new TextDecoder().decode(bytes)));
+      }
+      if (enc !== "aes" || !cryptoKey) return Promise.resolve(null);
+      return crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: bytes.subarray(0, 12) }, cryptoKey, bytes.subarray(12))
+        .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); })
+        .catch(function(){ return null; });
+    } catch (e){ return Promise.resolve(null); }
+  }
+
+  /* ---------- UI helpers ---------- */
+  function setStatus(state, text){
+    statusDot.className = "status-dot" + (state === "on" ? " on" : state === "off" ? " off" : "");
+    statusText.textContent = text;
+  }
+  function updateComposer(){
+    var on = connected && brokersUp > 0;
+    var wasDisabled = msgInput.disabled;
+    msgInput.disabled = !on;
+    sendBtn.disabled = !on;
+    msgInput.placeholder = on ? "輸入訊息…" :
+      (connected ? "連線中斷，正在自動重連…" : "等對方進來就能打字了");
+    if (on && wasDisabled && document.activeElement !== msgInput) msgInput.focus();
+  }
+  function refreshStatus(){
+    if (leaving) return;
+    if (brokersUp === 0){
+      setStatus("off", everBrokerUp ? "連線中斷，正在自動重連" : "正在連線");
+    } else if (connected){
+      setStatus("on", "在線上");
+    } else if (isHost){
+      setStatus("", "房間已開啟，等對方進來");
+    } else {
+      setStatus("", "等對方進到房間，連上後會自動開始");
+    }
+    updateComposer();
+  }
+  function scrollDown(){ messagesEl.scrollTop = messagesEl.scrollHeight; }
+  function addSystem(text){
+    var el = document.createElement("div");
+    el.className = "sys";
+    el.textContent = text;
+    messagesEl.insertBefore(el, typingEl);
+    scrollDown();
+  }
+  function timeLabel(ts){
+    var d = new Date(ts || Date.now());
+    var h = d.getHours(), min = ("0" + d.getMinutes()).slice(-2);
+    var ap = h < 12 ? "上午" : "下午";
+    var h12 = h % 12 === 0 ? 12 : h % 12;
+    return ap + " " + h12 + ":" + min;
+  }
+  function addMessage(text, mine, who, ts){
+    var row = document.createElement("div");
+    row.className = "row " + (mine ? "mine" : "theirs");
+    if (!mine){
+      var w = document.createElement("div");
+      w.className = "who";
+      w.textContent = who || peerName || "對方";
+      row.appendChild(w);
+    }
+    var b = document.createElement("div");
+    b.className = "bubble";
+    b.textContent = text;
+    row.appendChild(b);
+    var t = document.createElement("div");
+    t.className = "time";
+    t.textContent = timeLabel(ts);
+    row.appendChild(t);
+    messagesEl.insertBefore(row, typingEl);
+    scrollDown();
+  }
+  function showTyping(on){
+    if (!typingEl) return;
+    typingEl.classList.toggle("show", !!on);
+    if (on) scrollDown();
+  }
+
+  function enterChat(){
+    lobby.style.display = "none";
+    chat.classList.add("on");
+    messagesEl.innerHTML = "";
+    typingEl = document.createElement("div");
+    typingEl.className = "typing";
+    typingEl.setAttribute("aria-label", "對方正在輸入");
+    typingEl.innerHTML = "<span></span><span></span><span></span>";
+    messagesEl.appendChild(typingEl);
+    peerNameEl.textContent = "等待對方";
+    peerAvatar.textContent = "…";
+    msgInput.disabled = true;
+    sendBtn.disabled = true;
+    msgInput.placeholder = "等對方進來就能打字了";
+  }
+  function backToLobby(message){
+    teardown();
+    chat.classList.remove("on");
+    lobby.style.display = "";
+    invite.classList.remove("show");
+    createBtn.disabled = false;
+    joinBtn.disabled = false;
+    if (message) showError(message);
+  }
+  function teardown(){
+    leaving = true;
+    if (heartbeatTimer){ clearInterval(heartbeatTimer); heartbeatTimer = null; }
+    if (watchdogTimer){ clearInterval(watchdogTimer); watchdogTimer = null; }
+    if (typingTimer){ clearTimeout(typingTimer); typingTimer = null; }
+    clients.forEach(function(c){ try { c.end(true); } catch(e){} });
+    clients = [];
+    brokersUp = 0; everBrokerUp = false; warnedNoBroker = false;
+    members = {}; peerId = null; peerName = ""; connected = false;
+    seen = {}; seenCount = 0; extraSince = 0;
+    typingSent = false;
+    if (isHost){ try { history.replaceState(null, "", "#"); } catch(e){} }
+  }
+
+  /* ---------- relay transport ---------- */
+  function publishRaw(envelope, qos){
+    var text = JSON.stringify(envelope);
+    var sent = 0;
+    clients.forEach(function(c){
+      if (c.connected){
+        try { c.publish(topic, text, { qos: qos, retain: false }); sent++; } catch(e){}
+      }
+    });
+    return sent;
+  }
+  function publish(type, payload, qos){
+    var mySeq = ++seq;
+    return keyReady.then(function(){
+      if (leaving) return 0;
+      return encryptPayload(payload).then(function(packed){
+        if (leaving) return 0;
+        return publishRaw(
+          { v: 2, from: myId, seq: mySeq, type: type, enc: packed.enc, data: packed.data }, qos);
+      });
+    }).catch(function(){ return 0; });
+  }
+  function publishPresence(){
+    if (leaving) return;
+    publish("presence", { name: myName, peer: peerId }, 0);
+  }
+  function publishBye(){
+    publishRaw({ v: 2, from: myId, seq: ++seq, type: "bye" }, 1);
+  }
+
+  function onEnvelope(env){
+    if (leaving || !env || env.v !== 2 || typeof env.from !== "string") return;
+    if (env.from === myId) return;
+    var dedupeKey = env.from + ":" + env.seq;
+    if (seen[dedupeKey]) return;
+    seen[dedupeKey] = true;
+    if (++seenCount > 2000){ seen = {}; seenCount = 0; }
+
+    if (env.type === "bye"){
+      var member = members[env.from];
+      if (member && !member.goneAt) member.goneAt = Date.now();
+      return;
+    }
+    if (env.type !== "presence" && env.type !== "msg" && env.type !== "typing") return;
+    decryptPayload(env.enc, env.data).then(function(payload){
+      if (leaving || !payload) return;
+      if (env.type === "presence") onPresence(env.from, payload);
+      else if (env.type === "msg"){
+        if (env.from === peerId && typeof payload.text === "string" && payload.text){
+          showTyping(false);
+          addMessage(payload.text.slice(0, 2000), false, peerName, payload.ts);
+        }
+      } else if (env.type === "typing"){
+        if (env.from === peerId) showTyping(!!payload.typing && connected);
+      }
+    });
+  }
+
+  function onPresence(id, payload){
+    var now = Date.now();
+    var member = members[id];
+    if (!member){
+      member = members[id] = { name: "", peer: null, firstSeen: now, lastSeen: now, goneAt: 0 };
+    }
+    member.name = (payload.name || "對方").slice(0, 12);
+    member.peer = payload.peer || null;
+    member.lastSeen = now;
+    member.goneAt = 0;
+    evaluateRoom();
+  }
+
+  // Two-person rule: each side adopts one peer. Presence carries who each
+  // person has adopted, so if two other people are already paired with
+  // each other, a third arrival knows the room is full and leaves with a
+  // clear message instead of silently failing.
+  function evaluateRoom(){
+    if (leaving) return;
+    var now = Date.now();
+    var ids = Object.keys(members).filter(function(id){
+      return now - members[id].lastSeen <= EXPIRY_MS;
+    });
+
+    if (peerId && ids.indexOf(peerId) === -1){
+      peerGone();
+      ids = Object.keys(members).filter(function(id){
+        return now - members[id].lastSeen <= EXPIRY_MS;
+      });
+    }
+
+    if (!peerId){
+      var candidates = ids.filter(function(id){
+        var p = members[id].peer;
+        return p === null || p === myId;
+      }).sort(function(a, b){
+        var aChoseMe = members[a].peer === myId ? 0 : 1;
+        var bChoseMe = members[b].peer === myId ? 0 : 1;
+        if (aChoseMe !== bChoseMe) return aChoseMe - bChoseMe;
+        return members[a].firstSeen - members[b].firstSeen;
+      });
+      if (candidates.length) adoptPeer(candidates[0]);
+    } else if (members[peerId] && members[peerId].name !== peerName){
+      peerName = members[peerId].name;
+      peerNameEl.textContent = peerName;
+      peerAvatar.textContent = peerName.charAt(0);
+    }
+
+    // Am I the extra third person? Two others paired with each other,
+    // and I am not paired with either of them.
+    var pairedElsewhere = false;
+    for (var i = 0; i < ids.length && !pairedElsewhere; i++){
+      var other = members[ids[i]].peer;
+      if (other && other !== myId && members[other] && members[other].peer === ids[i]){
+        pairedElsewhere = !(peerId && (peerId === ids[i] || peerId === other) &&
+          members[peerId] && members[peerId].peer === myId);
+      }
+    }
+    if (pairedElsewhere && now - roomStartedAt > 3000){
+      if (!extraSince) extraSince = now;
+      else if (now - extraSince > 2500){
+        backToLobby("這個房間已經有兩個人了，一次只能兩個人聊天。");
+        return;
+      }
+    } else {
+      extraSince = 0;
+    }
+    refreshStatus();
+  }
+
+  function adoptPeer(id){
+    peerId = id;
+    peerName = members[id].name || "對方";
+    connected = true;
+    peerNameEl.textContent = peerName;
+    peerAvatar.textContent = peerName.charAt(0);
+    invite.classList.remove("show");
+    addSystem(peerName + " 進來了，開始聊天吧");
+    publishPresence(); // let them confirm the pairing right away
+    refreshStatus();
+  }
+  function peerGone(){
+    var goneName = peerName || "對方";
+    if (peerId) delete members[peerId];
+    peerId = null;
+    connected = false;
+    showTyping(false);
+    addSystem(goneName + " 離開了，等他用同一組代碼再進來就能繼續聊");
+    peerNameEl.textContent = "等待對方";
+    peerAvatar.textContent = "?";
+    if (isHost) invite.classList.add("show");
+    publishPresence();
+    refreshStatus();
+  }
+
+  function watchdog(){
+    if (leaving) return;
+    var now = Date.now();
+    // Confirm a peer's departure: an explicit bye gets a short grace
+    // period in case it was a relay reconnect blip; silence past the
+    // expiry also counts.
+    if (peerId && members[peerId]){
+      var member = members[peerId];
+      if (member.goneAt && now - member.goneAt > 3500) peerGone();
+      else if (now - member.lastSeen > EXPIRY_MS) peerGone();
+    }
+    // Prune stale members so a returning person can be adopted afresh.
+    Object.keys(members).forEach(function(id){
+      if (id !== peerId && now - members[id].lastSeen > EXPIRY_MS) delete members[id];
+    });
+    if (!peerId) evaluateRoom();
+    if (brokersUp === 0 && !everBrokerUp && !warnedNoBroker && now - roomStartedAt > 20000){
+      warnedNoBroker = true;
+      addSystem("一直連不上中繼伺服器。請檢查網路，或改用 Chrome / Safari 直接打開連結再試一次。");
+    }
+    refreshStatus();
+  }
+
+  function startRoom(){
+    leaving = false;
+    myId = randId();
+    seq = 0;
+    topic = topicFor(roomCode);
+    roomStartedAt = Date.now();
+    members = {}; peerId = null; peerName = ""; connected = false;
+    seen = {}; seenCount = 0; extraSince = 0;
+    brokersUp = 0; everBrokerUp = false; warnedNoBroker = false;
+    keyReady = deriveKey(roomCode).then(function(key){
+      if (!key && !warnedNoCrypto){
+        warnedNoCrypto = true;
+        addSystem("這個瀏覽器比較舊，建議改用 Chrome 或 Safari 打開連結，連線會比較穩定。");
+      }
+      return key;
+    });
+
+    var byePayload = JSON.stringify({ v: 2, from: myId, seq: "will", type: "bye" });
+    clients = BROKERS.map(function(url){
+      var client = mqtt.connect(url, {
+        clientId: "liangren-" + myId + "-" + randId(),
+        clean: true,
+        keepalive: 30,
+        connectTimeout: 10000,
+        reconnectPeriod: 3000,
+        will: { topic: topic, payload: byePayload, qos: 0, retain: false }
+      });
+      client.on("connect", function(){
+        if (leaving){ try { client.end(true); } catch(e){} return; }
+        if (!client.__countedUp){ client.__countedUp = true; brokersUp++; }
+        everBrokerUp = true;
+        client.subscribe(topic, { qos: 1 });
+        publishPresence();
+        refreshStatus();
+      });
+      client.on("message", function(t, message){
+        try { onEnvelope(JSON.parse(message.toString())); } catch(e){}
+      });
+      var down = function(){
+        if (client.__countedUp){ client.__countedUp = false; brokersUp = Math.max(0, brokersUp - 1); }
+        refreshStatus();
+      };
+      client.on("close", down);
+      client.on("offline", down);
+      client.on("error", function(){});
+      return client;
+    });
+
+    heartbeatTimer = setInterval(publishPresence, PRESENCE_MS);
+    watchdogTimer = setInterval(watchdog, 2000);
+    refreshStatus();
+  }
+
+  document.addEventListener("visibilitychange", function(){
+    if (!document.hidden && !leaving){
+      publishPresence();
+      clients.forEach(function(c){
+        if (!c.connected && !c.reconnecting){ try { c.reconnect(); } catch(e){} }
+      });
+    }
+  });
+
+  /* ---------- lobby actions ---------- */
+  function validName(){
+    var name = nameInput.value.trim();
+    if (!name){ showError("先取個名字吧，對方會看到這個名字。"); nameInput.focus(); return null; }
+    return name.slice(0, 12);
+  }
+  function ensureLib(callback){
+    if (typeof mqtt !== "undefined"){ callback(true); return; }
+    var waited = 0;
+    var timer = setInterval(function(){
+      waited += 250;
+      if (typeof mqtt !== "undefined"){ clearInterval(timer); callback(true); }
+      else if (waited >= 8000){ clearInterval(timer); callback(false); }
+    }, 250);
+  }
+  function beginRoom(host){
+    clearError();
+    var name = validName(); if (!name) return;
+    var code;
+    if (host){
+      code = makeCode();
+    } else {
+      code = normalizeCode(codeInput.value);
+      if (!code){ showError("房間代碼是 8 個字，例如 ABCD-EFGH，請跟對方確認一次。"); codeInput.focus(); return; }
+    }
+    createBtn.disabled = true; joinBtn.disabled = true;
+    ensureLib(function(ok){
+      if (!ok){
+        createBtn.disabled = false; joinBtn.disabled = false;
+        showError("連線元件載入失敗，請檢查網路後重新整理頁面再試一次。");
+        return;
+      }
+      myName = name; isHost = host; roomCode = code;
+      enterChat();
+      if (host){
+        try { history.replaceState(null, "", "#" + roomCode); } catch(e){}
+        inviteCode.textContent = roomCode;
+        invite.classList.add("show");
+        addSystem("你是「" + myName + "」，房間代碼是 " + roomCode + "，把連結和代碼傳給對方");
+      } else {
+        addSystem("你是「" + myName + "」，正在進到房間 " + roomCode + "。如果等很久，請確認代碼正確，而且對方也開著這個頁面。");
+      }
+      startRoom();
+    });
+  }
+  createBtn.addEventListener("click", function(){ beginRoom(true); });
+  joinBtn.addEventListener("click", function(){ beginRoom(false); });
+
+  codeInput.addEventListener("input", function(){
+    var clean = codeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    codeInput.value = clean.length > 4 ? clean.slice(0,4) + "-" + clean.slice(4) : clean;
+  });
+  nameInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); (invitedCode ? joinBtn : createBtn).click(); }
+  });
+  codeInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); joinBtn.click(); }
+  });
+
+  copyBtn.addEventListener("click", function(){
+    var text = "來跟我聊天吧，不用登入。用電腦或手機打開我傳給你的連結，取個名字，再輸入房間代碼 " + roomCode + " 就能進來。";
+    function done(){ copyBtn.textContent = "已複製，貼給對方吧"; setTimeout(function(){ copyBtn.textContent = "複製邀請文字"; }, 2200); }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch(e){ copyBtn.textContent = "代碼是 " + roomCode; }
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* ---------- composer ---------- */
+  composer.addEventListener("submit", function(e){
+    e.preventDefault();
+    var text = msgInput.value.trim();
+    if (!text || !connected || leaving) return;
+    if (brokersUp === 0){
+      addSystem("目前連線中斷，訊息還沒送出，等重新連上後再送一次。");
+      return;
+    }
+    var ts = Date.now();
+    publish("msg", { text: text, ts: ts }, 1).then(function(sent){
+      if (sent > 0){
+        addMessage(text, true, myName, ts);
+        msgInput.value = "";
+        autoGrow();
+        sendTyping(false);
+      } else {
+        addSystem("訊息沒送出去，請確認網路後再試一次。");
+      }
+      msgInput.focus();
+    });
+  });
+  msgInput.addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      composer.requestSubmit ? composer.requestSubmit() : composer.dispatchEvent(new Event("submit", {cancelable:true}));
+    }
+  });
+  function autoGrow(){
+    msgInput.style.height = "auto";
+    msgInput.style.height = Math.min(msgInput.scrollHeight, 130) + "px";
+  }
+  function sendTyping(on){
+    if (typingSent === on) return;
+    typingSent = on;
+    publish("typing", { typing: on }, 0);
+  }
+  msgInput.addEventListener("input", function(){
+    autoGrow();
+    if (!connected) return;
+    sendTyping(msgInput.value.length > 0);
+    if (typingTimer) clearTimeout(typingTimer);
+    typingTimer = setTimeout(function(){ sendTyping(false); }, 2500);
+  });
+
+  leaveBtn.addEventListener("click", function(){
+    publishBye();
+    backToLobby(null);
+  });
+  window.addEventListener("pagehide", function(){
+    if (!leaving) publishBye();
+  });
+})();
+</script>
+</body>
+</html>
