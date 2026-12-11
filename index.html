@@ -66,6 +66,7 @@
   :focus-visible{outline:3px solid var(--blush);outline-offset:2px}
 
   .app{
+    min-height:100vh;
     min-height:100dvh;
     display:flex;
     align-items:center;
@@ -169,16 +170,33 @@
   .error.show{display:block}
 
   /* ---------- Chat ---------- */
-  .chat{display:none;flex-direction:column;height:min(100dvh, 880px)}
+  .chat{display:none;flex-direction:column;height:min(100vh, 880px);height:min(100dvh, 880px);min-height:0;overflow:hidden}
   .chat.on{display:flex}
+  /* In the chat the page itself must be exactly one screen tall and
+     never scroll: only the message list scrolls. Pinning .app to the
+     viewport (instead of letting it size to its contents in normal
+     flow) stops the long lobby, the message history, the on-screen
+     keyboard and mobile browser chrome from stretching the document
+     into screens of blank space below the composer. The lobby keeps
+     its normal scrolling; the class comes off when leaving the room. */
+  body.chat-open{overflow:hidden;overscroll-behavior:none;height:100vh;height:100dvh}
+  body.chat-open .app{
+    position:fixed;inset:0;
+    height:100vh;height:100dvh;min-height:0;
+    overflow:hidden;
+  }
+  body.chat-open .card{height:100%;max-height:880px}
+  body.chat-open .chat{height:100%}
   @media (max-width:560px){
     .app{padding:0}
-    .card{max-width:none;border:none;border-radius:0;box-shadow:none;min-height:100dvh}
-    .chat{height:100dvh}
+    .card{max-width:none;border:none;border-radius:0;box-shadow:none;min-height:100vh;min-height:100dvh}
+    body.chat-open .card{max-height:none;min-height:0}
+    .chat{height:100vh;height:100dvh}
     .lobby{padding:30px 22px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
     h1{font-size:28px}
   }
   .chat-head{
+    flex:none;
     display:flex;align-items:center;gap:12px;
     padding:14px 18px;
     border-bottom:1px solid var(--line);
@@ -208,6 +226,7 @@
 
   .invite{
     display:none;
+    flex:none;
     margin:16px 16px 0;
     padding:20px;
     border:1.5px dashed var(--grape);
@@ -238,7 +257,11 @@
   @media (prefers-reduced-motion:reduce){.waiting-dots::after{animation:none;content:"···"}}
 
   .messages{
-    flex:1;overflow-y:auto;
+    /* min-height:0 lets this shrink to the space left between the
+       header and composer and scroll internally, instead of growing
+       to fit the whole history and pushing the composer off-screen. */
+    flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
     padding:18px 16px 10px;
     display:flex;flex-direction:column;gap:4px;
     background:
@@ -317,6 +340,7 @@
   .emoji-btn[aria-expanded="true"]{background:var(--grape-soft);border-color:var(--grape)}
   .emoji-btn svg{width:25px;height:25px}
   .composer{
+    flex:none;
     display:flex;align-items:flex-end;gap:10px;
     padding:12px 14px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     border-top:1px solid var(--line);
@@ -1753,6 +1777,11 @@ if (typeof mqtt === "undefined") {
   function enterChat(){
     lobby.style.display = "none";
     chat.classList.add("on");
+    // Lock the page to one screen (see body.chat-open in the CSS) and
+    // drop any scroll offset left over from the long lobby, so there
+    // is no blank, scrollable space below the composer.
+    document.body.classList.add("chat-open");
+    window.scrollTo(0, 0);
     messagesEl.innerHTML = "";
     typingEl = document.createElement("div");
     typingEl.className = "typing";
@@ -1780,6 +1809,7 @@ if (typeof mqtt === "undefined") {
   function backToLobby(message){
     teardown();
     chat.classList.remove("on");
+    document.body.classList.remove("chat-open");
     lobby.style.display = "";
     invite.classList.remove("show");
     createBtn.disabled = false;
