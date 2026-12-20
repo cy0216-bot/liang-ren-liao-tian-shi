@@ -216,6 +216,21 @@ button,input,select{min-height:40px}
   .wrap{padding:10px 10px 4px}
   .card{padding:13px 11px}
 }
+.login-card .mark{color:var(--accent)}
+.theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:520px){.theme-grid{grid-template-columns:repeat(2,1fr)}}
+.theme-option{border:2px solid var(--line);border-radius:14px;background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:7px;align-items:flex-start;font-weight:700;font-size:14px;min-height:44px;text-align:left}
+.theme-option.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.theme-swatch{width:100%;height:30px;border-radius:9px;border:1px solid var(--line)}
+.note-pill{font-size:10px;font-weight:700;border-radius:6px;padding:1px 4px;line-height:1.45;background:#fdeeda;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media (prefers-color-scheme: dark){.note-pill{background:#3d2c14}}
+.bottom-nav button{position:relative}
+.nav-dot{position:absolute;top:7px;right:calc(50% - 17px);width:9px;height:9px;border-radius:50%;background:#e5484d;box-shadow:0 0 0 2px var(--panel)}
+.changelog-entry{border:1px solid var(--line);border-radius:14px;background:var(--panel2);padding:13px;margin-bottom:10px}
+.changelog-entry h3{margin:0;font-size:15.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.changelog-date{color:var(--muted);font-size:12.5px;font-weight:700}
+.changelog-entry ul{margin:8px 0 0;padding-left:20px;line-height:1.75;font-size:14px}
+.new-tag{font-size:10.5px;font-weight:900;color:#fff;background:#e5484d;border-radius:6px;padding:2px 6px}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
 </style>
 </head>
@@ -225,7 +240,7 @@ button,input,select{min-height:40px}
 <div id="loginView" class="login">
   <div class="login-card">
     <div class="mark" aria-hidden="true">
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0e7c6b" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1.4" fill="#0e7c6b" stroke="none"/><circle cx="15.5" cy="14.5" r="1.4" fill="#e0654f" stroke="none"/></svg>
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="14.5" r="1.4" fill="#e0654f" stroke="none"/></svg>
     </div>
     <h1>雙人行事曆</h1>
     <p>兩個人共用同一本行事曆：行程、排班、請假即時同步。<br>代碼就是鑰匙——兩人輸入<strong>同一組代碼</strong>，各自取自己的名字，就能一起編輯。</p>
@@ -327,9 +342,10 @@ button,input,select{min-height:40px}
     <section id="tab-shift" class="hidden">
       <div class="card">
         <h2 class="section-title">排班設定</h2>
-        <p class="section-sub">設定好模式與起始日，月曆會自動標出每天上班或休假，兩人的班表同時看得到，綠底是兩人共同休假日。</p>
+        <p class="section-sub">設定好模式與起始日，月曆會自動標出每天上班或休假，兩人的班表同時看得到，綠底是兩人共同休假日。日夜輪班調班時，選好「生效日期」再改，只會改生效日（含）之後的排班，之前的維持原樣。</p>
         <div class="form-grid">
           <div class="field"><label for="shiftMember">設定誰的排班</label><select id="shiftMember"></select></div>
+          <div class="field"><label for="shiftEffective">生效日期（從這天起套用，之前不改）</label><input id="shiftEffective" type="date"></div>
           <div class="field"><label for="shiftPattern">排班模式</label>
             <select id="shiftPattern">
               <option value="none">不排班（不顯示）</option>
@@ -356,14 +372,19 @@ button,input,select{min-height:40px}
         </div>
         <p class="small-text muted" id="shiftHint"></p>
         <div>
-          <div class="small-text muted" style="font-weight:700">接下來 14 天預覽</div>
+          <div class="small-text muted" style="font-weight:700" id="shiftPreviewLabel">自生效日起 14 天預覽</div>
           <div class="preview-chips" id="shiftPreview"></div>
         </div>
-        <div class="btn-row"><button class="btn primary" id="shiftSave">儲存排班</button></div>
+        <div class="btn-row"><button class="btn primary" id="shiftSave">從生效日起套用</button></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">排班分段</h2>
+        <p class="section-sub">每次調班（例如日班改夜班）都會存成一段，從生效日期起套用。之前的分段不會被改掉；刪掉一段，該段期間會回到前一段的排班。</p>
+        <div id="segmentList"></div>
       </div>
       <div class="card">
         <h2 class="section-title">手動調整</h2>
-        <p class="section-sub">換班、臨時加班不用改整個模式：在行事曆點那一天，用「改上班／改休假」調整，改過的日期會標記「手動」。</p>
+        <p class="section-sub">換班、臨時加班不用改整個模式：在行事曆點那一天，用「改上班／改休假」調整，可加備註（代班、支援、加班、換班…）並標記是否整天，月曆上會顯示。</p>
         <div id="overrideList"></div>
       </div>
     </section>
@@ -371,11 +392,21 @@ button,input,select{min-height:40px}
     <!-- 設定 -->
     <section id="tab-settings" class="hidden">
       <div class="card">
+        <h2 class="section-title">主題顏色</h2>
+        <p class="section-sub">選自己喜歡的主題，存在這台裝置上，兩個人可以各選各的，不會影響對方。</p>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+      <div class="card">
         <h2 class="section-title">我的設定</h2>
         <p class="section-sub">改名字或顏色，另一邊會即時看到。</p>
         <div class="field"><label for="myName">我的名字</label><input id="myName" type="text" maxlength="12"></div>
         <div class="field"><label>我的顏色</label><div class="swatches" id="myColors"></div></div>
         <div class="btn-row"><button class="btn primary" id="saveMeBtn">儲存</button></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">更新公告</h2>
+        <p class="section-sub">每次更新新增的功能都記在這裡，最新在最上面。</p>
+        <div id="changelogList"></div>
       </div>
       <div class="card">
         <h2 class="section-title">房間代碼</h2>
@@ -395,7 +426,7 @@ button,input,select{min-height:40px}
       <button data-tab="todo"><svg viewBox="0 0 24 24"><path d="m4 12.5 4 4L20 6.5"/><path d="M4 19h16"/></svg>待辦</button>
       <button data-tab="leave"><svg viewBox="0 0 24 24"><path d="M12 21c-4-3.5-8-6.6-8-11a5 5 0 0 1 8-3.6A5 5 0 0 1 20 10c0 4.4-4 7.5-8 11Z"/></svg>假別</button>
       <button data-tab="shift"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>排班</button>
-      <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>設定</button>
+      <button data-tab="settings"><span class="nav-dot hidden" id="settingsDot" aria-label="有新公告"></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>設定</button>
     </div>
   </nav>
 </div>
@@ -426,6 +457,110 @@ var RELAYS = [
   'wss://test.mosquitto.org:8081/mqtt'
 ];
 var WEEKDAYS = ['日','一','二','三','四','五','六'];
+var NOTE_TYPES = ['休假','代班','支援','加班','換班','其他'];
+var LEGACY_EFFECTIVE = '1970-01-01'; /* 舊版單一排班遷移成分段時的生效日（代表一直以來） */
+
+/* 主題顏色：存在本機，兩人各自選，不同步 */
+var THEMES = {
+  teal:   {name:'青綠', sw:'linear-gradient(135deg,#0e7c6b 55%,#dff2ec)',
+    light:{'--bg':'#eef3f1','--panel':'#ffffff','--panel2':'#f4f8f6','--ink':'#17312c','--muted':'#5d746d','--line':'#d8e4de','--accent':'#0e7c6b','--accent-ink':'#ffffff','--accent-soft':'#dff2ec','--common':'#e3f4df','--common-ink':'#2f6b2f'},
+    dark:{'--bg':'#0d1715','--panel':'#16231f','--panel2':'#1b2b26','--ink':'#e6f0ec','--muted':'#9db4ab','--line':'#2a3d36','--accent':'#2fbf9f','--accent-ink':'#06231c','--accent-soft':'#173b32','--common':'#1d3a24','--common-ink':'#a7ddab'}},
+  purple: {name:'紫', sw:'linear-gradient(135deg,#7c3aed 55%,#e9e2fb)',
+    light:{'--bg':'#f1eef9','--panel':'#ffffff','--panel2':'#f6f3fc','--ink':'#2a2140','--muted':'#6f6390','--line':'#ddd3f2','--accent':'#7c3aed','--accent-ink':'#ffffff','--accent-soft':'#e9e2fb','--common':'#e3f4df','--common-ink':'#2f6b2f'},
+    dark:{'--bg':'#14101f','--panel':'#1e1830','--panel2':'#251d3d','--ink':'#ece7fa','--muted':'#a99cc9','--line':'#372c55','--accent':'#a78bfa','--accent-ink':'#1d1033','--accent-soft':'#2e2150','--common':'#1d3a24','--common-ink':'#a7ddab'}},
+  blue:   {name:'藍', sw:'linear-gradient(135deg,#2563eb 55%,#dbeafe)',
+    light:{'--bg':'#edf2fa','--panel':'#ffffff','--panel2':'#f3f7fd','--ink':'#16283f','--muted':'#5b718c','--line':'#d3e0f0','--accent':'#2563eb','--accent-ink':'#ffffff','--accent-soft':'#dbeafe','--common':'#e3f4df','--common-ink':'#2f6b2f'},
+    dark:{'--bg':'#0c1420','--panel':'#14202f','--panel2':'#192839','--ink':'#e3edfa','--muted':'#93a9c4','--line':'#27394f','--accent':'#60a5fa','--accent-ink':'#0a1a30','--accent-soft':'#1c3350','--common':'#1d3a24','--common-ink':'#a7ddab'}},
+  pink:   {name:'粉', sw:'linear-gradient(135deg,#db2777 55%,#fce3ee)',
+    light:{'--bg':'#fbf0f4','--panel':'#ffffff','--panel2':'#fdf5f8','--ink':'#3d1a29','--muted':'#8a5f72','--line':'#f0d5e0','--accent':'#db2777','--accent-ink':'#ffffff','--accent-soft':'#fce3ee','--common':'#e3f4df','--common-ink':'#2f6b2f'},
+    dark:{'--bg':'#1d1016','--panel':'#2a1820','--panel2':'#331d28','--ink':'#fae7ef','--muted':'#c49aab','--line':'#472a38','--accent':'#f472b6','--accent-ink':'#33101f','--accent-soft':'#472233','--common':'#1d3a24','--common-ink':'#a7ddab'}},
+  orange: {name:'橘', sw:'linear-gradient(135deg,#ea580c 55%,#fdebd7)',
+    light:{'--bg':'#fbf3ea','--panel':'#ffffff','--panel2':'#fdf8f1','--ink':'#3a2716','--muted':'#8a6f57','--line':'#efdec9','--accent':'#ea580c','--accent-ink':'#ffffff','--accent-soft':'#fdebd7','--common':'#e3f4df','--common-ink':'#2f6b2f'},
+    dark:{'--bg':'#1c130c','--panel':'#2a1d13','--panel2':'#332417','--ink':'#faecdd','--muted':'#c4a98d','--line':'#473322','--accent':'#fb923c','--accent-ink':'#331a05','--accent-soft':'#472c14','--common':'#1d3a24','--common-ink':'#a7ddab'}},
+  dark:   {name:'深色', sw:'linear-gradient(135deg,#151a24 55%,#38bdf8)', forceDark:true,
+    light:{'--bg':'#0b0e14','--panel':'#151a24','--panel2':'#1b2230','--ink':'#e8ecf4','--muted':'#97a3b8','--line':'#28303f','--accent':'#38bdf8','--accent-ink':'#06202f','--accent-soft':'#14303f','--common':'#17301f','--common-ink':'#9fd8a8'},
+    dark:{'--bg':'#0b0e14','--panel':'#151a24','--panel2':'#1b2230','--ink':'#e8ecf4','--muted':'#97a3b8','--line':'#28303f','--accent':'#38bdf8','--accent-ink':'#06202f','--accent-soft':'#14303f','--common':'#17301f','--common-ink':'#9fd8a8'}}
+};
+var currentTheme = 'teal';
+function applyTheme(id){
+  if(!THEMES[id]) id='teal';
+  currentTheme=id;
+  var t=THEMES[id];
+  var dark = t.forceDark || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var vars = dark ? t.dark : t.light;
+  var root=document.documentElement;
+  Object.keys(vars).forEach(function(k){ root.style.setProperty(k, vars[k]); });
+  root.style.colorScheme = dark ? 'dark' : 'light';
+}
+function setTheme(id){
+  applyTheme(id);
+  try{ localStorage.setItem('duoCalTheme', id); }catch(e){}
+  renderThemePicker();
+}
+function initTheme(){
+  try{ currentTheme=localStorage.getItem('duoCalTheme')||'teal'; }catch(e){}
+  applyTheme(currentTheme);
+  if(window.matchMedia){
+    var mq=window.matchMedia('(prefers-color-scheme: dark)');
+    var onChange=function(){ applyTheme(currentTheme); };
+    if(mq.addEventListener) mq.addEventListener('change', onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+}
+initTheme();
+function renderThemePicker(){
+  var box=document.getElementById('themeGrid'); if(!box) return;
+  box.innerHTML=Object.keys(THEMES).map(function(id){
+    var t=THEMES[id];
+    return '<button type="button" class="theme-option'+(id===currentTheme?' sel':'')+'" data-theme="'+id+'" aria-pressed="'+(id===currentTheme)+'">'
+      +'<span class="theme-swatch" style="background:'+t.sw+'"></span>'+esc(t.name)+(id===currentTheme?'（使用中）':'')+'</button>';
+  }).join('');
+  box.querySelectorAll('[data-theme]').forEach(function(b){
+    b.addEventListener('click',function(){
+      setTheme(b.getAttribute('data-theme'));
+      toast('主題已換成「'+THEMES[currentTheme].name+'」');
+    });
+  });
+}
+
+/* 更新公告：最新在最上面；之後更新往上加新條目並換 version，未讀紅點會再出現 */
+var CHANGELOG = [
+  {version:'2026-12-20-v2', date:'2026 年 12 月 20 日', title:'主題顏色、排班生效日、改班備註', items:[
+    '可以自己選擇主題顏色：在「設定 → 主題顏色」挑青綠、紫、藍、粉、橘、深色，存在自己手機上，兩人可以各選各的。',
+    '排班調班可選生效日期：改日班／夜班或排班模式時，先選從哪一天開始生效，只改那天（含）之後的排班，之前的排班維持原樣，不會整片被改掉。每次調班存成一段，可在「排班 → 排班分段」查看、編輯或刪除。',
+    '改班可以加備註：上班日改休假、休假日改上班時，可選備註類型（休假、代班、支援、加班、換班等）加自由文字，還可標記非整天（半天、幾小時或時間區間），月曆與日檢視都會顯示。',
+    '新增這個「更新公告」：之後每次更新都會記在這裡，有新公告時「設定」會出現小紅點。'
+  ]},
+  {version:'2026-12-20-v1', date:'2026 年 12 月 20 日', title:'雙人行事曆上線', items:[
+    '用代碼當密碼、各自取名字與顏色，兩人即時同步同一本行事曆（加密同步）。',
+    '月／週／日檢視、行程新增編輯刪除、分類顏色、每週／每月重複、倒數天數、搜尋。',
+    '待辦事項：沒有日期、做完打勾的事。',
+    '排班系統：12 小時制做二休二、做三休四、隔週休、自訂循環，可選日夜班，兩人共同休假日特別標示，特殊日期可手動改班。',
+    '假別：特休、補休、病假等常見假別，設定總天數自動算剩餘。'
+  ]}
+];
+function changelogUnread(){
+  try{ return localStorage.getItem('duoCalChangelogSeen')!==CHANGELOG[0].version; }catch(e){ return false; }
+}
+function updateSettingsDot(){
+  var d=document.getElementById('settingsDot');
+  if(d) d.classList.toggle('hidden', !changelogUnread());
+}
+function markChangelogSeen(){
+  try{ localStorage.setItem('duoCalChangelogSeen', CHANGELOG[0].version); }catch(e){}
+  updateSettingsDot();
+}
+function renderChangelog(){
+  var box=document.getElementById('changelogList'); if(!box) return;
+  var unread=changelogUnread();
+  box.innerHTML=CHANGELOG.map(function(entry,i){
+    return '<div class="changelog-entry"><h3>'+esc(entry.title)
+      +(i===0&&unread?'<span class="new-tag">NEW</span>':'')
+      +'</h3><div class="changelog-date">'+esc(entry.date)+'</div><ul>'
+      +entry.items.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')
+      +'</ul></div>';
+  }).join('');
+}
 
 /* ================= 小工具 ================= */
 function $(id){ return document.getElementById(id); }
@@ -467,7 +602,7 @@ var loginColor = COLORS[0];
 var myColorSel = COLORS[0];
 
 function freshState(){
-  return { members:{}, events:[], todos:[], leaves:[], overrides:[], updatedAt:0 };
+  return { members:{}, events:[], todos:[], leaves:[], overrides:[], shiftSegments:[], updatedAt:0 };
 }
 function memberList(){
   return Object.keys(state.members).map(function(k){return state.members[k];})
@@ -615,6 +750,7 @@ function mergeStates(local, remote){
   out.todos=mergeList(local.todos, remote.todos);
   out.leaves=mergeList(local.leaves, remote.leaves);
   out.overrides=mergeList(local.overrides, remote.overrides);
+  out.shiftSegments=mergeList(local.shiftSegments, remote.shiftSegments);
   out.updatedAt=Math.max(local.updatedAt||0, remote.updatedAt||0);
   return out;
 }
@@ -703,14 +839,66 @@ function updateConnUI(){
 }
 
 /* ================= 排班邏輯 ================= */
-function shiftStatus(member, dateStr){
-  /* 回傳 null（未排班）或 {work:bool, manual:bool, label, timeLabel} */
-  if(!member || !member.shift || member.shift.pattern==='none') return null;
-  var sh=member.shift;
-  var ov=null;
-  state.overrides.forEach(function(o){
-    if(o.memberId===member.id && o.date===dateStr && !o.deleted) ov=o;
+function segmentsFor(memberId, includeDeleted){
+  return (state.shiftSegments||[]).filter(function(g){
+    return g.memberId===memberId && (includeDeleted || !g.deleted);
+  }).sort(function(a,b){
+    if(a.effectiveDate!==b.effectiveDate) return a.effectiveDate<b.effectiveDate?-1:1;
+    return (a.updatedAt||0)-(b.updatedAt||0);
   });
+}
+/* 某天適用的排班設定：生效日 <= 該天的最後一段；完全沒有分段紀錄時用舊版單一設定（相容遷移） */
+function activeSegment(member, dateStr){
+  if(!member) return null;
+  var segs=segmentsFor(member.id,false);
+  var pick=null;
+  segs.forEach(function(g){ if(g.effectiveDate<=dateStr) pick=g; });
+  if(pick) return pick;
+  if(segs.length || segmentsFor(member.id,true).length) return null; /* 已用分段：第一段之前不排班 */
+  return (member.shift && member.shift.pattern && member.shift.pattern!=='none') ? member.shift : null;
+}
+function latestSegment(member){
+  var segs=segmentsFor(member.id,false);
+  if(segs.length) return segs[segs.length-1];
+  return (member && member.shift) ? member.shift : null;
+}
+function overrideFor(memberId, dateStr){
+  var found=null;
+  state.overrides.forEach(function(o){
+    if(o.memberId===memberId && o.date===dateStr && !o.deleted) found=o;
+  });
+  return found;
+}
+function partialLabel(ov){
+  if(!ov || !ov.partial || ov.partial==='full') return '';
+  if(ov.partial==='half') return '半天';
+  if(ov.partial==='hours') return (ov.hours?ov.hours+' 小時':'幾小時');
+  if(ov.partial==='range') return ((ov.fromTime||'')+'–'+(ov.toTime||''));
+  return '';
+}
+function overrideNoteText(ov){
+  if(!ov) return '';
+  var parts=[];
+  if(ov.noteType) parts.push(ov.noteType);
+  var pl=partialLabel(ov); if(pl) parts.push(pl);
+  if(ov.note) parts.push(ov.note);
+  return parts.join('・');
+}
+function overrideNoteShort(ov){
+  if(!ov) return '';
+  var t=ov.noteType||'';
+  if(ov.partial==='half') t+=(t==='休假'?'半天':'・半天');
+  else if(ov.partial==='hours'&&ov.hours) t+=' '+ov.hours+'h';
+  else if(ov.partial==='range'&&ov.fromTime) t+=' '+ov.fromTime+'–'+(ov.toTime||'');
+  if(!t && ov.note) t=ov.note;
+  return t;
+}
+function shiftStatus(member, dateStr){
+  /* 回傳 null（未排班）或 {work, manual, label, timeLabel, noteType, note, partial, override} */
+  if(!member) return null;
+  var sh=activeSegment(member, dateStr);
+  if(!sh || !sh.pattern || sh.pattern==='none') return null;
+  var ov=overrideFor(member.id, dateStr);
   var work;
   if(ov){ work=(ov.status==='work'); }
   else{
@@ -729,7 +917,10 @@ function shiftStatus(member, dateStr){
   }
   var typeLabel=sh.type==='night'?'夜班':(sh.type==='custom'?'班':'日班');
   return {
-    work:work, manual:!!ov,
+    work:work, manual:!!ov, override:ov,
+    noteType:ov?(ov.noteType||''):'', note:ov?(ov.note||''):'',
+    partial:!!(ov && ov.partial && ov.partial!=='full'),
+    pattern:sh.pattern,
     label: work?typeLabel:'休',
     timeLabel: work?((sh.from||'')+'–'+(sh.to||'')):'休假'
   };
@@ -745,7 +936,8 @@ function isCommonOff(dateStr){
   return ms.every(function(m){
     var s=shiftStatus(m,dateStr);
     if(!s) return false;
-    return !s.work || leavesOn(m.id,dateStr).length>0;
+    if(leavesOn(m.id,dateStr).length>0) return true;
+    return !s.work && !s.partial;
   });
 }
 
@@ -804,7 +996,7 @@ function renderMembers(){
   var html=ms.map(function(m){
     var s=shiftStatus(m,todayStr());
     var lv=leavesOn(m.id,todayStr());
-    var todayTxt=lv.length?('今天'+lv[0].type):(s?(s.work?('今天'+s.label+' '+s.timeLabel):'今天休假'):'');
+    var todayTxt=lv.length?('今天'+lv[0].type):(s?((s.work?('今天'+s.label+' '+s.timeLabel):'今天休假')+(s.manual&&overrideNoteShort(s.override)?'・'+overrideNoteShort(s.override):'')):'');
     return '<span class="member-chip"><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
       +esc(m.name)+(m.id===me.id?'（我）':'')
       +'<span class="dot'+(isOnline(m.id)?' on':'')+'" title="'+(isOnline(m.id)?'在線上':'不在線上')+'"></span>'
@@ -834,6 +1026,9 @@ function dayCellHTML(dateStr, inMonth){
     leavesOn(m.id,dateStr).forEach(function(l){
       html+='<span class="leave-pill" style="color:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+' '+esc(l.type)+'</span>';
     });
+    var ov=overrideFor(m.id,dateStr);
+    var short=overrideNoteShort(ov);
+    if(short) html+='<span class="note-pill" title="'+esc(m.name+' '+overrideNoteText(ov))+'">'+esc(m.name.slice(0,1))+' '+esc(short)+'</span>';
   });
   occ.slice(0,2).forEach(function(o){
     html+='<span class="ev-chip" style="background:'+esc(CATEGORIES[o.ev.category]||'#6b7c75')+'">'+esc(o.ev.title)+'</span>';
@@ -898,6 +1093,8 @@ function dayRowsHTML(startStr,count){
       leavesOn(m.id,ds).forEach(function(l){
         html+='<span class="row-line"><span class="leave-pill" style="color:'+esc(m.color)+'">'+esc(m.name)+' '+esc(l.type)+'</span></span>';
       });
+      var ov=overrideFor(m.id,ds);
+      if(ov && overrideNoteText(ov)) html+='<span class="row-line"><span class="note-pill">'+esc(m.name)+' '+esc(overrideNoteText(ov))+'</span></span>';
     });
     var occ=eventsOn(ds);
     if(occ.length){
@@ -954,11 +1151,13 @@ function renderDayDetail(){
     html+='<div class="shift-detail"><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
       +'<span class="who">'+esc(m.name)+'</span>';
     if(s) html+='<span>'+(s.work?(s.label+' '+s.timeLabel):'休假')+'</span>'
-      +(s.manual?'<span class="tag manual">手動調整</span>':'<span class="tag">'+esc(PATTERNS[m.shift.pattern].label)+'</span>');
+      +(s.manual?'<span class="tag manual">手動調整</span>':'<span class="tag">'+esc(PATTERNS[s.pattern].label)+'</span>')
+      +(s.manual&&overrideNoteText(s.override)?'<span class="tag manual">'+esc(overrideNoteText(s.override))+'</span>':'');
     lv.forEach(function(l){ html+='<span class="tag leave" style="color:'+esc(m.color)+'">'+esc(l.type)+'</span>'; });
     html+='<span class="spacer"></span>';
     if(s){
       html+='<button class="btn small" data-override="'+m.id+':'+(s.work?'off':'work')+'">'+(s.work?'改休假':'改上班')+'</button>';
+      if(s.manual) html+='<button class="btn small" data-override-edit="'+m.id+'">編輯備註</button>';
       if(s.manual) html+='<button class="btn small" data-override-clear="'+m.id+'">恢復排班</button>';
     }
     html+='</div>';
@@ -978,20 +1177,77 @@ function renderDayDetail(){
   box.querySelectorAll('[data-override]').forEach(function(b){
     b.addEventListener('click',function(){
       var parts=b.getAttribute('data-override').split(':');
-      setOverride(parts[0], selected, parts[1]);
+      openOverrideModal(parts[0], selected, parts[1]);
+    });
+  });
+  box.querySelectorAll('[data-override-edit]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var mid=b.getAttribute('data-override-edit');
+      var ov=overrideFor(mid, selected);
+      openOverrideModal(mid, selected, ov?ov.status:'off');
     });
   });
   box.querySelectorAll('[data-override-clear]').forEach(function(b){
     b.addEventListener('click',function(){ clearOverride(b.getAttribute('data-override-clear'), selected); });
   });
 }
-function setOverride(memberId,dateStr,status){
-  var existing=null;
-  state.overrides.forEach(function(o){ if(o.memberId===memberId&&o.date===dateStr) existing=o; });
-  if(existing){ existing.status=status; existing.deleted=false; existing.updatedAt=Date.now(); }
-  else state.overrides.push({id:uid(),memberId:memberId,date:dateStr,status:status,updatedAt:Date.now()});
-  markDirty(); renderAll();
-  toast('已調整 '+(memberById(memberId)||{}).name+' '+dateLabel(dateStr)+' 為'+(status==='work'?'上班':'休假'));
+function openOverrideModal(memberId,dateStr,status){
+  var m=memberById(memberId); if(!m) return;
+  var existing=overrideFor(memberId,dateStr);
+  var isEdit=!!(existing && existing.status===status);
+  var ov=existing||{};
+  var noteType=ov.noteType||(status==='work'?'加班':'休假');
+  var typeOpts=NOTE_TYPES.map(function(t){
+    return '<option value="'+t+'"'+(noteType===t?' selected':'')+'>'+t+'</option>';
+  }).join('');
+  var partial=ov.partial||'full';
+  function partialOpts(){
+    return [['full','整天'],['half','半天'],['hours','幾小時'],['range','時間區間']].map(function(p){
+      return '<option value="'+p[0]+'"'+(partial===p[0]?' selected':'')+'>'+p[1]+'</option>';
+    }).join('');
+  }
+  openModal('<h2>'+esc(m.name)+'・'+dateLabel(dateStr)+' 改為'+(status==='work'?'上班':'休假')+'</h2>'
+    +'<form id="ovForm"><div class="form-grid">'
+    +'<div class="field"><label for="ovType">備註類型</label><select id="ovType">'+typeOpts+'</select></div>'
+    +'<div class="field"><label for="ovPartial">'+(status==='work'?'上班多久':'休多久')+'</label><select id="ovPartial">'+partialOpts()+'</select></div>'
+    +'<div class="field hidden" id="ovHoursField"><label for="ovHours">幾小時</label><input id="ovHours" type="number" min="0.5" max="24" step="0.5" value="'+esc(ov.hours||4)+'"></div>'
+    +'<div class="field hidden" id="ovRangeField"><label>時間區間</label><div style="display:flex;gap:6px;align-items:center"><input id="ovFrom" type="time" value="'+esc(ov.fromTime||'08:00')+'" style="flex:1"><span>–</span><input id="ovTo" type="time" value="'+esc(ov.toTime||'12:00')+'" style="flex:1"></div></div>'
+    +'<div class="field full"><label for="ovNote">備註文字（可不填）</label><input id="ovNote" maxlength="60" value="'+esc(ov.note||'')+'" placeholder="'+(status==='work'?'例如：幫阿明代班、支援產線':'例如：下午有事、只休早上')+'"></div>'
+    +'</div><div class="btn-row"><button class="btn primary" type="submit">'+(isEdit?'儲存備註':'確定改班')+'</button>'
+    +'<button class="btn" type="button" id="ovCancel">取消</button>'
+    +(existing?'<span class="spacer"></span><button class="btn danger" type="button" id="ovClear">恢復排班</button>':'')
+    +'</div></form>');
+  function syncPartialUI(){
+    var p=$('ovPartial').value;
+    $('ovHoursField').classList.toggle('hidden', p!=='hours');
+    $('ovRangeField').classList.toggle('hidden', p!=='range');
+  }
+  $('ovPartial').addEventListener('change',syncPartialUI);
+  syncPartialUI();
+  $('ovCancel').addEventListener('click',closeModal);
+  if(existing) $('ovClear').addEventListener('click',function(){ closeModal(); clearOverride(memberId,dateStr); });
+  $('ovForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var data={
+      status:status,
+      noteType:$('ovType').value,
+      partial:$('ovPartial').value,
+      hours:$('ovPartial').value==='hours'?(+$('ovHours').value||null):null,
+      fromTime:$('ovPartial').value==='range'?$('ovFrom').value:'',
+      toTime:$('ovPartial').value==='range'?$('ovTo').value:'',
+      note:$('ovNote').value.trim()
+    };
+    if(existing){
+      Object.assign(existing,data);
+      existing.deleted=false; existing.updatedAt=Date.now();
+    }else{
+      data.id=uid(); data.memberId=memberId; data.date=dateStr; data.updatedAt=Date.now();
+      state.overrides.push(data);
+    }
+    markDirty(); closeModal(); renderAll();
+    toast('已調整 '+m.name+' '+dateLabel(dateStr)+' 為'+(status==='work'?'上班':'休假')
+      +(overrideNoteText(data)?'（'+overrideNoteText(data)+'）':''));
+  });
 }
 function clearOverride(memberId,dateStr){
   state.overrides.forEach(function(o){
@@ -1109,17 +1365,22 @@ function renderLeaves(){
 }
 
 /* ================= 排班表單 ================= */
-function fillShiftForm(memberId){
+var shiftFormDirty=false;
+function fillShiftForm(memberId, effectiveDate){
   var m=memberById(memberId); if(!m) return;
-  var sh=m.shift||{pattern:'none',startDate:todayStr(),type:'day',from:'08:00',to:'20:00',customWork:2,customOff:1};
+  var eff=effectiveDate||$('shiftEffective').value||todayStr();
+  $('shiftEffective').value=eff;
+  var sh=activeSegment(m,eff)||latestSegment(m)
+    ||{pattern:'none',startDate:eff,type:'day',from:'08:00',to:'20:00',customWork:2,customOff:1};
   $('shiftMember').value=memberId;
   $('shiftPattern').value=sh.pattern||'none';
-  $('shiftStart').value=sh.startDate||todayStr();
+  $('shiftStart').value=sh.startDate||eff;
   $('shiftType').value=sh.type||'day';
   $('shiftFrom').value=sh.from||'08:00';
   $('shiftTo').value=sh.to||'20:00';
   $('customWork').value=sh.customWork||2;
   $('customOff').value=sh.customOff||1;
+  shiftFormDirty=false;
   updateShiftFormUI();
 }
 function shiftFromForm(){
@@ -1138,18 +1399,25 @@ function updateShiftFormUI(){
   $('customWorkField').classList.toggle('hidden', pattern!=='custom');
   $('customOffField').classList.toggle('hidden', pattern!=='custom');
   $('shiftHint').textContent=PATTERNS[pattern].hint;
+  var eff=$('shiftEffective').value||todayStr();
+  $('shiftPreviewLabel').textContent='自生效日（'+dateLabel(eff)+'）起 14 天預覽，生效日之前不變';
   var fake={id:'__preview__',name:'',color:'#999',shift:shiftFromForm()};
   var savedOverrides=state.overrides;
   state.overrides=state.overrides.filter(function(o){return o.memberId!=='__preview__';});
   var html='';
   for(var i=0;i<14;i++){
-    var ds=addDays(todayStr(),i);
+    var ds=addDays(eff,i);
     var s=shiftStatus(fake,ds);
     var d=parseDate(ds);
     html+='<span class="'+(s&&s.work?'work':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+' 週'+WEEKDAYS[d.getDay()]+' '+(s?(s.work?s.label:'休'):'—')+'</span>';
   }
   state.overrides=savedOverrides;
   $('shiftPreview').innerHTML=html;
+}
+function segmentLabel(g){
+  var typeLabel=g.type==='night'?'夜班':(g.type==='custom'?'自訂時間':'日班');
+  if(!g.pattern||g.pattern==='none') return '不排班';
+  return PATTERNS[g.pattern].label+'・'+typeLabel+' '+(g.from||'')+'–'+(g.to||'');
 }
 function renderShiftTab(){
   var sel=$('shiftMember');
@@ -1158,7 +1426,51 @@ function renderShiftTab(){
     return '<option value="'+m.id+'">'+esc(m.name)+(m.id===me.id?'（我）':'')+'</option>';
   }).join('');
   if(!memberById(cur)) cur=me.id;
-  fillShiftForm(cur);
+  fillShiftForm(cur, $('shiftEffective').value||todayStr());
+  /* 分段清單 */
+  var segBox=$('segmentList');
+  var segHtml='';
+  memberList().forEach(function(m){
+    var segs=segmentsFor(m.id,false);
+    if(!segs.length){
+      var legacy=(m.shift&&m.shift.pattern&&m.shift.pattern!=='none')?m.shift:null;
+      segHtml+='<div class="shift-detail"><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
+        +'<span class="who">'+esc(m.name)+'</span><span>'+(legacy?('目前排班：'+esc(segmentLabel(legacy))+'（尚未分段，第一次調班時會自動保留）'):'尚未設定排班')+'</span></div>';
+      return;
+    }
+    segs.slice().reverse().forEach(function(g){
+      var effTxt=g.effectiveDate===LEGACY_EFFECTIVE?'原始排班（一直以來）':('自 '+dateLabel(g.effectiveDate)+' 起');
+      segHtml+='<div class="shift-detail"><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
+        +'<span class="who">'+esc(m.name)+'</span><span>'+esc(effTxt)+'：'+esc(segmentLabel(g))+'</span>'
+        +(g.pattern&&g.pattern!=='none'?'<span class="tag">起算日 '+esc(dateLabel(g.startDate||g.effectiveDate))+'</span>':'')
+        +'<span class="spacer"></span>'
+        +'<button class="btn small" data-seg-edit="'+g.id+'">編輯</button>'
+        +'<button class="btn small" data-seg-del="'+g.id+'">刪除</button></div>';
+    });
+  });
+  segBox.innerHTML=segHtml||'<div class="empty">目前沒有排班分段。</div>';
+  segBox.querySelectorAll('[data-seg-edit]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var g=(state.shiftSegments||[]).filter(function(x){return x.id===b.getAttribute('data-seg-edit');})[0];
+      if(!g) return;
+      fillShiftForm(g.memberId, g.effectiveDate===LEGACY_EFFECTIVE?(g.startDate||todayStr()):g.effectiveDate);
+      window.scrollTo(0,0);
+      toast('已載入這一段，改好後按「從生效日起套用」');
+    });
+  });
+  segBox.querySelectorAll('[data-seg-del]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var g=(state.shiftSegments||[]).filter(function(x){return x.id===b.getAttribute('data-seg-del');})[0];
+      if(!g) return;
+      var m=memberById(g.memberId);
+      confirmModal('刪除排班分段','確定刪除 '+(m?m.name:'')+' '+(g.effectiveDate===LEGACY_EFFECTIVE?'原始排班':('自 '+dateLabel(g.effectiveDate)+' 起'))+' 這一段嗎？該期間會回到前一段的排班。','刪除',function(){
+        g.deleted=true; g.updatedAt=Date.now();
+        markDirty(); renderAll(); renderShiftTab();
+        toast('已刪除這段排班');
+      });
+    });
+  });
+  /* 手動調整清單 */
   var list=state.overrides.filter(function(o){return !o.deleted;})
     .sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,20);
   var box=$('overrideList');
@@ -1167,9 +1479,17 @@ function renderShiftTab(){
     var m=memberById(o.memberId);
     return '<div class="shift-detail"><span class="avatar" style="background:'+esc(m?m.color:'#999')+'">'+esc(m?m.name.slice(0,1):'?')+'</span>'
       +'<span class="who">'+esc(m?m.name:'')+'</span><span>'+dateLabel(o.date)+' 改為'+(o.status==='work'?'上班':'休假')+'</span>'
-      +'<span class="tag manual">手動</span><span class="spacer"></span>'
+      +(overrideNoteText(o)?'<span class="tag manual">'+esc(overrideNoteText(o))+'</span>':'<span class="tag manual">手動</span>')
+      +'<span class="spacer"></span>'
+      +'<button class="btn small" data-ov-edit="'+o.memberId+':'+o.date+':'+o.status+'">編輯備註</button>'
       +'<button class="btn small" data-ov-clear="'+o.memberId+':'+o.date+'">恢復排班</button></div>';
   }).join('');
+  box.querySelectorAll('[data-ov-edit]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var p=b.getAttribute('data-ov-edit').split(':');
+      openOverrideModal(p[0],p[1],p[2]);
+    });
+  });
   box.querySelectorAll('[data-ov-clear]').forEach(function(b){
     b.addEventListener('click',function(){
       var p=b.getAttribute('data-ov-clear').split(':');
@@ -1334,6 +1654,8 @@ function renderSwatches(boxId, current, onPick){
   });
 }
 function renderSettings(){
+  renderThemePicker();
+  renderChangelog();
   var m=myMember(); if(!m) return;
   if(document.activeElement!==$('myName')) $('myName').value=m.name;
   myColorSel=m.color;
@@ -1403,7 +1725,7 @@ function init(){
         $('tab-'+t).classList.toggle('hidden', t!==currentTab);
       });
       if(currentTab==='shift') renderShiftTab();
-      if(currentTab==='settings') renderSettings();
+      if(currentTab==='settings'){ renderSettings(); setTimeout(markChangelogSeen, 900); }
       if(currentTab==='leave') renderLeaves();
       window.scrollTo(0,0);
     });
@@ -1463,9 +1785,15 @@ function init(){
   $('addLeaveBtn').addEventListener('click',function(){ openLeaveModal(null,todayStr()); });
 
   /* 排班 */
-  $('shiftMember').addEventListener('change',function(){ fillShiftForm($('shiftMember').value); });
+  $('shiftMember').addEventListener('change',function(){ fillShiftForm($('shiftMember').value, $('shiftEffective').value||todayStr()); });
+  $('shiftEffective').addEventListener('change',function(){
+    /* 還沒改表單時，依新生效日載入當時適用的排班，方便只改日/夜班不動循環 */
+    if(!shiftFormDirty) fillShiftForm($('shiftMember').value, $('shiftEffective').value||todayStr());
+    else updateShiftFormUI();
+  });
   ['shiftPattern','shiftStart','shiftType','shiftFrom','shiftTo','customWork','customOff'].forEach(function(id){
     $(id).addEventListener('change',function(){
+      shiftFormDirty=true;
       if(id==='shiftType'||id==='shiftPattern'){
         var pattern=$('shiftPattern').value, type=$('shiftType').value;
         if(pattern==='2-2'){
@@ -1480,10 +1808,31 @@ function init(){
   });
   $('shiftSave').addEventListener('click',function(){
     var m=memberById($('shiftMember').value); if(!m) return;
-    m.shift=shiftFromForm();
+    var eff=$('shiftEffective').value||todayStr();
+    var cfg=shiftFromForm();
+    state.shiftSegments=state.shiftSegments||[];
+    /* 第一次分段：先把舊版單一排班保留成「原始排班」段，生效日之前完全不變 */
+    if(!segmentsFor(m.id,true).length && m.shift && m.shift.pattern && m.shift.pattern!=='none'){
+      var legacy=Object.assign({}, m.shift);
+      legacy.id=uid(); legacy.memberId=m.id; legacy.effectiveDate=LEGACY_EFFECTIVE;
+      legacy.updatedAt=Date.now();
+      state.shiftSegments.push(legacy);
+    }
+    var existing=null;
+    segmentsFor(m.id,false).forEach(function(g){ if(g.effectiveDate===eff) existing=g; });
+    if(existing){
+      Object.assign(existing,cfg);
+      existing.deleted=false; existing.updatedAt=Date.now();
+    }else{
+      var seg=Object.assign({},cfg);
+      seg.id=uid(); seg.memberId=m.id; seg.effectiveDate=eff; seg.updatedAt=Date.now();
+      state.shiftSegments.push(seg);
+    }
+    m.shift=cfg; /* 相容舊版：保留最新設定 */
     m.updatedAt=Date.now();
+    shiftFormDirty=false;
     markDirty(); renderAll(); renderShiftTab();
-    toast('已儲存 '+m.name+' 的排班（'+PATTERNS[m.shift.pattern].label+'）');
+    toast('已設定 '+m.name+' 自 '+dateLabel(eff)+' 起：'+segmentLabel(cfg)+'（之前不變）');
   });
 
   /* 設定 */
@@ -1519,7 +1868,7 @@ function init(){
     }
   }catch(e){}
 }
-document.addEventListener('DOMContentLoaded',init);
+document.addEventListener('DOMContentLoaded',function(){ init(); updateSettingsDot(); });
 </script>
 </body>
 </html>
