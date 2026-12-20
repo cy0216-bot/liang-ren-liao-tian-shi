@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>雙人行事曆</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
+<style>
+:root{
+  --bg:#eef3f1; --panel:#ffffff; --panel2:#f4f8f6; --ink:#17312c; --muted:#5d746d;
+  --line:#d8e4de; --accent:#0e7c6b; --accent-ink:#ffffff; --accent-soft:#dff2ec;
+  --warn:#b45309; --danger:#c2413a; --common:#e3f4df; --common-ink:#2f6b2f;
+  --shadow:0 8px 28px rgba(18,52,44,.10);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1715; --panel:#16231f; --panel2:#1b2b26; --ink:#e6f0ec; --muted:#9db4ab;
+    --line:#2a3d36; --accent:#2fbf9f; --accent-ink:#06231c; --accent-soft:#173b32;
+    --warn:#f0b269; --danger:#ff8a80; --common:#1d3a24; --common-ink:#a7ddab;
+    --shadow:0 8px 28px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:"Noto Sans TC",-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+  padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button,input,select{min-height:40px}
+.wrap{max-width:880px;margin:0 auto;padding:14px 14px 8px}
+.hidden{display:none !important}
+
+/* ---------- login ---------- */
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 16px 60px}
+.login-card{width:100%;max-width:430px;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:30px 26px 26px}
+.login-card .mark{width:54px;height:54px;border-radius:16px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.login-card h1{margin:0 0 6px;font-size:27px;font-weight:900;letter-spacing:.02em}
+.login-card p{margin:0 0 20px;color:var(--muted);line-height:1.65;font-size:14.5px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.field input,.field select,.field textarea{
+  width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);outline:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{min-height:70px;resize:vertical}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:38px;height:38px;border-radius:50%;border:3px solid transparent;padding:0;min-height:38px}
+.swatch.sel{border-color:var(--ink);transform:scale(1.08)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1.5px solid var(--line);background:var(--panel);color:var(--ink);
+  border-radius:12px;padding:9px 16px;font-weight:700;font-size:14.5px;min-height:42px;
+}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+.btn.small{padding:6px 12px;min-height:38px;font-size:13.5px;border-radius:10px}
+.btn.block{width:100%}
+.btn:active{transform:scale(.98)}
+.login-err{color:var(--danger);font-size:13.5px;min-height:20px;margin-top:8px}
+
+/* ---------- header ---------- */
+.topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.members{display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
+.member-chip{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 6px;font-size:13.5px;font-weight:700;white-space:nowrap;max-width:100%}
+.avatar{width:26px;height:26px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex:none}
+.member-chip .today{color:var(--muted);font-weight:500;font-size:12.5px}
+.dot{width:9px;height:9px;border-radius:50%;background:#b6c4be;flex:none}
+.dot.on{background:#22b573;box-shadow:0 0 0 3px rgba(34,181,115,.22)}
+.conn{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.icon-btn{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+.icon-btn svg{width:20px;height:20px;stroke:var(--ink)}
+
+/* ---------- calendar ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.cal-title{font-size:21px;font-weight:900;margin:0;flex:1;min-width:130px}
+.nav-btn{width:40px;height:40px;border-radius:11px;border:1.5px solid var(--line);background:var(--panel2);font-size:17px;font-weight:900;padding:0}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:7px 15px;font-weight:700;font-size:14px;color:var(--muted);min-height:36px}
+.seg button.sel{background:var(--accent);color:var(--accent-ink)}
+.weekday-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.weekday-row div{text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);padding:4px 0}
+.weekday-row div:first-child{color:var(--danger)}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.day-cell{
+  border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);
+  min-height:86px;padding:5px 5px 4px;text-align:left;display:flex;flex-direction:column;gap:3px;
+  overflow:hidden;min-width:0;
+}
+.day-cell.other{opacity:.38}
+.day-cell.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.day-cell.selected{background:var(--accent-soft);border-color:var(--accent)}
+.day-cell.common-off{background:var(--common)}
+.day-cell.selected.common-off{background:var(--accent-soft)}
+.day-num{font-size:14px;font-weight:900;line-height:1.1;display:flex;align-items:center;gap:4px}
+.day-num .common-tag{font-size:10px;font-weight:900;color:var(--common-ink);background:var(--panel);border-radius:6px;padding:1px 4px}
+.shift-line{display:flex;gap:3px;flex-wrap:wrap}
+.shift-pill{font-size:10.5px;font-weight:900;color:#fff;border-radius:6px;padding:1.5px 5px;line-height:1.35;white-space:nowrap}
+.shift-pill.off{opacity:.45}
+.leave-pill{font-size:10.5px;font-weight:700;border:1.5px dashed currentColor;border-radius:6px;padding:0 4px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ev-chip{font-size:11px;font-weight:700;border-radius:6px;padding:1.5px 5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.ev-more{font-size:10.5px;color:var(--muted);font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
+
+/* week / day list */
+.day-row{width:100%;display:flex;gap:12px;align-items:flex-start;text-align:left;border:1.5px solid var(--line);background:var(--panel2);border-radius:14px;padding:12px;margin-bottom:8px}
+.day-row.selected{border-color:var(--accent);background:var(--accent-soft)}
+.day-row.common-off{background:var(--common)}
+.day-row .dnum{flex:none;width:52px;text-align:center}
+.day-row .dnum b{font-size:22px;display:block;line-height:1.15}
+.day-row .dnum span{font-size:12px;color:var(--muted);font-weight:700}
+.day-row .dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.row-line{font-size:13.5px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.small-text{font-size:13px}
+
+/* ---------- detail / lists ---------- */
+.section-title{font-size:17px;font-weight:900;margin:0 0 4px}
+.section-sub{color:var(--muted);font-size:13px;margin:0 0 12px;line-height:1.6}
+.detail-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.detail-head h2{margin:0;font-size:18px;font-weight:900;flex:1}
+.shift-detail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 11px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:14px}
+.shift-detail .who{font-weight:900}
+.tag{font-size:11.5px;font-weight:900;border-radius:7px;padding:2px 7px;background:var(--accent-soft);color:var(--accent)}
+.tag.manual{background:#fdeeda;color:var(--warn)}
+@media (prefers-color-scheme: dark){.tag.manual{background:#3d2c14}}
+.tag.leave{background:transparent;border:1.5px dashed currentColor}
+.spacer{flex:1}
+.ev-item{display:flex;gap:11px;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);margin-bottom:8px;align-items:flex-start}
+.ev-bar{width:6px;align-self:stretch;border-radius:3px;flex:none;min-height:38px}
+.ev-main{flex:1;min-width:0}
+.ev-title{font-weight:900;font-size:15.5px;word-break:break-word}
+.ev-meta{color:var(--muted);font-size:13px;line-height:1.55;margin-top:2px;word-break:break-word}
+.countdown{font-size:12px;font-weight:900;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:3px 8px;white-space:nowrap}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:14px;line-height:1.7}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* todos */
+.todo-add{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.todo-add input[type=text]{flex:1;min-width:160px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);outline:none}
+.todo-add select{padding:10px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2)}
+.todo-item{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.todo-item label{flex:1;display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer;min-width:0}
+.todo-item input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+.todo-item .ttext{word-break:break-word;font-size:15px}
+.todo-item.done .ttext{text-decoration:line-through;color:var(--muted)}
+.del-btn{border:0;background:transparent;color:var(--muted);width:40px;height:40px;font-size:17px;border-radius:10px;padding:0;flex:none}
+
+/* leave stats */
+.stats-grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.stats-grid{grid-template-columns:1fr 1fr}}
+.stat-member{border:1px solid var(--line);border-radius:14px;padding:13px;background:var(--panel2)}
+.stat-member h3{margin:0 0 10px;font-size:15.5px;display:flex;align-items:center;gap:8px}
+.stat-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.stat-table th{text-align:left;color:var(--muted);font-size:12px;padding:4px 4px}
+.stat-table td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.stat-table input{width:64px;padding:6px 8px;border:1.5px solid var(--line);border-radius:9px;background:var(--panel);min-height:36px}
+.stat-table .remain{font-weight:900;color:var(--accent)}
+.stat-table .remain.over{color:var(--danger)}
+
+/* forms */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.form-grid .full{grid-column:1/-1}
+@media(max-width:520px){.form-grid{grid-template-columns:1fr}}
+.preview-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.preview-chips span{font-size:11.5px;font-weight:700;border-radius:8px;padding:4px 7px;background:var(--panel2);border:1px solid var(--line)}
+.preview-chips span.work{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+/* search */
+.search-box{display:flex;gap:8px;margin-bottom:10px}
+.search-box input{flex:1;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--panel2);outline:none;min-width:0}
+
+/* bottom nav */
+.bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:var(--panel);border-top:1px solid var(--line);
+  padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+}
+.bottom-nav-inner{max-width:880px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.bottom-nav button{
+  border:0;background:transparent;padding:9px 2px 8px;font-size:12.5px;font-weight:700;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;
+}
+.bottom-nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bottom-nav button.sel{color:var(--accent)}
+
+/* modal */
+.modal-back{position:fixed;inset:0;background:rgba(8,20,17,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:640px){.modal-back{align-items:center;padding:20px}}
+.modal{background:var(--panel);width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 18px calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+@media(min-width:640px){.modal{border-radius:22px}}
+.modal h2{margin:0 0 14px;font-size:19px;font-weight:900}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;z-index:80;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1}
+@media(max-width:520px){
+  .day-cell{min-height:74px;padding:4px 3px;border-radius:10px}
+  .day-num{font-size:13px}
+  .shift-pill{font-size:9.5px;padding:1px 3.5px}
+  .ev-chip{font-size:10px;padding:1px 4px}
+  .leave-pill{font-size:9.5px}
+  .cal-title{font-size:19px}
+  .wrap{padding:10px 10px 4px}
+  .card{padding:13px 11px}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+
+<!-- ======= 登入 ======= -->
+<div id="loginView" class="login">
+  <div class="login-card">
+    <div class="mark" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#0e7c6b" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1.4" fill="#0e7c6b" stroke="none"/><circle cx="15.5" cy="14.5" r="1.4" fill="#e0654f" stroke="none"/></svg>
+    </div>
+    <h1>雙人行事曆</h1>
+    <p>兩個人共用同一本行事曆：行程、排班、請假即時同步。<br>代碼就是鑰匙——兩人輸入<strong>同一組代碼</strong>，各自取自己的名字，就能一起編輯。</p>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginCode">房間代碼（當密碼用，請自己想一組好記又不容易被猜的）</label>
+        <input id="loginCode" type="text" autocomplete="off" placeholder="例如：我們的生日＋小名" required>
+      </div>
+      <div class="field">
+        <label for="loginName">你的名字</label>
+        <input id="loginName" type="text" autocomplete="off" placeholder="例如：阿耀" maxlength="12" required>
+      </div>
+      <div class="field">
+        <label>你的顏色</label>
+        <div class="swatches" id="loginColors"></div>
+      </div>
+      <button class="btn primary block" type="submit">進入行事曆</button>
+      <div class="login-err" id="loginErr"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ======= 主畫面 ======= -->
+<div id="appView" class="hidden">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="members" id="memberChips"></div>
+      <div class="conn"><span class="dot" id="connDot"></span><span id="connText">連線中…</span></div>
+      <button class="icon-btn" id="searchToggle" aria-label="搜尋行程">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+      </button>
+    </div>
+
+    <div class="card hidden" id="searchCard">
+      <div class="search-box">
+        <input id="searchInput" type="search" placeholder="搜尋行程標題、地點、備註…">
+        <button class="btn" id="searchClose">關閉</button>
+      </div>
+      <div id="searchResults"><div class="empty">輸入關鍵字開始搜尋</div></div>
+    </div>
+
+    <!-- 行事曆 -->
+    <section id="tab-calendar">
+      <div class="card">
+        <div class="cal-head">
+          <button class="nav-btn" id="prevBtn" aria-label="上一頁">‹</button>
+          <h2 class="cal-title" id="calTitle"></h2>
+          <button class="btn small" id="todayBtn">今天</button>
+          <button class="nav-btn" id="nextBtn" aria-label="下一頁">›</button>
+          <div class="seg" id="viewSeg">
+            <button data-view="month" class="sel">月</button>
+            <button data-view="week">週</button>
+            <button data-view="day">日</button>
+          </div>
+        </div>
+        <div id="calBody"></div>
+        <div class="legend" id="calLegend"></div>
+      </div>
+
+      <div class="card" id="dayDetail"></div>
+
+      <div class="card">
+        <h2 class="section-title">即將到來</h2>
+        <p class="section-sub">未來 90 天內的行程，附倒數天數。</p>
+        <div id="upcomingList"></div>
+      </div>
+    </section>
+
+    <!-- 待辦 -->
+    <section id="tab-todo" class="hidden">
+      <div class="card">
+        <h2 class="section-title">待辦事項</h2>
+        <p class="section-sub">沒有日期、做完打勾的事，兩個人都看得到。</p>
+        <form class="todo-add" id="todoForm">
+          <input type="text" id="todoText" placeholder="新增待辦，例如：買牛奶" maxlength="80">
+          <select id="todoOwner" aria-label="負責人"></select>
+          <button class="btn primary" type="submit">加入</button>
+        </form>
+        <div id="todoList"></div>
+      </div>
+    </section>
+
+    <!-- 假別 -->
+    <section id="tab-leave" class="hidden">
+      <div class="card">
+        <h2 class="section-title">假別統計</h2>
+        <p class="section-sub" id="leaveYearSub"></p>
+        <div class="stats-grid" id="leaveStats"></div>
+        <div class="btn-row"><button class="btn primary" id="addLeaveBtn">＋ 登記請假</button></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">請假紀錄</h2>
+        <p class="section-sub">兩人的請假都會顯示在月曆上。</p>
+        <div id="leaveList"></div>
+      </div>
+    </section>
+
+    <!-- 排班 -->
+    <section id="tab-shift" class="hidden">
+      <div class="card">
+        <h2 class="section-title">排班設定</h2>
+        <p class="section-sub">設定好模式與起始日，月曆會自動標出每天上班或休假，兩人的班表同時看得到，綠底是兩人共同休假日。</p>
+        <div class="form-grid">
+          <div class="field"><label for="shiftMember">設定誰的排班</label><select id="shiftMember"></select></div>
+          <div class="field"><label for="shiftPattern">排班模式</label>
+            <select id="shiftPattern">
+              <option value="none">不排班（不顯示）</option>
+              <option value="2-2">做二休二（12 小時制）</option>
+              <option value="3-4">做三休四</option>
+              <option value="4-2">做四休二</option>
+              <option value="5-2">做五休二（週休二日）</option>
+              <option value="biweekly">隔週休（大小週）</option>
+              <option value="custom">自訂循環</option>
+            </select>
+          </div>
+          <div class="field hidden" id="customWorkField"><label for="customWork">連續上班幾天</label><input id="customWork" type="number" min="1" max="14" value="2"></div>
+          <div class="field hidden" id="customOffField"><label for="customOff">連續休假幾天</label><input id="customOff" type="number" min="1" max="14" value="1"></div>
+          <div class="field"><label for="shiftStart">起始日</label><input id="shiftStart" type="date"></div>
+          <div class="field"><label for="shiftType">班別</label>
+            <select id="shiftType">
+              <option value="day">日班</option>
+              <option value="night">夜班</option>
+              <option value="custom">自訂時間</option>
+            </select>
+          </div>
+          <div class="field"><label for="shiftFrom">上班時間</label><input id="shiftFrom" type="time" value="08:00"></div>
+          <div class="field"><label for="shiftTo">下班時間</label><input id="shiftTo" type="time" value="20:00"></div>
+        </div>
+        <p class="small-text muted" id="shiftHint"></p>
+        <div>
+          <div class="small-text muted" style="font-weight:700">接下來 14 天預覽</div>
+          <div class="preview-chips" id="shiftPreview"></div>
+        </div>
+        <div class="btn-row"><button class="btn primary" id="shiftSave">儲存排班</button></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">手動調整</h2>
+        <p class="section-sub">換班、臨時加班不用改整個模式：在行事曆點那一天，用「改上班／改休假」調整，改過的日期會標記「手動」。</p>
+        <div id="overrideList"></div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h2 class="section-title">我的設定</h2>
+        <p class="section-sub">改名字或顏色，另一邊會即時看到。</p>
+        <div class="field"><label for="myName">我的名字</label><input id="myName" type="text" maxlength="12"></div>
+        <div class="field"><label>我的顏色</label><div class="swatches" id="myColors"></div></div>
+        <div class="btn-row"><button class="btn primary" id="saveMeBtn">儲存</button></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">房間代碼</h2>
+        <p class="section-sub">對方在自己的手機打開這個行事曆，輸入同一組代碼、取自己的名字，就會進到同一本。代碼等於密碼，不要公開分享。</p>
+        <div class="btn-row" style="align-items:center">
+          <code id="codeDisplay" style="font-size:16px;font-weight:700;letter-spacing:.05em">••••••</code>
+          <button class="btn small" id="toggleCode">顯示代碼</button>
+        </div>
+        <div class="btn-row"><button class="btn danger" id="logoutBtn">離開這個房間（清除這台裝置的登入）</button></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="主要功能">
+    <div class="bottom-nav-inner">
+      <button data-tab="calendar" class="sel"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</button>
+      <button data-tab="todo"><svg viewBox="0 0 24 24"><path d="m4 12.5 4 4L20 6.5"/><path d="M4 19h16"/></svg>待辦</button>
+      <button data-tab="leave"><svg viewBox="0 0 24 24"><path d="M12 21c-4-3.5-8-6.6-8-11a5 5 0 0 1 8-3.6A5 5 0 0 1 20 10c0 4.4-4 7.5-8 11Z"/></svg>假別</button>
+      <button data-tab="shift"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>排班</button>
+      <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>設定</button>
+    </div>
+  </nav>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ================= 常數 ================= */
+var COLORS = ['#e0654f','#0e7c6b','#3b6fd4','#8b5cf6','#d97706','#db2777','#0891b2','#65a30d'];
+var CATEGORIES = {
+  '工作':'#3b6fd4','約會':'#db2777','繳費':'#d97706','生日':'#8b5cf6',
+  '家庭':'#65a30d','醫療':'#0891b2','旅遊':'#0e7c6b','其他':'#6b7c75'
+};
+var LEAVE_TYPES = ['特休','補休','病假','事假','公假','婚假','喪假','產假','陪產假','生理假'];
+var PATTERNS = {
+  'none':    {label:'不排班', work:0, off:0, hint:''},
+  '2-2':     {label:'做二休二', work:2, off:2, hint:'12 小時制做二休二：起始日請選「第一天上班」的日子，之後自動做 2 天、休 2 天循環。'},
+  '3-4':     {label:'做三休四', work:3, off:4, hint:'起始日請選「第一天上班」的日子，之後做 3 天、休 4 天循環。'},
+  '4-2':     {label:'做四休二', work:4, off:2, hint:'起始日請選「第一天上班」的日子，之後做 4 天、休 2 天循環。'},
+  '5-2':     {label:'做五休二', work:5, off:2, hint:'週休二日：起始日請選某個星期一，之後週一到週五上班、六日休假。'},
+  'biweekly':{label:'隔週休', work:0, off:0, hint:'大小週：起始日請選「大週」的星期一。大週做六休一（週一至週六上班），小週做五休二，兩週循環。'},
+  'custom':  {label:'自訂循環', work:0, off:0, hint:'起始日請選「第一天上班」的日子，依你設定的上班／休假天數循環。'}
+};
+var RELAYS = [
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
+];
+var WEEKDAYS = ['日','一','二','三','四','五','六'];
+
+/* ================= 小工具 ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
+function pad(n){ return (n<10?'0':'')+n; }
+function fmtDate(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function parseDate(s){ var p=String(s).split('-'); return new Date(+p[0], (+p[1])-1, +p[2]); }
+function todayStr(){ return fmtDate(new Date()); }
+function addDays(s,n){ var d=parseDate(s); d.setDate(d.getDate()+n); return fmtDate(d); }
+function diffDays(a,b){ return Math.round((parseDate(a)-parseDate(b))/86400000); }
+function dateLabel(s){
+  var d=parseDate(s);
+  return (d.getMonth()+1)+'月'+d.getDate()+'日（週'+WEEKDAYS[d.getDay()]+'）';
+}
+function countdownLabel(s){
+  var n=diffDays(s,todayStr());
+  if(n<0) return Math.abs(n)+' 天前';
+  if(n===0) return '就是今天';
+  if(n===1) return '明天';
+  return '還有 '+n+' 天';
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove('show');},2600);
+}
+
+/* ================= 狀態 ================= */
+var me = null;            /* {id,name,color} */
+var roomCode = '';
+var state = freshState();
+var view = 'month';       /* month | week | day */
+var cursor = todayStr();  /* 目前瀏覽的基準日 */
+var selected = todayStr();
+var currentTab = 'calendar';
+var peersSeen = {};       /* memberId -> timestamp */
+var loginColor = COLORS[0];
+var myColorSel = COLORS[0];
+
+function freshState(){
+  return { members:{}, events:[], todos:[], leaves:[], overrides:[], updatedAt:0 };
+}
+function memberList(){
+  return Object.keys(state.members).map(function(k){return state.members[k];})
+    .sort(function(a,b){ return (a.createdAt||0)-(b.createdAt||0); });
+}
+function memberById(id){ return state.members[id] || null; }
+function myMember(){ return me ? state.members[me.id] : null; }
+
+function ensureMe(){
+  var m = state.members[me.id];
+  if(!m){
+    m = { id:me.id, name:me.name, color:me.color, createdAt:Date.now(), updatedAt:Date.now(),
+          shift:{pattern:'none',startDate:todayStr(),type:'day',from:'08:00',to:'20:00',customWork:2,customOff:1},
+          leaveTotals:{} };
+    state.members[me.id]=m;
+    markDirty();
+  }
+  me.name=m.name; me.color=m.color;
+}
+
+/* ================= 加密（代碼衍生金鑰 AES-GCM） ================= */
+var cryptoKey=null, topicBase='';
+function bufToB64(buf){
+  var bytes=new Uint8Array(buf), s='';
+  for(var i=0;i<bytes.length;i+=8192) s+=String.fromCharCode.apply(null, bytes.subarray(i,i+8192));
+  return btoa(s);
+}
+function b64ToBuf(b64){
+  var s=atob(b64), bytes=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++) bytes[i]=s.charCodeAt(i);
+  return bytes.buffer;
+}
+function simpleHash(str){
+  var h1=0xdeadbeef, h2=0x41c6ce57;
+  for(var i=0;i<str.length;i++){ var c=str.charCodeAt(i);
+    h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0');
+}
+function deriveRoom(code){
+  if(window.crypto && crypto.subtle){
+    var enc=new TextEncoder();
+    return crypto.subtle.digest('SHA-256', enc.encode('duo-calendar-v1:'+code)).then(function(h){
+      topicBase='duo-cal-v1/'+bufToHex(h).slice(0,40);
+      return crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey']);
+    }).then(function(base){
+      return crypto.subtle.deriveKey(
+        {name:'PBKDF2', salt:enc.encode('duo-calendar-salt'), iterations:60000, hash:'SHA-256'},
+        base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+    }).then(function(k){ cryptoKey=k; });
+  }
+  topicBase='duo-cal-v1/'+simpleHash('duo-calendar-v1:'+code)+simpleHash(code);
+  cryptoKey=null;
+  return Promise.resolve();
+}
+function bufToHex(buf){
+  return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');
+}
+function encryptText(text){
+  if(!cryptoKey) return Promise.resolve('plain:'+btoa(unescape(encodeURIComponent(text))));
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:'AES-GCM',iv:iv}, cryptoKey, new TextEncoder().encode(text))
+    .then(function(ct){ return 'enc:'+bufToB64(iv.buffer)+'.'+bufToB64(ct); });
+}
+function decryptText(payload){
+  if(payload.indexOf('plain:')===0){
+    try{ return Promise.resolve(decodeURIComponent(escape(atob(payload.slice(6))))); }
+    catch(e){ return Promise.reject(e); }
+  }
+  if(payload.indexOf('enc:')!==0 || !cryptoKey) return Promise.reject(new Error('bad payload'));
+  var parts=payload.slice(4).split('.');
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(b64ToBuf(parts[0]))}, cryptoKey, b64ToBuf(parts[1]))
+    .then(function(pt){ return new TextDecoder().decode(pt); });
+}
+
+/* ================= 同步（MQTT 多 relay + retained） ================= */
+var clients=[];           /* {client, connected} */
+var dirty=false;          /* 有尚未送出的變更 */
+var gotRemote=false;      /* 已收到 retained 狀態（避免空狀態蓋掉雲端） */
+var publishTimer=null;
+var presenceTimer=null;
+
+function markDirty(){
+  state.updatedAt=Date.now();
+  dirty=true;
+  schedulePublish();
+  saveCache();
+}
+function schedulePublish(){
+  clearTimeout(publishTimer);
+  publishTimer=setTimeout(publishState, 350);
+}
+function publishState(){
+  if(!gotRemote){ schedulePublish(); return; }   /* 等 retained 先回來再發，避免覆蓋 */
+  var anyConnected=clients.some(function(c){return c.connected;});
+  if(!anyConnected) return;                      /* 離線：保留 dirty，連上再送 */
+  var payloadObj={v:1, sender:me.id, ts:Date.now(), state:state};
+  encryptText(JSON.stringify(payloadObj)).then(function(payload){
+    clients.forEach(function(c){
+      if(c.connected) c.client.publish(topicBase+'/state', payload, {qos:1, retain:true});
+    });
+    dirty=false;
+    updateConnUI();
+  }).catch(function(){});
+}
+function saveCache(){
+  if(!topicBase) return;
+  encryptText(JSON.stringify({v:1,sender:me.id,ts:Date.now(),state:state})).then(function(p){
+    try{ localStorage.setItem('duoCalCache:'+topicBase, p); }catch(e){}
+  }).catch(function(){});
+}
+function loadCache(){
+  try{
+    var p=localStorage.getItem('duoCalCache:'+topicBase);
+    if(!p) return Promise.resolve();
+    return decryptText(p).then(function(text){
+      var obj=JSON.parse(text);
+      if(obj && obj.state) state=mergeStates(state, obj.state);
+    }).catch(function(){});
+  }catch(e){ return Promise.resolve(); }
+}
+
+/* 依 id 合併、較新的 updatedAt 勝出；刪除用 tombstone（deleted:true） */
+function mergeList(a,b){
+  var map={};
+  (a||[]).concat(b||[]).forEach(function(item){
+    if(!item || !item.id) return;
+    var cur=map[item.id];
+    if(!cur || (item.updatedAt||0) >= (cur.updatedAt||0)) map[item.id]=item;
+  });
+  return Object.keys(map).map(function(k){return map[k];});
+}
+function mergeStates(local, remote){
+  var out=freshState();
+  var ids={};
+  Object.keys(local.members||{}).forEach(function(k){ids[k]=1;});
+  Object.keys(remote.members||{}).forEach(function(k){ids[k]=1;});
+  Object.keys(ids).forEach(function(id){
+    var l=(local.members||{})[id], r=(remote.members||{})[id];
+    if(l && r) out.members[id]=((r.updatedAt||0)>(l.updatedAt||0))?r:l;
+    else out.members[id]=l||r;
+  });
+  out.events=mergeList(local.events, remote.events);
+  out.todos=mergeList(local.todos, remote.todos);
+  out.leaves=mergeList(local.leaves, remote.leaves);
+  out.overrides=mergeList(local.overrides, remote.overrides);
+  out.updatedAt=Math.max(local.updatedAt||0, remote.updatedAt||0);
+  return out;
+}
+function canon(obj){
+  if(obj===null||typeof obj!=='object') return JSON.stringify(obj);
+  if(Array.isArray(obj)) return '['+obj.map(canon).join(',')+']';
+  return '{'+Object.keys(obj).sort().map(function(k){
+    return JSON.stringify(k)+':'+canon(obj[k]);
+  }).join(',')+'}';
+}
+function onRemoteState(remoteState, sender){
+  var before=canon(state);
+  state=mergeStates(state, remoteState);
+  gotRemote=true;
+  ensureMe();
+  var after=canon(state);
+  if(after!==before){
+    renderAll();
+    saveCache();
+    /* 合併結果比對方新（我有他沒有的變更）→ 回送讓雙方一致 */
+    if(canon(remoteState)!==after){ dirty=true; schedulePublish(); }
+  } else if(dirty){
+    schedulePublish();
+  }
+}
+function connectRelays(){
+  if(typeof mqtt==='undefined'){ updateConnUI(); return; }
+  RELAYS.forEach(function(url){
+    var entry={client:null, connected:false};
+    try{
+      var client=mqtt.connect(url, {
+        clientId:'duo-cal-'+Math.random().toString(36).slice(2,12),
+        clean:true, connectTimeout:8000, reconnectPeriod:4000, keepalive:30
+      });
+      entry.client=client; clients.push(entry);
+      client.on('connect', function(){
+        entry.connected=true; updateConnUI();
+        client.subscribe([topicBase+'/state', topicBase+'/presence'], {qos:1});
+        sendPresence();
+        if(dirty) schedulePublish();
+      });
+      client.on('reconnect', function(){ entry.connected=false; updateConnUI(); });
+      client.on('close', function(){ entry.connected=false; updateConnUI(); });
+      client.on('offline', function(){ entry.connected=false; updateConnUI(); });
+      client.on('error', function(){});
+      client.on('message', function(topic, message){
+        var payload=message.toString();
+        decryptText(payload).then(function(text){
+          var obj=JSON.parse(text);
+          if(topic===topicBase+'/state' && obj.state){
+            if(obj.sender===me.id){ gotRemote=true; return; }
+            onRemoteState(obj.state, obj.sender);
+          }else if(topic===topicBase+'/presence' && obj.memberId && obj.memberId!==me.id){
+            var wasOnline=isOnline(obj.memberId);
+            peersSeen[obj.memberId]=Date.now();
+            if(!wasOnline) renderMembers();
+          }
+        }).catch(function(){});
+      });
+    }catch(e){}
+  });
+  /* 若一直沒收到 retained（新房間），等幾秒後允許首次發佈 */
+  setTimeout(function(){
+    if(!gotRemote){ gotRemote=true; if(dirty) schedulePublish(); }
+  }, 3500);
+  clearInterval(presenceTimer);
+  presenceTimer=setInterval(function(){ sendPresence(); renderMembers(); }, 20000);
+}
+function sendPresence(){
+  if(!me || !topicBase) return;
+  encryptText(JSON.stringify({memberId:me.id, name:me.name, ts:Date.now()})).then(function(p){
+    clients.forEach(function(c){ if(c.connected) c.client.publish(topicBase+'/presence', p, {qos:0, retain:false}); });
+  }).catch(function(){});
+}
+function isOnline(memberId){
+  if(me && memberId===me.id) return clients.some(function(c){return c.connected;});
+  return peersSeen[memberId] && (Date.now()-peersSeen[memberId] < 45000);
+}
+function updateConnUI(){
+  var n=clients.filter(function(c){return c.connected;}).length;
+  var dot=$('connDot'), txt=$('connText');
+  if(!dot) return;
+  if(n>0){ dot.classList.add('on'); txt.textContent=dirty?'同步中…':'已同步'; }
+  else { dot.classList.remove('on'); txt.textContent=(typeof mqtt==='undefined')?'本機模式':'離線（變更會在連上後同步）'; }
+  renderMembers();
+}
+
+/* ================= 排班邏輯 ================= */
+function shiftStatus(member, dateStr){
+  /* 回傳 null（未排班）或 {work:bool, manual:bool, label, timeLabel} */
+  if(!member || !member.shift || member.shift.pattern==='none') return null;
+  var sh=member.shift;
+  var ov=null;
+  state.overrides.forEach(function(o){
+    if(o.memberId===member.id && o.date===dateStr && !o.deleted) ov=o;
+  });
+  var work;
+  if(ov){ work=(ov.status==='work'); }
+  else{
+    var diff=diffDays(dateStr, sh.startDate||todayStr());
+    var pos;
+    if(sh.pattern==='biweekly'){
+      pos=((diff%14)+14)%14;
+      work=(pos<=5)||(pos>=7&&pos<=11);
+    }else{
+      var w,off;
+      if(sh.pattern==='custom'){ w=Math.max(1,+sh.customWork||1); off=Math.max(1,+sh.customOff||1); }
+      else{ w=PATTERNS[sh.pattern].work; off=PATTERNS[sh.pattern].off; }
+      pos=((diff%(w+off))+(w+off))%(w+off);
+      work=pos<w;
+    }
+  }
+  var typeLabel=sh.type==='night'?'夜班':(sh.type==='custom'?'班':'日班');
+  return {
+    work:work, manual:!!ov,
+    label: work?typeLabel:'休',
+    timeLabel: work?((sh.from||'')+'–'+(sh.to||'')):'休假'
+  };
+}
+function leavesOn(memberId, dateStr){
+  return state.leaves.filter(function(l){
+    return !l.deleted && l.memberId===memberId && l.startDate<=dateStr && dateStr<=l.endDate;
+  });
+}
+function isCommonOff(dateStr){
+  var ms=memberList();
+  if(ms.length<2) return false;
+  return ms.every(function(m){
+    var s=shiftStatus(m,dateStr);
+    if(!s) return false;
+    return !s.work || leavesOn(m.id,dateStr).length>0;
+  });
+}
+
+/* ================= 行程邏輯（含重複） ================= */
+function occurrencesInRange(startStr,endStr){
+  var out=[];
+  state.events.forEach(function(ev){
+    if(ev.deleted) return;
+    if(ev.repeat==='weekly'){
+      var d=ev.date;
+      if(d<startStr){
+        var skip=Math.ceil(diffDays(startStr,d)/7);
+        d=addDays(d, skip*7);
+      }
+      while(d<=endStr){ out.push({ev:ev,date:d}); d=addDays(d,7); }
+    }else if(ev.repeat==='monthly'){
+      var base=parseDate(ev.date), day=base.getDate();
+      var cur=new Date(parseDate(startStr).getFullYear(), parseDate(startStr).getMonth(), 1);
+      var endD=parseDate(endStr);
+      while(cur<=endD){
+        var last=new Date(cur.getFullYear(), cur.getMonth()+1, 0).getDate();
+        var occ=fmtDate(new Date(cur.getFullYear(), cur.getMonth(), Math.min(day,last)));
+        if(occ>=ev.date && occ>=startStr && occ<=endStr) out.push({ev:ev,date:occ});
+        cur=new Date(cur.getFullYear(), cur.getMonth()+1, 1);
+      }
+    }else{
+      if(ev.date>=startStr && ev.date<=endStr) out.push({ev:ev,date:ev.date});
+    }
+  });
+  out.sort(function(a,b){
+    if(a.date!==b.date) return a.date<b.date?-1:1;
+    return (a.ev.time||'99')<(b.ev.time||'99')?-1:1;
+  });
+  return out;
+}
+function eventsOn(dateStr){ return occurrencesInRange(dateStr,dateStr); }
+function nextOccurrence(ev, fromStr){
+  var list=occurrencesInRange(fromStr, addDays(fromStr,370)).filter(function(o){return o.ev.id===ev.id;});
+  return list.length?list[0].date:null;
+}
+function ownerLabel(ownerId){
+  if(ownerId==='both') return '兩人共同';
+  var m=memberById(ownerId);
+  return m?m.name:'（已離開）';
+}
+function ownerColor(ownerId){
+  if(ownerId==='both') return '#8b5cf6';
+  var m=memberById(ownerId);
+  return m?m.color:'#6b7c75';
+}
+
+/* ================= 畫面：成員列 ================= */
+function renderMembers(){
+  var box=$('memberChips'); if(!box || !me) return;
+  var ms=memberList();
+  var html=ms.map(function(m){
+    var s=shiftStatus(m,todayStr());
+    var lv=leavesOn(m.id,todayStr());
+    var todayTxt=lv.length?('今天'+lv[0].type):(s?(s.work?('今天'+s.label+' '+s.timeLabel):'今天休假'):'');
+    return '<span class="member-chip"><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
+      +esc(m.name)+(m.id===me.id?'（我）':'')
+      +'<span class="dot'+(isOnline(m.id)?' on':'')+'" title="'+(isOnline(m.id)?'在線上':'不在線上')+'"></span>'
+      +(todayTxt?'<span class="today">'+esc(todayTxt)+'</span>':'')
+      +'</span>';
+  }).join('');
+  if(ms.length<2) html+='<span class="member-chip muted">等對方用同一組代碼加入…</span>';
+  box.innerHTML=html;
+}
+
+/* ================= 畫面：月曆 ================= */
+function dayCellHTML(dateStr, inMonth){
+  var d=parseDate(dateStr);
+  var occ=eventsOn(dateStr);
+  var common=isCommonOff(dateStr);
+  var cls='day-cell'+(inMonth?'':' other')+(dateStr===todayStr()?' today':'')+(dateStr===selected?' selected':'')+(common?' common-off':'');
+  var html='<button class="'+cls+'" data-date="'+dateStr+'" aria-label="'+dateLabel(dateStr)+'">';
+  html+='<span class="day-num">'+d.getDate()+(common?'<span class="common-tag">共同休</span>':'')+'</span>';
+  var pills=memberList().map(function(m){
+    var s=shiftStatus(m,dateStr);
+    if(!s) return '';
+    return '<span class="shift-pill'+(s.work?'':' off')+'" style="background:'+esc(m.color)+'" title="'+esc(m.name)+' '+(s.work?s.label+' '+s.timeLabel:'休假')+'">'
+      +esc(m.name.slice(0,1))+' '+esc(s.label)+(s.manual?'✎':'')+'</span>';
+  }).join('');
+  if(pills) html+='<span class="shift-line">'+pills+'</span>';
+  memberList().forEach(function(m){
+    leavesOn(m.id,dateStr).forEach(function(l){
+      html+='<span class="leave-pill" style="color:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+' '+esc(l.type)+'</span>';
+    });
+  });
+  occ.slice(0,2).forEach(function(o){
+    html+='<span class="ev-chip" style="background:'+esc(CATEGORIES[o.ev.category]||'#6b7c75')+'">'+esc(o.ev.title)+'</span>';
+  });
+  if(occ.length>2) html+='<span class="ev-more">＋'+(occ.length-2)+' 個行程</span>';
+  html+='</button>';
+  return html;
+}
+function renderCalendar(){
+  var title=$('calTitle'), body=$('calBody');
+  if(view==='month'){
+    var c=parseDate(cursor);
+    title.textContent=c.getFullYear()+' 年 '+(c.getMonth()+1)+' 月';
+    var first=new Date(c.getFullYear(),c.getMonth(),1);
+    var start=addDays(fmtDate(first), -first.getDay());
+    var html='<div class="weekday-row">'+WEEKDAYS.map(function(w){return '<div>週'+w+'</div>';}).join('')+'</div><div class="month-grid">';
+    for(var i=0;i<42;i++){
+      var ds=addDays(start,i);
+      html+=dayCellHTML(ds, parseDate(ds).getMonth()===c.getMonth());
+    }
+    html+='</div>';
+    body.innerHTML=html;
+  }else if(view==='week'){
+    var d0=parseDate(cursor);
+    var wstart=addDays(cursor,-d0.getDay());
+    var wend=addDays(wstart,6);
+    title.textContent=dateLabel(wstart)+' – '+dateLabel(wend);
+    body.innerHTML=dayRowsHTML(wstart,7);
+  }else{
+    title.textContent=parseDate(cursor).getFullYear()+' 年 '+dateLabel(cursor);
+    body.innerHTML=dayRowsHTML(cursor,1);
+  }
+  body.querySelectorAll('[data-date]').forEach(function(el){
+    el.addEventListener('click',function(){
+      selected=el.getAttribute('data-date');
+      if(view==='month') cursor=selected;
+      renderCalendar(); renderDayDetail();
+    });
+  });
+  /* 圖例 */
+  var legend=Object.keys(CATEGORIES).map(function(cat){
+    return '<span><i style="background:'+CATEGORIES[cat]+'"></i>'+cat+'</span>';
+  }).join('');
+  legend+='<span><i style="background:var(--common);border:1px solid var(--line)"></i>共同休假</span>';
+  $('calLegend').innerHTML=legend;
+}
+function dayRowsHTML(startStr,count){
+  var html='';
+  for(var i=0;i<count;i++){
+    var ds=addDays(startStr,i), d=parseDate(ds);
+    var common=isCommonOff(ds);
+    html+='<button class="day-row'+(ds===selected?' selected':'')+(common?' common-off':'')+'" data-date="'+ds+'">';
+    html+='<span class="dnum"><b>'+d.getDate()+'</b><span>週'+WEEKDAYS[d.getDay()]+(ds===todayStr()?'・今天':'')+'</span></span>';
+    html+='<span class="dbody">';
+    var shiftParts=memberList().map(function(m){
+      var s=shiftStatus(m,ds);
+      if(!s) return '';
+      return '<span class="shift-pill'+(s.work?'':' off')+'" style="background:'+esc(m.color)+'">'+esc(m.name)+' '+(s.work?s.label+' '+s.timeLabel:'休假')+(s.manual?'（手動）':'')+'</span>';
+    }).join('');
+    if(shiftParts) html+='<span class="row-line">'+shiftParts+(common?'<span class="tag" style="background:var(--panel);color:var(--common-ink)">共同休假</span>':'')+'</span>';
+    memberList().forEach(function(m){
+      leavesOn(m.id,ds).forEach(function(l){
+        html+='<span class="row-line"><span class="leave-pill" style="color:'+esc(m.color)+'">'+esc(m.name)+' '+esc(l.type)+'</span></span>';
+      });
+    });
+    var occ=eventsOn(ds);
+    if(occ.length){
+      occ.forEach(function(o){
+        html+='<span class="row-line"><span class="ev-chip" style="background:'+esc(CATEGORIES[o.ev.category]||'#6b7c75')+'">'+esc(o.ev.category)+'</span>'
+          +'<b>'+esc(o.ev.title)+'</b>'+(o.ev.time?'<span class="muted">'+esc(o.ev.time)+'</span>':'')
+          +'<span class="muted">'+esc(ownerLabel(o.ev.owner))+'</span></span>';
+      });
+    }else if(!shiftParts){
+      html+='<span class="row-line muted">沒有行程</span>';
+    }
+    html+='</span></button>';
+  }
+  return html;
+}
+
+/* ================= 畫面：單日詳情 ================= */
+function eventItemHTML(o, showDate){
+  var ev=o.ev;
+  var meta=[];
+  if(showDate) meta.push(dateLabel(o.date));
+  if(ev.time) meta.push(ev.time+(ev.endTime?'–'+ev.endTime:''));
+  if(ev.place) meta.push('📍 '+ev.place);
+  meta.push(ownerLabel(ev.owner));
+  if(ev.repeat==='weekly') meta.push('每週重複');
+  if(ev.repeat==='monthly') meta.push('每月重複');
+  var html='<div class="ev-item"><span class="ev-bar" style="background:'+esc(CATEGORIES[ev.category]||'#6b7c75')+'"></span>';
+  html+='<div class="ev-main"><div class="ev-title">'+esc(ev.title)+' <span class="tag" style="background:'+esc(CATEGORIES[ev.category]||'#6b7c75')+'22;color:'+esc(CATEGORIES[ev.category]||'#6b7c75')+'">'+esc(ev.category)+'</span></div>';
+  html+='<div class="ev-meta">'+esc(meta.join('・'))+(ev.note?'<br>'+esc(ev.note):'')+'</div></div>';
+  html+='<span class="countdown">'+countdownLabel(o.date)+'</span>';
+  html+='<button class="btn small" data-edit-ev="'+ev.id+'">編輯</button>';
+  html+='</div>';
+  return html;
+}
+function bindEventButtons(root){
+  root.querySelectorAll('[data-edit-ev]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var ev=state.events.filter(function(e){return e.id===b.getAttribute('data-edit-ev');})[0];
+      if(ev) openEventModal(ev);
+    });
+  });
+}
+function renderDayDetail(){
+  var box=$('dayDetail');
+  var html='<div class="detail-head"><h2>'+dateLabel(selected)+(selected===todayStr()?'（今天）':'')+'</h2>'
+    +'<span class="countdown">'+countdownLabel(selected)+'</span></div>';
+  var ms=memberList();
+  var anyShift=false;
+  ms.forEach(function(m){
+    var s=shiftStatus(m,selected);
+    var lv=leavesOn(m.id,selected);
+    if(!s && !lv.length) return;
+    anyShift=true;
+    html+='<div class="shift-detail"><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
+      +'<span class="who">'+esc(m.name)+'</span>';
+    if(s) html+='<span>'+(s.work?(s.label+' '+s.timeLabel):'休假')+'</span>'
+      +(s.manual?'<span class="tag manual">手動調整</span>':'<span class="tag">'+esc(PATTERNS[m.shift.pattern].label)+'</span>');
+    lv.forEach(function(l){ html+='<span class="tag leave" style="color:'+esc(m.color)+'">'+esc(l.type)+'</span>'; });
+    html+='<span class="spacer"></span>';
+    if(s){
+      html+='<button class="btn small" data-override="'+m.id+':'+(s.work?'off':'work')+'">'+(s.work?'改休假':'改上班')+'</button>';
+      if(s.manual) html+='<button class="btn small" data-override-clear="'+m.id+'">恢復排班</button>';
+    }
+    html+='</div>';
+  });
+  if(isCommonOff(selected)) html+='<p class="small-text" style="color:var(--common-ink);font-weight:900">這天兩個人都休假，可以安排一起出門。</p>';
+  var occ=eventsOn(selected);
+  if(occ.length) html+=occ.map(function(o){return eventItemHTML(o,false);}).join('');
+  else html+='<div class="empty">這天還沒有行程</div>';
+  html+='<div class="btn-row">'
+    +'<button class="btn primary" id="addEvBtn">＋ 新增行程</button>'
+    +'<button class="btn" id="addLeaveBtn2">登記請假</button>'
+    +'</div>';
+  box.innerHTML=html;
+  $('addEvBtn').addEventListener('click',function(){ openEventModal(null,selected); });
+  $('addLeaveBtn2').addEventListener('click',function(){ openLeaveModal(null,selected); });
+  bindEventButtons(box);
+  box.querySelectorAll('[data-override]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var parts=b.getAttribute('data-override').split(':');
+      setOverride(parts[0], selected, parts[1]);
+    });
+  });
+  box.querySelectorAll('[data-override-clear]').forEach(function(b){
+    b.addEventListener('click',function(){ clearOverride(b.getAttribute('data-override-clear'), selected); });
+  });
+}
+function setOverride(memberId,dateStr,status){
+  var existing=null;
+  state.overrides.forEach(function(o){ if(o.memberId===memberId&&o.date===dateStr) existing=o; });
+  if(existing){ existing.status=status; existing.deleted=false; existing.updatedAt=Date.now(); }
+  else state.overrides.push({id:uid(),memberId:memberId,date:dateStr,status:status,updatedAt:Date.now()});
+  markDirty(); renderAll();
+  toast('已調整 '+(memberById(memberId)||{}).name+' '+dateLabel(dateStr)+' 為'+(status==='work'?'上班':'休假'));
+}
+function clearOverride(memberId,dateStr){
+  state.overrides.forEach(function(o){
+    if(o.memberId===memberId&&o.date===dateStr){ o.deleted=true; o.updatedAt=Date.now(); }
+  });
+  markDirty(); renderAll(); toast('已恢復原本排班');
+}
+
+/* ================= 畫面：即將到來 ================= */
+function renderUpcoming(){
+  var occ=occurrencesInRange(todayStr(), addDays(todayStr(),90)).slice(0,12);
+  var box=$('upcomingList');
+  if(!occ.length){ box.innerHTML='<div class="empty">未來 90 天沒有行程，點日期新增第一個吧。</div>'; return; }
+  box.innerHTML=occ.map(function(o){return eventItemHTML(o,true);}).join('');
+  bindEventButtons(box);
+}
+
+/* ================= 待辦 ================= */
+function ownerOptionsHTML(sel){
+  var html='<option value="both"'+(sel==='both'?' selected':'')+'>兩人共同</option>';
+  memberList().forEach(function(m){
+    html+='<option value="'+m.id+'"'+(sel===m.id?' selected':'')+'>'+esc(m.name)+(m.id===me.id?'（我）':'')+'</option>';
+  });
+  return html;
+}
+function renderTodos(){
+  var sel=$('todoOwner');
+  var cur=sel.value||me.id;
+  sel.innerHTML=ownerOptionsHTML(cur);
+  var list=state.todos.filter(function(t){return !t.deleted;})
+    .sort(function(a,b){
+      if(!!a.done!==!!b.done) return a.done?1:-1;
+      return (a.createdAt||0)-(b.createdAt||0);
+    });
+  var box=$('todoList');
+  if(!list.length){ box.innerHTML='<div class="empty">目前沒有待辦事項。</div>'; return; }
+  box.innerHTML=list.map(function(t){
+    return '<div class="todo-item'+(t.done?' done':'')+'">'
+      +'<label><input type="checkbox" data-todo="'+t.id+'"'+(t.done?' checked':'')+'>'
+      +'<span class="ttext">'+esc(t.text)+'</span>'
+      +'<span class="tag" style="background:'+esc(ownerColor(t.owner))+'22;color:'+esc(ownerColor(t.owner))+'">'+esc(ownerLabel(t.owner))+'</span>'
+      +'</label>'
+      +'<button class="del-btn" data-todo-del="'+t.id+'" aria-label="刪除待辦">✕</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-todo]').forEach(function(cb){
+    cb.addEventListener('change',function(){
+      var t=state.todos.filter(function(x){return x.id===cb.getAttribute('data-todo');})[0];
+      if(t){ t.done=cb.checked; t.updatedAt=Date.now(); markDirty(); renderTodos(); }
+    });
+  });
+  box.querySelectorAll('[data-todo-del]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=state.todos.filter(function(x){return x.id===b.getAttribute('data-todo-del');})[0];
+      if(t){ t.deleted=true; t.updatedAt=Date.now(); markDirty(); renderTodos(); }
+    });
+  });
+}
+
+/* ================= 假別 ================= */
+function leaveUsed(memberId,type,year){
+  var sum=0;
+  state.leaves.forEach(function(l){
+    if(l.deleted||l.memberId!==memberId||l.type!==type) return;
+    if(parseDate(l.startDate).getFullYear()!==year) return;
+    sum+=+l.days||0;
+  });
+  return Math.round(sum*10)/10;
+}
+function renderLeaves(){
+  var year=new Date().getFullYear();
+  $('leaveYearSub').textContent=year+' 年統計：在「總天數」欄填入每種假的額度（例如特休 14 天），會自動算出剩餘。只填有額度的假別就好。';
+  var box=$('leaveStats');
+  box.innerHTML=memberList().map(function(m){
+    var rows=LEAVE_TYPES.map(function(type){
+      var used=leaveUsed(m.id,type,year);
+      var total=(m.leaveTotals&&m.leaveTotals[type])||'';
+      var remain=(total!==''&&total!=null)?(Math.round((+total-used)*10)/10):null;
+      return '<tr><td><b>'+type+'</b></td><td>'+used+' 天</td>'
+        +'<td><input type="number" min="0" step="0.5" inputmode="decimal" placeholder="—" value="'+esc(total)+'" data-total="'+m.id+':'+type+'" aria-label="'+esc(m.name)+' '+type+' 總天數"></td>'
+        +'<td class="remain'+(remain!==null&&remain<0?' over':'')+'">'+(remain===null?'—':remain+' 天')+'</td></tr>';
+    }).join('');
+    return '<div class="stat-member"><h3><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'+esc(m.name)+(m.id===me.id?'（我）':'')+'</h3>'
+      +'<table class="stat-table"><thead><tr><th>假別</th><th>已用</th><th>總天數</th><th>剩餘</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }).join('');
+  box.querySelectorAll('[data-total]').forEach(function(inp){
+    inp.addEventListener('change',function(){
+      var parts=inp.getAttribute('data-total').split(':');
+      var m=memberById(parts[0]); if(!m) return;
+      m.leaveTotals=m.leaveTotals||{};
+      if(inp.value==='') delete m.leaveTotals[parts[1]];
+      else m.leaveTotals[parts[1]]=+inp.value;
+      m.updatedAt=Date.now();
+      markDirty(); renderLeaves();
+      toast('已更新 '+m.name+' '+parts[1]+' 總天數');
+    });
+  });
+  var list=state.leaves.filter(function(l){return !l.deleted;})
+    .sort(function(a,b){ return a.startDate<b.startDate?1:-1; });
+  var lb=$('leaveList');
+  if(!list.length){ lb.innerHTML='<div class="empty">還沒有請假紀錄。</div>'; return; }
+  lb.innerHTML=list.map(function(l){
+    var m=memberById(l.memberId);
+    var range=l.startDate===l.endDate?dateLabel(l.startDate):(dateLabel(l.startDate)+' – '+dateLabel(l.endDate));
+    return '<div class="ev-item"><span class="ev-bar" style="background:'+esc(m?m.color:'#999')+'"></span>'
+      +'<div class="ev-main"><div class="ev-title">'+esc(m?m.name:'')+'・'+esc(l.type)+' <span class="muted small-text">'+l.days+' 天</span></div>'
+      +'<div class="ev-meta">'+range+(l.note?'<br>'+esc(l.note):'')+'</div></div>'
+      +'<button class="btn small" data-leave-edit="'+l.id+'">編輯</button></div>';
+  }).join('');
+  lb.querySelectorAll('[data-leave-edit]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var l=state.leaves.filter(function(x){return x.id===b.getAttribute('data-leave-edit');})[0];
+      if(l) openLeaveModal(l);
+    });
+  });
+}
+
+/* ================= 排班表單 ================= */
+function fillShiftForm(memberId){
+  var m=memberById(memberId); if(!m) return;
+  var sh=m.shift||{pattern:'none',startDate:todayStr(),type:'day',from:'08:00',to:'20:00',customWork:2,customOff:1};
+  $('shiftMember').value=memberId;
+  $('shiftPattern').value=sh.pattern||'none';
+  $('shiftStart').value=sh.startDate||todayStr();
+  $('shiftType').value=sh.type||'day';
+  $('shiftFrom').value=sh.from||'08:00';
+  $('shiftTo').value=sh.to||'20:00';
+  $('customWork').value=sh.customWork||2;
+  $('customOff').value=sh.customOff||1;
+  updateShiftFormUI();
+}
+function shiftFromForm(){
+  return {
+    pattern:$('shiftPattern').value,
+    startDate:$('shiftStart').value||todayStr(),
+    type:$('shiftType').value,
+    from:$('shiftFrom').value||'08:00',
+    to:$('shiftTo').value||'20:00',
+    customWork:Math.max(1,+$('customWork').value||1),
+    customOff:Math.max(1,+$('customOff').value||1)
+  };
+}
+function updateShiftFormUI(){
+  var pattern=$('shiftPattern').value;
+  $('customWorkField').classList.toggle('hidden', pattern!=='custom');
+  $('customOffField').classList.toggle('hidden', pattern!=='custom');
+  $('shiftHint').textContent=PATTERNS[pattern].hint;
+  var fake={id:'__preview__',name:'',color:'#999',shift:shiftFromForm()};
+  var savedOverrides=state.overrides;
+  state.overrides=state.overrides.filter(function(o){return o.memberId!=='__preview__';});
+  var html='';
+  for(var i=0;i<14;i++){
+    var ds=addDays(todayStr(),i);
+    var s=shiftStatus(fake,ds);
+    var d=parseDate(ds);
+    html+='<span class="'+(s&&s.work?'work':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+' 週'+WEEKDAYS[d.getDay()]+' '+(s?(s.work?s.label:'休'):'—')+'</span>';
+  }
+  state.overrides=savedOverrides;
+  $('shiftPreview').innerHTML=html;
+}
+function renderShiftTab(){
+  var sel=$('shiftMember');
+  var cur=sel.value||me.id;
+  sel.innerHTML=memberList().map(function(m){
+    return '<option value="'+m.id+'">'+esc(m.name)+(m.id===me.id?'（我）':'')+'</option>';
+  }).join('');
+  if(!memberById(cur)) cur=me.id;
+  fillShiftForm(cur);
+  var list=state.overrides.filter(function(o){return !o.deleted;})
+    .sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,20);
+  var box=$('overrideList');
+  if(!list.length){ box.innerHTML='<div class="empty">目前沒有手動調整的日期。</div>'; return; }
+  box.innerHTML=list.map(function(o){
+    var m=memberById(o.memberId);
+    return '<div class="shift-detail"><span class="avatar" style="background:'+esc(m?m.color:'#999')+'">'+esc(m?m.name.slice(0,1):'?')+'</span>'
+      +'<span class="who">'+esc(m?m.name:'')+'</span><span>'+dateLabel(o.date)+' 改為'+(o.status==='work'?'上班':'休假')+'</span>'
+      +'<span class="tag manual">手動</span><span class="spacer"></span>'
+      +'<button class="btn small" data-ov-clear="'+o.memberId+':'+o.date+'">恢復排班</button></div>';
+  }).join('');
+  box.querySelectorAll('[data-ov-clear]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var p=b.getAttribute('data-ov-clear').split(':');
+      clearOverride(p[0],p[1]);
+    });
+  });
+}
+
+/* ================= 搜尋 ================= */
+function renderSearch(){
+  var q=$('searchInput').value.trim().toLowerCase();
+  var box=$('searchResults');
+  if(!q){ box.innerHTML='<div class="empty">輸入關鍵字開始搜尋</div>'; return; }
+  var hits=state.events.filter(function(ev){
+    if(ev.deleted) return false;
+    return (ev.title+' '+(ev.place||'')+' '+(ev.note||'')+' '+ev.category).toLowerCase().indexOf(q)>=0;
+  }).map(function(ev){
+    var next=nextOccurrence(ev,todayStr());
+    return {ev:ev,date:next||ev.date,upcoming:!!next};
+  }).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,30);
+  if(!hits.length){ box.innerHTML='<div class="empty">找不到符合的行程。</div>'; return; }
+  box.innerHTML=hits.map(function(o){return eventItemHTML(o,true);}).join('');
+  bindEventButtons(box);
+}
+
+/* ================= Modal ================= */
+function openModal(html){
+  $('modalRoot').innerHTML='<div class="modal-back" id="modalBack"><div class="modal" role="dialog" aria-modal="true">'+html+'</div></div>';
+  $('modalBack').addEventListener('click',function(e){ if(e.target.id==='modalBack') closeModal(); });
+}
+function closeModal(){ $('modalRoot').innerHTML=''; }
+function confirmModal(title,body,okLabel,onOk){
+  openModal('<h2>'+esc(title)+'</h2><p class="section-sub">'+esc(body)+'</p>'
+    +'<div class="btn-row"><button class="btn danger" id="cfOk">'+esc(okLabel)+'</button>'
+    +'<button class="btn" id="cfCancel">取消</button></div>');
+  $('cfCancel').addEventListener('click',closeModal);
+  $('cfOk').addEventListener('click',function(){ closeModal(); onOk(); });
+}
+
+function openEventModal(ev, presetDate){
+  var isNew=!ev;
+  ev=ev||{title:'',date:presetDate||selected,time:'',endTime:'',place:'',note:'',category:'約會',owner:'both',repeat:'none'};
+  var catOpts=Object.keys(CATEGORIES).map(function(c){
+    return '<option value="'+c+'"'+(ev.category===c?' selected':'')+'>'+c+'</option>';
+  }).join('');
+  openModal('<h2>'+(isNew?'新增行程':'編輯行程')+'</h2><form id="evForm"><div class="form-grid">'
+    +'<div class="field full"><label for="evTitle">標題</label><input id="evTitle" required maxlength="60" value="'+esc(ev.title)+'" placeholder="例如：一起吃晚餐"></div>'
+    +'<div class="field"><label for="evDate">日期</label><input id="evDate" type="date" required value="'+esc(ev.date)+'"></div>'
+    +'<div class="field"><label for="evCategory">分類</label><select id="evCategory">'+catOpts+'</select></div>'
+    +'<div class="field"><label for="evTime">開始時間（可不填）</label><input id="evTime" type="time" value="'+esc(ev.time||'')+'"></div>'
+    +'<div class="field"><label for="evEndTime">結束時間（可不填）</label><input id="evEndTime" type="time" value="'+esc(ev.endTime||'')+'"></div>'
+    +'<div class="field"><label for="evOwner">誰的行程</label><select id="evOwner">'+ownerOptionsHTML(ev.owner)+'</select></div>'
+    +'<div class="field"><label for="evRepeat">重複</label><select id="evRepeat">'
+    +'<option value="none"'+(ev.repeat==='none'?' selected':'')+'>不重複</option>'
+    +'<option value="weekly"'+(ev.repeat==='weekly'?' selected':'')+'>每週重複</option>'
+    +'<option value="monthly"'+(ev.repeat==='monthly'?' selected':'')+'>每月重複</option>'
+    +'</select></div>'
+    +'<div class="field full"><label for="evPlace">地點（可不填）</label><input id="evPlace" maxlength="60" value="'+esc(ev.place||'')+'"></div>'
+    +'<div class="field full"><label for="evNote">備註（可不填）</label><textarea id="evNote" maxlength="300">'+esc(ev.note||'')+'</textarea></div>'
+    +'</div>'
+    +(!isNew&&ev.repeat!=='none'?'<p class="small-text muted">這是重複行程，編輯或刪除會套用到整個系列。</p>':'')
+    +'<div class="btn-row"><button class="btn primary" type="submit">'+(isNew?'新增':'儲存')+'</button>'
+    +'<button class="btn" type="button" id="evCancel">取消</button>'
+    +(!isNew?'<span class="spacer"></span><button class="btn danger" type="button" id="evDelete">刪除行程</button>':'')
+    +'</div></form>');
+  $('evCancel').addEventListener('click',closeModal);
+  $('evForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var data={
+      title:$('evTitle').value.trim(), date:$('evDate').value,
+      time:$('evTime').value, endTime:$('evEndTime').value,
+      category:$('evCategory').value, owner:$('evOwner').value,
+      repeat:$('evRepeat').value, place:$('evPlace').value.trim(), note:$('evNote').value.trim()
+    };
+    if(!data.title||!data.date) return;
+    if(isNew){
+      data.id=uid(); data.createdBy=me.id; data.createdAt=Date.now(); data.updatedAt=Date.now();
+      state.events.push(data);
+    }else{
+      Object.assign(ev,data); ev.updatedAt=Date.now();
+    }
+    selected=data.date; cursor=data.date;
+    markDirty(); closeModal(); renderAll();
+    toast(isNew?'行程已新增':'行程已更新');
+  });
+  if(!isNew){
+    $('evDelete').addEventListener('click',function(){
+      confirmModal('刪除行程','確定要刪除「'+ev.title+'」嗎？兩邊都會消失。','刪除',function(){
+        ev.deleted=true; ev.updatedAt=Date.now();
+        markDirty(); renderAll(); toast('行程已刪除');
+      });
+    });
+  }
+  setTimeout(function(){ $('evTitle').focus(); },50);
+}
+
+function openLeaveModal(leave, presetDate){
+  var isNew=!leave;
+  leave=leave||{memberId:me.id,type:'特休',startDate:presetDate||selected,endDate:presetDate||selected,days:1,note:''};
+  var memberOpts=memberList().map(function(m){
+    return '<option value="'+m.id+'"'+(leave.memberId===m.id?' selected':'')+'>'+esc(m.name)+(m.id===me.id?'（我）':'')+'</option>';
+  }).join('');
+  var typeOpts=LEAVE_TYPES.map(function(t){
+    return '<option value="'+t+'"'+(leave.type===t?' selected':'')+'>'+t+'</option>';
+  }).join('');
+  openModal('<h2>'+(isNew?'登記請假':'編輯請假')+'</h2><form id="lvForm"><div class="form-grid">'
+    +'<div class="field"><label for="lvMember">誰請假</label><select id="lvMember">'+memberOpts+'</select></div>'
+    +'<div class="field"><label for="lvType">假別</label><select id="lvType">'+typeOpts+'</select></div>'
+    +'<div class="field"><label for="lvStart">開始日期</label><input id="lvStart" type="date" required value="'+esc(leave.startDate)+'"></div>'
+    +'<div class="field"><label for="lvEnd">結束日期</label><input id="lvEnd" type="date" required value="'+esc(leave.endDate)+'"></div>'
+    +'<div class="field"><label for="lvDays">天數（半天填 0.5）</label><input id="lvDays" type="number" min="0.5" step="0.5" required value="'+esc(leave.days)+'"></div>'
+    +'<div class="field"><label for="lvNote">備註（可不填）</label><input id="lvNote" maxlength="60" value="'+esc(leave.note||'')+'"></div>'
+    +'</div><div class="btn-row"><button class="btn primary" type="submit">'+(isNew?'登記':'儲存')+'</button>'
+    +'<button class="btn" type="button" id="lvCancel">取消</button>'
+    +(!isNew?'<span class="spacer"></span><button class="btn danger" type="button" id="lvDelete">刪除紀錄</button>':'')
+    +'</div></form>');
+  function autoDays(){
+    var s=$('lvStart').value, e=$('lvEnd').value;
+    if(s&&e&&e>=s) $('lvDays').value=diffDays(e,s)+1;
+  }
+  $('lvStart').addEventListener('change',function(){
+    if($('lvEnd').value<$('lvStart').value) $('lvEnd').value=$('lvStart').value;
+    autoDays();
+  });
+  $('lvEnd').addEventListener('change',autoDays);
+  $('lvCancel').addEventListener('click',closeModal);
+  $('lvForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var data={
+      memberId:$('lvMember').value, type:$('lvType').value,
+      startDate:$('lvStart').value, endDate:$('lvEnd').value,
+      days:+$('lvDays').value||1, note:$('lvNote').value.trim()
+    };
+    if(data.endDate<data.startDate){ toast('結束日期不能早於開始日期'); return; }
+    if(isNew){
+      data.id=uid(); data.createdAt=Date.now(); data.updatedAt=Date.now();
+      state.leaves.push(data);
+    }else{
+      Object.assign(leave,data); leave.updatedAt=Date.now();
+    }
+    markDirty(); closeModal(); renderAll();
+    toast(isNew?'請假已登記':'請假已更新');
+  });
+  if(!isNew){
+    $('lvDelete').addEventListener('click',function(){
+      confirmModal('刪除請假紀錄','確定要刪除這筆請假紀錄嗎？','刪除',function(){
+        leave.deleted=true; leave.updatedAt=Date.now();
+        markDirty(); renderAll(); toast('已刪除');
+      });
+    });
+  }
+}
+
+/* ================= 設定 ================= */
+function renderSwatches(boxId, current, onPick){
+  var box=$(boxId);
+  box.innerHTML=COLORS.map(function(c){
+    return '<button type="button" class="swatch'+(c===current?' sel':'')+'" style="background:'+c+'" data-color="'+c+'" aria-label="顏色 '+c+'"></button>';
+  }).join('');
+  box.querySelectorAll('[data-color]').forEach(function(b){
+    b.addEventListener('click',function(){ onPick(b.getAttribute('data-color')); });
+  });
+}
+function renderSettings(){
+  var m=myMember(); if(!m) return;
+  if(document.activeElement!==$('myName')) $('myName').value=m.name;
+  myColorSel=m.color;
+  renderSwatches('myColors', myColorSel, function pick(c){
+    myColorSel=c;
+    renderSwatches('myColors', myColorSel, pick);
+  });
+}
+
+/* ================= 全部重繪 ================= */
+function renderAll(){
+  if(!me) return;
+  renderMembers();
+  renderCalendar();
+  renderDayDetail();
+  renderUpcoming();
+  renderTodos();
+  /* 假別統計有輸入框：正在輸入時不重繪，避免打斷 */
+  if(!($('tab-leave').contains(document.activeElement))) renderLeaves();
+  if(currentTab==='shift' && !($('tab-shift').contains(document.activeElement))) renderShiftTab();
+  if(currentTab==='settings') renderSettings();
+  if(!$('searchCard').classList.contains('hidden')) renderSearch();
+  updateConnUI();
+}
+
+/* ================= 進入房間 ================= */
+function memberIdFor(name){
+  return 'm_'+simpleHash('member:'+name.trim().toLowerCase());
+}
+function enterRoom(code,name,color,idOpt){
+  roomCode=code;
+  me={id:idOpt||memberIdFor(name), name:name.trim(), color:color};
+  try{ localStorage.setItem('duoCalLogin', JSON.stringify({code:code,name:me.name,color:color,id:me.id})); }catch(e){}
+  return deriveRoom(code).then(loadCache).then(function(){
+    ensureMe();
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    renderAll();
+    connectRelays();
+    if(dirty) schedulePublish();
+  });
+}
+
+/* ================= 初始化與事件 ================= */
+function init(){
+  renderSwatches('loginColors', loginColor, function pick(c){
+    loginColor=c; renderSwatches('loginColors', loginColor, pick);
+  });
+  $('loginForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var code=$('loginCode').value.trim();
+    var name=$('loginName').value.trim();
+    if(code.length<4){ $('loginErr').textContent='代碼至少 4 個字，太短容易被猜到。'; return; }
+    if(!name){ $('loginErr').textContent='請輸入你的名字。'; return; }
+    $('loginErr').textContent='';
+    enterRoom(code,name,loginColor);
+  });
+
+  /* 分頁切換 */
+  document.querySelectorAll('.bottom-nav button').forEach(function(b){
+    b.addEventListener('click',function(){
+      currentTab=b.getAttribute('data-tab');
+      document.querySelectorAll('.bottom-nav button').forEach(function(x){
+        x.classList.toggle('sel', x===b);
+      });
+      ['calendar','todo','leave','shift','settings'].forEach(function(t){
+        $('tab-'+t).classList.toggle('hidden', t!==currentTab);
+      });
+      if(currentTab==='shift') renderShiftTab();
+      if(currentTab==='settings') renderSettings();
+      if(currentTab==='leave') renderLeaves();
+      window.scrollTo(0,0);
+    });
+  });
+
+  /* 月／週／日 */
+  document.querySelectorAll('#viewSeg button').forEach(function(b){
+    b.addEventListener('click',function(){
+      view=b.getAttribute('data-view');
+      document.querySelectorAll('#viewSeg button').forEach(function(x){
+        x.classList.toggle('sel', x===b);
+      });
+      cursor=selected;
+      renderCalendar();
+    });
+  });
+  $('prevBtn').addEventListener('click',function(){ moveCursor(-1); });
+  $('nextBtn').addEventListener('click',function(){ moveCursor(1); });
+  $('todayBtn').addEventListener('click',function(){
+    cursor=todayStr(); selected=todayStr();
+    renderCalendar(); renderDayDetail();
+  });
+  function moveCursor(dir){
+    if(view==='month'){
+      var d=parseDate(cursor);
+      cursor=fmtDate(new Date(d.getFullYear(), d.getMonth()+dir, 1));
+    }else if(view==='week'){
+      cursor=addDays(cursor, dir*7);
+    }else{
+      cursor=addDays(cursor, dir);
+      selected=cursor;
+    }
+    renderCalendar(); renderDayDetail();
+  }
+
+  /* 搜尋 */
+  $('searchToggle').addEventListener('click',function(){
+    var card=$('searchCard');
+    card.classList.toggle('hidden');
+    if(!card.classList.contains('hidden')){ $('searchInput').focus(); renderSearch(); }
+  });
+  $('searchClose').addEventListener('click',function(){ $('searchCard').classList.add('hidden'); });
+  $('searchInput').addEventListener('input',renderSearch);
+
+  /* 待辦 */
+  $('todoForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var text=$('todoText').value.trim();
+    if(!text) return;
+    state.todos.push({id:uid(),text:text,done:false,owner:$('todoOwner').value,
+      createdBy:me.id,createdAt:Date.now(),updatedAt:Date.now()});
+    $('todoText').value='';
+    markDirty(); renderTodos();
+  });
+
+  /* 假別 */
+  $('addLeaveBtn').addEventListener('click',function(){ openLeaveModal(null,todayStr()); });
+
+  /* 排班 */
+  $('shiftMember').addEventListener('change',function(){ fillShiftForm($('shiftMember').value); });
+  ['shiftPattern','shiftStart','shiftType','shiftFrom','shiftTo','customWork','customOff'].forEach(function(id){
+    $(id).addEventListener('change',function(){
+      if(id==='shiftType'||id==='shiftPattern'){
+        var pattern=$('shiftPattern').value, type=$('shiftType').value;
+        if(pattern==='2-2'){
+          if(type==='night'){ $('shiftFrom').value='20:00'; $('shiftTo').value='08:00'; }
+          else if(type==='day'){ $('shiftFrom').value='08:00'; $('shiftTo').value='20:00'; }
+        }else if(type==='night'){ $('shiftFrom').value='23:00'; $('shiftTo').value='07:00'; }
+        else if(type==='day' && pattern!=='2-2'){ $('shiftFrom').value='09:00'; $('shiftTo').value='18:00'; }
+      }
+      updateShiftFormUI();
+    });
+    $(id).addEventListener('input',updateShiftFormUI);
+  });
+  $('shiftSave').addEventListener('click',function(){
+    var m=memberById($('shiftMember').value); if(!m) return;
+    m.shift=shiftFromForm();
+    m.updatedAt=Date.now();
+    markDirty(); renderAll(); renderShiftTab();
+    toast('已儲存 '+m.name+' 的排班（'+PATTERNS[m.shift.pattern].label+'）');
+  });
+
+  /* 設定 */
+  $('saveMeBtn').addEventListener('click',function(){
+    var m=myMember(); if(!m) return;
+    var name=$('myName').value.trim();
+    if(!name){ toast('名字不能空白'); return; }
+    m.name=name; m.color=myColorSel; m.updatedAt=Date.now();
+    me.name=name; me.color=myColorSel;
+    try{ localStorage.setItem('duoCalLogin', JSON.stringify({code:roomCode,name:name,color:myColorSel,id:me.id})); }catch(e){}
+    markDirty(); renderAll(); toast('已儲存');
+  });
+  $('toggleCode').addEventListener('click',function(){
+    var el=$('codeDisplay');
+    if(el.textContent.indexOf('•')>=0){ el.textContent=roomCode; $('toggleCode').textContent='隱藏代碼'; }
+    else{ el.textContent='••••••'; $('toggleCode').textContent='顯示代碼'; }
+  });
+  $('logoutBtn').addEventListener('click',function(){
+    confirmModal('離開房間','會清除這台裝置記住的代碼與名字，行事曆資料還在雲端，重新輸入代碼就能回來。','離開',function(){
+      try{ localStorage.removeItem('duoCalLogin'); }catch(e){}
+      location.reload();
+    });
+  });
+
+  /* 自動進入（這台裝置記住的代碼與名字） */
+  try{
+    var saved=JSON.parse(localStorage.getItem('duoCalLogin')||'null');
+    if(saved && saved.code && saved.name){
+      $('loginCode').value=saved.code;
+      $('loginName').value=saved.name;
+      loginColor=saved.color||COLORS[0];
+      enterRoom(saved.code, saved.name, loginColor, saved.id);
+    }
+  }catch(e){}
+}
+document.addEventListener('DOMContentLoaded',init);
+</script>
+</body>
+</html>
