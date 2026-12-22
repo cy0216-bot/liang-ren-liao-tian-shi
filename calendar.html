@@ -270,6 +270,16 @@ button,input,select{min-height:40px}
 .leave-detail-row .deduct{font-weight:900;color:var(--danger)}
 .leave-detail-row .remain-after{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
 .count-lines{font-size:14.5px;line-height:1.9;margin:0 0 6px}
+.ev-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ev-actions .btn{text-decoration:none}
+.conflict-box{border:1.5px solid var(--warn);background:#fdf3e3;border-radius:14px;padding:13px;margin-bottom:12px}
+@media (prefers-color-scheme: dark){.conflict-box{background:#33260f}}
+.conflict-box h3{margin:0 0 6px;font-size:15.5px;color:var(--warn)}
+.conflict-box ul{margin:0;padding-left:20px;line-height:1.75;font-size:14px}
+.conflict-box p{margin:8px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+.stats-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.stats-head .m-title{font-size:17px;font-weight:900;flex:1;text-align:center;min-width:120px}
+.stat-table .total-row td{font-weight:900;border-top:2px solid var(--line)}
 @media (prefers-reduced-motion: reduce){*{transition:none !important}}
 </style>
 </head>
@@ -433,6 +443,11 @@ button,input,select{min-height:40px}
         <h2 class="section-title">手動調整</h2>
         <p class="section-sub">換班、臨時加班不用改整個模式：在行事曆點那一天，用「改上班／改休假」調整，可加備註（代班、支援、加班、換班…）並標記是否整天，月曆上會顯示。</p>
         <div id="overrideList"></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">加班／代班時數統計</h2>
+        <p class="section-sub">依改班備註統計每人每月的加班、代班、支援次數與總時數（整天依該班別時數、半天一半、幾小時與時間區間照填的算），月底對薪資與補休很好用。點明細可以編輯那筆改班。</p>
+        <div id="shiftStats"></div>
       </div>
     </section>
 
@@ -603,6 +618,13 @@ function renderThemePicker(){
 
 /* 更新公告：最新在最上面；之後更新往上加新條目並換 version，未讀紅點會再出現 */
 var CHANGELOG = [
+  {version:'2026-12-22-v2', date:'2026 年 12 月 22 日', title:'加班統計、衝突提醒、地點導航、複製與跨多天行程', items:[
+    '加班／代班時數統計：「排班」頁最下面新增統計，依改班備註算每人每月的加班、代班、支援次數與總時數（整天、半天、幾小時、時間區間都照算），可切換月份看明細，點明細可編輯。',
+    '行程衝突提醒：新增／編輯行程存檔前，會檢查是否撞到上班時間（依排班與改班，含夜班跨午夜）或同時間已有行程，撞到會先跳警告列出衝突，確認後才存。全天與跨多天行程不會被誤擋。',
+    '地點一鍵導航：行程有填地點時會出現「導航」按鈕，點下去直接開地圖導航到該地點。',
+    '複製行程：每個行程都有「複製」按鈕，複製一份再改日期就好，不用重填。',
+    '跨多天行程：新增／編輯行程可選開始日期到結束日期（例如 25 號到 27 號），月／週／日檢視每天都會顯示並標示第幾天；提醒在開始前跳，匯出到手機行事曆也會正確帶日期範圍。'
+  ]},
   {version:'2026-12-22-v1', date:'2026 年 12 月 22 日', title:'備份還原、請假自動扣假、對方動態、行程提醒、加到主畫面', items:[
     '備份還原：「設定 → 備份還原」可把整本行事曆匯出成備份檔；匯入前先預覽筆數與日期，可選合併（取聯集）或覆蓋還原，匯入後自動同步給對方。',
     '請假自動扣假：登記請假可選整天、半天或幾小時，自動扣該假別剩餘；修改或刪除請假會自動加回。「假別」頁新增扣假明細，每一筆扣多少、扣完剩多少都看得到。',
@@ -1110,7 +1132,8 @@ function collectActivities(before, after, meId, baseline, nameOf){
   scan('events', function(ev,prev,kind,actor){
     var verb=kind==='new'?'新增行程':(kind==='deleted'?'刪除了行程':'修改行程');
     return {tab:'calendar', date:ev.date||'',
-      text:nameOf(actor)+' '+verb+'「'+ev.title+'」'+(ev.date?'（'+dateLabel(ev.date)+(ev.time?' '+ev.time:'')+'）':'')};
+      text:nameOf(actor)+' '+verb+'「'+ev.title+'」'+(ev.date?'（'+dateLabel(ev.date)
+        +(ev.endDate&&ev.endDate>ev.date?' – '+dateLabel(ev.endDate):'')+(ev.time?' '+ev.time:'')+'）':'')};
   });
   scan('todos', function(t,prev,kind,actor){
     var verb=kind==='new'?'新增待辦':(kind==='deleted'?'刪除了待辦':(t.done&&prev&&!prev.done?'完成了待辦':'修改待辦'));
@@ -1271,6 +1294,98 @@ function overrideNoteShort(ov){
   if(!t && ov.note) t=ov.note;
   return t;
 }
+/* 不看手動改班、只依排班模式：這天原本上班嗎（未排班回傳 null） */
+function baseWorkDay(member, dateStr){
+  if(!member) return null;
+  var sh=activeSegment(member, dateStr);
+  if(!sh || !sh.pattern || sh.pattern==='none') return null;
+  var diff=diffDays(dateStr, sh.startDate||todayStr());
+  var pos;
+  if(sh.pattern==='biweekly'){
+    pos=((diff%14)+14)%14;
+    return (pos<=5)||(pos>=7&&pos<=11);
+  }
+  var w,off;
+  if(sh.pattern==='custom'){ w=Math.max(1,+sh.customWork||1); off=Math.max(1,+sh.customOff||1); }
+  else{ w=PATTERNS[sh.pattern].work; off=PATTERNS[sh.pattern].off; }
+  pos=((diff%(w+off))+(w+off))%(w+off);
+  return pos<w;
+}
+function timeToMin(t){
+  if(!t) return null;
+  var p=String(t).split(':');
+  return (+p[0])*60+(+p[1]||0);
+}
+/* 絕對分鐘數（以 1970-01-01 為基準），跨午夜比較用 */
+function absMin(dateStr, t){ return diffDays(dateStr,'1970-01-01')*1440+timeToMin(t); }
+/* 該成員在某天的班別時數（整天改班的時數基準）；無排班設定時以 12 小時計 */
+function shiftLengthHours(member, dateStr){
+  var sh=member?activeSegment(member,dateStr):null;
+  var f=sh?timeToMin(sh.from):null, t=sh?timeToMin(sh.to):null;
+  if(f===null||t===null) return 12;
+  var d=t-f; if(d<=0) d+=1440;
+  return d/60;
+}
+/* 一筆改班的時數：整天依班別、半天一半、幾小時照填、時間區間照算 */
+function overrideHours(ov){
+  if(!ov) return 0;
+  if(ov.partial==='half') return shiftLengthHours(memberById(ov.memberId), ov.date)/2;
+  if(ov.partial==='hours') return +ov.hours||0;
+  if(ov.partial==='range' && ov.fromTime && ov.toTime){
+    var d=timeToMin(ov.toTime)-timeToMin(ov.fromTime);
+    if(d<=0) d+=1440;
+    return d/60;
+  }
+  return shiftLengthHours(memberById(ov.memberId), ov.date);
+}
+function fmtHours(n){ return String(Math.round((+n||0)*10)/10); }
+/* 某人某天實際上班的時間區間（絕對分鐘），含改班與整天請假；
+   半天／幾小時但沒標時間的，回傳 unknownLabel 供提醒「可能撞到」 */
+function workIntervalsFor(member, dateStr){
+  var out={intervals:[], unknownLabel:''};
+  if(!member) return out;
+  var sh=activeSegment(member, dateStr);
+  if(!sh || !sh.pattern || sh.pattern==='none') return out;
+  var base=baseWorkDay(member, dateStr);
+  if(base===null) return out;
+  var onFullLeave=leavesOn(member.id,dateStr).some(function(l){ return !l.partial||l.partial==='full'; });
+  if(onFullLeave) return out; /* 整天請假就不算上班衝突 */
+  var typeLabel=sh.type==='night'?'夜班':(sh.type==='custom'?'班':'日班');
+  var segS=absMin(dateStr, sh.from||'08:00'), segE=absMin(dateStr, sh.to||'20:00');
+  if(segE<=segS) segE+=1440; /* 夜班跨午夜 */
+  var ov=overrideFor(member.id, dateStr);
+  function segInterval(noteType){
+    return {s:segS, e:segE, label:member.name+' '+typeLabel+' '+(sh.from||'')+'–'+(sh.to||'')
+      +(noteType?'（'+noteType+'）':'')};
+  }
+  if(!ov){
+    if(base) out.intervals.push(segInterval(''));
+    return out;
+  }
+  if(ov.status==='work'){
+    if(base){ out.intervals.push(segInterval(ov.noteType||'')); return out; }
+    if(ov.partial==='range' && ov.fromTime && ov.toTime){
+      var rs=absMin(dateStr,ov.fromTime), re=absMin(dateStr,ov.toTime);
+      if(re<=rs) re+=1440;
+      out.intervals.push({s:rs,e:re,label:member.name+' '+(ov.noteType||'加班')+' '+ov.fromTime+'–'+ov.toTime});
+    }else if(ov.partial==='half'||ov.partial==='hours'){
+      out.unknownLabel=member.name+' 這天有'+(ov.noteType||'加班')+'（'+partialLabel(ov)+'，時間未標明）';
+    }else{
+      out.intervals.push(segInterval(ov.noteType||'加班'));
+    }
+    return out;
+  }
+  /* 改休假 */
+  if(base && ov.partial==='range' && ov.fromTime && ov.toTime){
+    var fs=absMin(dateStr,ov.fromTime), fe=absMin(dateStr,ov.toTime);
+    if(fe<=fs) fe+=1440;
+    if(fs>segS) out.intervals.push({s:segS,e:Math.min(fs,segE),label:member.name+' '+typeLabel+' '+(sh.from||'')+'–'+ov.fromTime+'（'+ov.fromTime+' 後休假）'});
+    if(fe<segE) out.intervals.push({s:Math.max(fe,segS),e:segE,label:member.name+' '+typeLabel+' '+ov.toTime+'–'+(sh.to||'')+'（'+ov.toTime+' 前休假）'});
+  }else if(base && (ov.partial==='half'||ov.partial==='hours')){
+    out.unknownLabel=member.name+' 這天只休'+partialLabel(ov)+'，其餘時間仍上班（時間未標明）';
+  }
+  return out;
+}
 function shiftStatus(member, dateStr){
   /* 回傳 null（未排班）或 {work, manual, label, timeLabel, noteType, note, partial, override} */
   if(!member) return null;
@@ -1279,20 +1394,7 @@ function shiftStatus(member, dateStr){
   var ov=overrideFor(member.id, dateStr);
   var work;
   if(ov){ work=(ov.status==='work'); }
-  else{
-    var diff=diffDays(dateStr, sh.startDate||todayStr());
-    var pos;
-    if(sh.pattern==='biweekly'){
-      pos=((diff%14)+14)%14;
-      work=(pos<=5)||(pos>=7&&pos<=11);
-    }else{
-      var w,off;
-      if(sh.pattern==='custom'){ w=Math.max(1,+sh.customWork||1); off=Math.max(1,+sh.customOff||1); }
-      else{ w=PATTERNS[sh.pattern].work; off=PATTERNS[sh.pattern].off; }
-      pos=((diff%(w+off))+(w+off))%(w+off);
-      work=pos<w;
-    }
-  }
+  else{ work=baseWorkDay(member, dateStr); }
   var typeLabel=sh.type==='night'?'夜班':(sh.type==='custom'?'班':'日班');
   return {
     work:work, manual:!!ov, override:ov,
@@ -1319,37 +1421,105 @@ function isCommonOff(dateStr){
   });
 }
 
-/* ================= 行程邏輯（含重複） ================= */
+/* ================= 行程邏輯（含重複、跨多天） =================
+   跨多天行程存 endDate（開始 date 到結束 endDate，含頭尾）；舊行程沒有 endDate 就是單日。
+   occurrences 會把跨多天展開成每天一筆，帶 startDate／dayIndex／totalDays。 */
+function evEndDate(ev){ return (ev.endDate && ev.endDate>=ev.date) ? ev.endDate : ev.date; }
+function evTotalDays(ev){ return diffDays(evEndDate(ev), ev.date)+1; }
 function occurrencesInRange(startStr,endStr){
   var out=[];
+  function expand(ev, occStart){
+    var dur=evTotalDays(ev);
+    for(var i=0;i<dur;i++){
+      var ds=addDays(occStart,i);
+      if(ds>=startStr && ds<=endStr)
+        out.push({ev:ev,date:ds,startDate:occStart,dayIndex:i+1,totalDays:dur});
+    }
+  }
   state.events.forEach(function(ev){
     if(ev.deleted) return;
+    var dur=evTotalDays(ev);
+    var limit=addDays(startStr,-(dur-1)); /* 開始日在區間前、但跨進區間的也要算 */
     if(ev.repeat==='weekly'){
       var d=ev.date;
-      if(d<startStr){
-        var skip=Math.ceil(diffDays(startStr,d)/7);
+      if(d<limit){
+        var skip=Math.ceil(diffDays(limit,d)/7);
         d=addDays(d, skip*7);
       }
-      while(d<=endStr){ out.push({ev:ev,date:d}); d=addDays(d,7); }
+      while(d<=endStr){ expand(ev,d); d=addDays(d,7); }
     }else if(ev.repeat==='monthly'){
       var base=parseDate(ev.date), day=base.getDate();
-      var cur=new Date(parseDate(startStr).getFullYear(), parseDate(startStr).getMonth(), 1);
+      var limD=parseDate(limit);
+      var cur=new Date(limD.getFullYear(), limD.getMonth(), 1);
       var endD=parseDate(endStr);
       while(cur<=endD){
         var last=new Date(cur.getFullYear(), cur.getMonth()+1, 0).getDate();
         var occ=fmtDate(new Date(cur.getFullYear(), cur.getMonth(), Math.min(day,last)));
-        if(occ>=ev.date && occ>=startStr && occ<=endStr) out.push({ev:ev,date:occ});
+        if(occ>=ev.date && occ<=endStr && addDays(occ,dur-1)>=startStr) expand(ev,occ);
         cur=new Date(cur.getFullYear(), cur.getMonth()+1, 1);
       }
     }else{
-      if(ev.date>=startStr && ev.date<=endStr) out.push({ev:ev,date:ev.date});
+      if(ev.date<=endStr && evEndDate(ev)>=startStr) expand(ev,ev.date);
     }
   });
   out.sort(function(a,b){
     if(a.date!==b.date) return a.date<b.date?-1:1;
-    return (a.ev.time||'99')<(b.ev.time||'99')?-1:1;
+    if((a.ev.time||'99')!==(b.ev.time||'99')) return (a.ev.time||'99')<(b.ev.time||'99')?-1:1;
+    return a.ev.title<b.ev.title?-1:1;
   });
   return out;
+}
+/* 存檔前衝突檢查：撞到行程主人的上班時間（排班＋改班，含夜班跨午夜）
+   或同時間已有行程時，回傳衝突說明陣列。全天行程不檢查（不誤擋）；
+   跨多天只檢查開始那天的開始時間；重複行程檢查下一次發生。 */
+function findEventConflicts(data, excludeId){
+  if(!data.time) return [];
+  var checkDate=data.date;
+  if(data.repeat==='weekly' && checkDate<todayStr()){
+    checkDate=addDays(checkDate, Math.ceil(diffDays(todayStr(),checkDate)/7)*7);
+  }else if(data.repeat==='monthly' && checkDate<todayStr()){
+    var guard=0;
+    while(checkDate<todayStr() && guard++<24){
+      var d=parseDate(checkDate);
+      var last=new Date(d.getFullYear(), d.getMonth()+2, 0).getDate();
+      checkDate=fmtDate(new Date(d.getFullYear(), d.getMonth()+1, Math.min(parseDate(data.date).getDate(),last)));
+    }
+  }
+  var multi=evTotalDays(data)>1;
+  var startAbs=absMin(checkDate, data.time);
+  var endAbs;
+  if(multi) endAbs=startAbs+60;
+  else if(data.endTime){ endAbs=absMin(checkDate,data.endTime); if(endAbs<=startAbs) endAbs+=1440; }
+  else endAbs=startAbs+60;
+  var conflicts=[];
+  var members=data.owner==='both' ? memberList()
+    : (memberById(data.owner) ? [memberById(data.owner)] : []);
+  members.forEach(function(m){
+    [addDays(checkDate,-1), checkDate].forEach(function(ds){
+      var w=workIntervalsFor(m, ds);
+      w.intervals.forEach(function(iv){
+        if(startAbs<iv.e && iv.s<endAbs)
+          conflicts.push('撞到上班時間：'+iv.label+'（'+dateLabel(ds)+'）');
+      });
+      if(ds===checkDate && w.unknownLabel)
+        conflicts.push('可能撞到上班：'+w.unknownLabel);
+    });
+  });
+  occurrencesInRange(addDays(checkDate,-1), addDays(checkDate,1)).forEach(function(o){
+    if(o.ev.id===excludeId) return;
+    if(o.dayIndex!==1 || !o.ev.time) return; /* 全天／跨多天進行中不算重疊 */
+    if(!(data.owner==='both' || o.ev.owner==='both' || data.owner===o.ev.owner)) return;
+    var s=absMin(o.date,o.ev.time), e;
+    if(evTotalDays(o.ev)>1) e=s+60;
+    else if(o.ev.endTime){ e=absMin(o.date,o.ev.endTime); if(e<=s) e+=1440; }
+    else e=s+60;
+    if(startAbs<e && s<endAbs)
+      conflicts.push('與已有行程重疊：「'+o.ev.title+'」'+dateLabel(o.date)+' '+o.ev.time
+        +(o.ev.endTime&&evTotalDays(o.ev)===1?'–'+o.ev.endTime:'')+'（'+ownerLabel(o.ev.owner)+'）');
+  });
+  var seen={}, uniq=[];
+  conflicts.forEach(function(c){ if(!seen[c]){ seen[c]=1; uniq.push(c); } });
+  return uniq;
 }
 function eventsOn(dateStr){ return occurrencesInRange(dateStr,dateStr); }
 function nextOccurrence(ev, fromStr){
@@ -1409,7 +1579,8 @@ function dayCellHTML(dateStr, inMonth){
     if(short) html+='<span class="note-pill" title="'+esc(m.name+' '+overrideNoteText(ov))+'">'+esc(m.name.slice(0,1))+' '+esc(short)+'</span>';
   });
   occ.slice(0,2).forEach(function(o){
-    html+='<span class="ev-chip" style="background:'+esc(CATEGORIES[o.ev.category]||'#6b7c75')+'">'+esc(o.ev.title)+'</span>';
+    html+='<span class="ev-chip" style="background:'+esc(CATEGORIES[o.ev.category]||'#6b7c75')+'" title="'+esc(o.ev.title+(o.totalDays>1?'（第 '+o.dayIndex+'／共 '+o.totalDays+' 天）':''))+'">'
+      +esc(o.ev.title)+(o.totalDays>1?' ·'+o.dayIndex+'/'+o.totalDays:'')+'</span>';
   });
   if(occ.length>2) html+='<span class="ev-more">＋'+(occ.length-2)+' 個行程</span>';
   html+='</button>';
@@ -1477,8 +1648,15 @@ function dayRowsHTML(startStr,count){
     var occ=eventsOn(ds);
     if(occ.length){
       occ.forEach(function(o){
+        var timeTxt='';
+        if(o.totalDays>1){
+          if(o.dayIndex===1 && o.ev.time) timeTxt=o.ev.time+' 開始';
+          else if(o.dayIndex===o.totalDays && o.ev.endTime) timeTxt=o.ev.endTime+' 結束';
+        }else if(o.ev.time) timeTxt=o.ev.time+(o.ev.endTime?'–'+o.ev.endTime:'');
         html+='<span class="row-line"><span class="ev-chip" style="background:'+esc(CATEGORIES[o.ev.category]||'#6b7c75')+'">'+esc(o.ev.category)+'</span>'
-          +'<b>'+esc(o.ev.title)+'</b>'+(o.ev.time?'<span class="muted">'+esc(o.ev.time)+'</span>':'')
+          +'<b>'+esc(o.ev.title)+'</b>'
+          +(o.totalDays>1?'<span class="muted">第 '+o.dayIndex+'／共 '+o.totalDays+' 天</span>':'')
+          +(timeTxt?'<span class="muted">'+esc(timeTxt)+'</span>':'')
           +'<span class="muted">'+esc(ownerLabel(o.ev.owner))+'</span></span>';
       });
     }else if(!shiftParts){
@@ -1492,9 +1670,17 @@ function dayRowsHTML(startStr,count){
 /* ================= 畫面：單日詳情 ================= */
 function eventItemHTML(o, showDate){
   var ev=o.ev;
+  var total=o.totalDays||evTotalDays(ev);
   var meta=[];
-  if(showDate) meta.push(dateLabel(o.date));
-  if(ev.time) meta.push(ev.time+(ev.endTime?'–'+ev.endTime:''));
+  if(total>1) meta.push(dateLabel(o.startDate||ev.date)+' – '+dateLabel(addDays(o.startDate||ev.date,total-1))
+    +'（第 '+o.dayIndex+'／共 '+total+' 天）');
+  else if(showDate) meta.push(dateLabel(o.date));
+  if(ev.time){
+    if(total>1){
+      if(o.dayIndex===1) meta.push(ev.time+' 開始');
+      else if(o.dayIndex===total && ev.endTime) meta.push(ev.endTime+' 結束');
+    }else meta.push(ev.time+(ev.endTime?'–'+ev.endTime:''));
+  }
   if(ev.place) meta.push('📍 '+ev.place);
   meta.push(ownerLabel(ev.owner));
   if(ev.reminders&&ev.reminders.length) meta.push('提醒：'+ev.reminders.slice().sort(function(a,b){return b-a;}).map(reminderLabel).join('、'));
@@ -1502,9 +1688,13 @@ function eventItemHTML(o, showDate){
   if(ev.repeat==='monthly') meta.push('每月重複');
   var html='<div class="ev-item"><span class="ev-bar" style="background:'+esc(CATEGORIES[ev.category]||'#6b7c75')+'"></span>';
   html+='<div class="ev-main"><div class="ev-title">'+esc(ev.title)+' <span class="tag" style="background:'+esc(CATEGORIES[ev.category]||'#6b7c75')+'22;color:'+esc(CATEGORIES[ev.category]||'#6b7c75')+'">'+esc(ev.category)+'</span></div>';
-  html+='<div class="ev-meta">'+esc(meta.join('・'))+(ev.note?'<br>'+esc(ev.note):'')+'</div></div>';
+  html+='<div class="ev-meta">'+esc(meta.join('・'))+(ev.note?'<br>'+esc(ev.note):'')+'</div>';
+  html+='<div class="ev-actions">'
+    +'<button class="btn small" data-edit-ev="'+ev.id+'">編輯</button>'
+    +'<button class="btn small" data-copy-ev="'+ev.id+'">複製</button>'
+    +(ev.place?'<a class="btn small" href="https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ev.place)+'" target="_blank" rel="noopener">導航</a>':'')
+    +'</div></div>';
   html+='<span class="countdown">'+countdownLabel(o.date)+'</span>';
-  html+='<button class="btn small" data-edit-ev="'+ev.id+'">編輯</button>';
   html+='</div>';
   return html;
 }
@@ -1513,6 +1703,12 @@ function bindEventButtons(root){
     b.addEventListener('click',function(){
       var ev=state.events.filter(function(e){return e.id===b.getAttribute('data-edit-ev');})[0];
       if(ev) openEventModal(ev);
+    });
+  });
+  root.querySelectorAll('[data-copy-ev]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var ev=state.events.filter(function(e){return e.id===b.getAttribute('data-copy-ev');})[0];
+      if(ev) openEventModal(ev, null, {copy:true});
     });
   });
 }
@@ -1637,7 +1833,14 @@ function clearOverride(memberId,dateStr){
 
 /* ================= 畫面：即將到來 ================= */
 function renderUpcoming(){
-  var occ=occurrencesInRange(todayStr(), addDays(todayStr(),90)).slice(0,12);
+  /* 跨多天行程只列一次（進行中的列今天那筆） */
+  var seen={}, occ=[];
+  occurrencesInRange(todayStr(), addDays(todayStr(),90)).forEach(function(o){
+    var k=o.ev.id+'|'+o.startDate;
+    if(seen[k]) return;
+    seen[k]=1; occ.push(o);
+  });
+  occ=occ.slice(0,12);
   var box=$('upcomingList');
   if(!occ.length){ box.innerHTML='<div class="empty">未來 90 天沒有行程，點日期新增第一個吧。</div>'; return; }
   box.innerHTML=occ.map(function(o){return eventItemHTML(o,true);}).join('');
@@ -1797,6 +2000,71 @@ function renderLeaves(){
   });
 }
 
+/* ================= 加班／代班時數統計 ================= */
+var statsMonth=todayStr().slice(0,7); /* YYYY-MM */
+function renderShiftStats(){
+  var box=$('shiftStats'); if(!box) return;
+  var y=+statsMonth.slice(0,4), mo=+statsMonth.slice(5,7);
+  var html='<div class="stats-head">'
+    +'<button class="nav-btn" data-stats-nav="-1" aria-label="上個月">‹</button>'
+    +'<span class="m-title">'+y+' 年 '+mo+' 月</span>'
+    +'<button class="nav-btn" data-stats-nav="1" aria-label="下個月">›</button>'
+    +'<button class="btn small" data-stats-nav="0">本月</button></div>';
+  var TYPE_ORDER=['加班','代班','支援','換班','休假','其他'];
+  html+='<div class="stats-grid">'+memberList().map(function(m){
+    var records=state.overrides.filter(function(o){
+      return !o.deleted && o.memberId===m.id && o.date.slice(0,7)===statsMonth;
+    }).sort(function(a,b){ return a.date<b.date?-1:1; });
+    var agg={};
+    records.forEach(function(o){
+      var t=o.noteType||(o.status==='work'?'加班':'休假');
+      if(!agg[t]) agg[t]={count:0,hours:0};
+      agg[t].count++; agg[t].hours+=overrideHours(o);
+    });
+    var types=TYPE_ORDER.filter(function(t,i){ return i<3 || agg[t]; });
+    Object.keys(agg).forEach(function(t){ if(types.indexOf(t)<0) types.push(t); });
+    var mainCount=0, mainHours=0;
+    ['加班','代班','支援'].forEach(function(t){
+      if(agg[t]){ mainCount+=agg[t].count; mainHours+=agg[t].hours; }
+    });
+    var rows=types.map(function(t){
+      var a=agg[t]||{count:0,hours:0};
+      return '<tr><td>'+esc(t)+'</td><td>'+a.count+' 次</td><td>'+fmtHours(a.hours)+' 小時</td></tr>';
+    }).join('');
+    var detail=records.length?records.map(function(o){
+      var t=o.noteType||(o.status==='work'?'加班':'休假');
+      return '<button class="leave-detail-row" data-stats-edit="'+o.memberId+':'+o.date+':'+o.status+'">'
+        +'<span>'+dateLabel(o.date)+'・'+esc(t)
+        +(partialLabel(o)?'（'+esc(partialLabel(o))+'）':'（整天）')
+        +(o.note?'・'+esc(o.note):'')+'</span>'
+        +'<span class="remain-after">'+fmtHours(overrideHours(o))+' 小時</span></button>';
+    }).join(''):'<div class="empty">這個月沒有改班紀錄。</div>';
+    return '<div class="stat-member"><h3><span class="avatar" style="background:'+esc(m.color)+'">'+esc(m.name.slice(0,1))+'</span>'
+      +esc(m.name)+(m.id===me.id?'（我）':'')+'</h3>'
+      +'<table class="stat-table"><tr><th>類型</th><th>次數</th><th>總時數</th></tr>'+rows
+      +'<tr class="total-row"><td>加班＋代班＋支援</td><td>'+mainCount+' 次</td><td>'+fmtHours(mainHours)+' 小時</td></tr></table>'
+      +'<div style="margin-top:8px">'+detail+'</div></div>';
+  }).join('')+'</div>';
+  box.innerHTML=html;
+  box.querySelectorAll('[data-stats-nav]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var delta=+b.getAttribute('data-stats-nav');
+      if(delta===0) statsMonth=todayStr().slice(0,7);
+      else{
+        var d=new Date(+statsMonth.slice(0,4), (+statsMonth.slice(5,7))-1+delta, 1);
+        statsMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);
+      }
+      renderShiftStats();
+    });
+  });
+  box.querySelectorAll('[data-stats-edit]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var p=b.getAttribute('data-stats-edit').split(':');
+      openOverrideModal(p[0],p[1],p[2]);
+    });
+  });
+}
+
 /* ================= 排班表單 ================= */
 var shiftFormDirty=false;
 function fillShiftForm(memberId, effectiveDate){
@@ -1860,6 +2128,7 @@ function renderShiftTab(){
   }).join('');
   if(!memberById(cur)) cur=me.id;
   fillShiftForm(cur, $('shiftEffective').value||todayStr());
+  renderShiftStats();
   /* 分段清單 */
   var segBox=$('segmentList');
   var segHtml='';
@@ -1940,8 +2209,10 @@ function renderSearch(){
     if(ev.deleted) return false;
     return (ev.title+' '+(ev.place||'')+' '+(ev.note||'')+' '+ev.category).toLowerCase().indexOf(q)>=0;
   }).map(function(ev){
-    var next=nextOccurrence(ev,todayStr());
-    return {ev:ev,date:next||ev.date,upcoming:!!next};
+    var occ=occurrencesInRange(todayStr(), addDays(todayStr(),370))
+      .filter(function(o){ return o.ev.id===ev.id; })[0];
+    if(occ) return occ;
+    return {ev:ev,date:ev.date,startDate:ev.date,dayIndex:1,totalDays:evTotalDays(ev)};
   }).sort(function(a,b){return a.date<b.date?-1:1;}).slice(0,30);
   if(!hits.length){ box.innerHTML='<div class="empty">找不到符合的行程。</div>'; return; }
   box.innerHTML=hits.map(function(o){return eventItemHTML(o,true);}).join('');
@@ -1962,18 +2233,23 @@ function confirmModal(title,body,okLabel,onOk){
   $('cfOk').addEventListener('click',function(){ closeModal(); onOk(); });
 }
 
-function openEventModal(ev, presetDate){
-  var isNew=!ev;
-  ev=ev||{title:'',date:presetDate||selected,time:'',endTime:'',place:'',note:'',category:'約會',owner:'both',repeat:'none',reminders:[]};
+function openEventModal(ev, presetDate, opts){
+  var isCopy=!!(opts&&opts.copy&&ev);
+  var isNew=!ev||isCopy;
+  ev=ev||{title:'',date:presetDate||selected,endDate:'',time:'',endTime:'',place:'',note:'',category:'約會',owner:'both',repeat:'none',reminders:[]};
   var catOpts=Object.keys(CATEGORIES).map(function(c){
     return '<option value="'+c+'"'+(ev.category===c?' selected':'')+'>'+c+'</option>';
   }).join('');
-  openModal('<h2>'+(isNew?'新增行程':'編輯行程')+'</h2><form id="evForm"><div class="form-grid">'
+  openModal('<h2>'+(isCopy?'複製行程':(isNew?'新增行程':'編輯行程'))+'</h2>'
+    +(isCopy?'<p class="section-sub">已複製「'+esc(ev.title)+'」的內容，改好日期再按「新增副本」，原行程不會被改動。</p>':'')
+    +'<form id="evForm"><div class="form-grid">'
     +'<div class="field full"><label for="evTitle">標題</label><input id="evTitle" required maxlength="60" value="'+esc(ev.title)+'" placeholder="例如：一起吃晚餐"></div>'
-    +'<div class="field"><label for="evDate">日期</label><input id="evDate" type="date" required value="'+esc(ev.date)+'"></div>'
-    +'<div class="field"><label for="evCategory">分類</label><select id="evCategory">'+catOpts+'</select></div>'
+    +'<div class="field"><label for="evDate">開始日期</label><input id="evDate" type="date" required value="'+esc(ev.date)+'"></div>'
+    +'<div class="field"><label for="evEndDate">結束日期</label><input id="evEndDate" type="date" required value="'+esc(evEndDate(ev))+'"></div>'
+    +'<div class="field full"><p class="small-text muted" style="margin:-6px 0 0">跨多天就選日期範圍，例如 25 號到 27 號；只有一天的話，結束日期跟開始同一天就好。</p></div>'
     +'<div class="field"><label for="evTime">開始時間（可不填）</label><input id="evTime" type="time" value="'+esc(ev.time||'')+'"></div>'
     +'<div class="field"><label for="evEndTime">結束時間（可不填）</label><input id="evEndTime" type="time" value="'+esc(ev.endTime||'')+'"></div>'
+    +'<div class="field"><label for="evCategory">分類</label><select id="evCategory">'+catOpts+'</select></div>'
     +'<div class="field"><label for="evOwner">誰的行程</label><select id="evOwner">'+ownerOptionsHTML(ev.owner)+'</select></div>'
     +'<div class="field"><label for="evRepeat">重複</label><select id="evRepeat">'
     +'<option value="none"'+(ev.repeat==='none'?' selected':'')+'>不重複</option>'
@@ -1986,27 +2262,56 @@ function openEventModal(ev, presetDate){
         return '<label class="chip-check"><input type="checkbox" data-reminder="'+o[0]+'"'+(checked?' checked':'')+'>'+o[1]+'</label>';
       }).join('')
     +'</div><p class="small-text muted" style="margin:6px 0 0">提醒設定會同步給對方。沒填開始時間的行程，以當天早上 9:00 計算提醒。</p></div>'
-    +'<div class="field full"><label for="evPlace">地點（可不填）</label><input id="evPlace" maxlength="60" value="'+esc(ev.place||'')+'"></div>'
+    +'<div class="field full"><label for="evPlace">地點（可不填，填了會有「導航」按鈕）</label><input id="evPlace" maxlength="60" value="'+esc(ev.place||'')+'" placeholder="例如：高雄市左營區…或店名"></div>'
     +'<div class="field full"><label for="evNote">備註（可不填）</label><textarea id="evNote" maxlength="300">'+esc(ev.note||'')+'</textarea></div>'
     +'</div>'
     +(!isNew&&ev.repeat!=='none'?'<p class="small-text muted">這是重複行程，編輯或刪除會套用到整個系列。</p>':'')
-    +'<div class="btn-row"><button class="btn primary" type="submit">'+(isNew?'新增':'儲存')+'</button>'
+    +'<div id="evConflict" class="conflict-box hidden" role="alert"></div>'
+    +'<div class="btn-row"><button class="btn primary" type="submit">'+(isCopy?'新增副本':(isNew?'新增':'儲存'))+'</button>'
     +'<button class="btn" type="button" id="evCancel">取消</button>'
+    +(!isNew?'<button class="btn" type="button" id="evCopy">複製一份</button>':'')
     +(!isNew?'<button class="btn" type="button" id="evExportIcs">匯出到手機行事曆</button>':'')
     +(!isNew?'<span class="spacer"></span><button class="btn danger" type="button" id="evDelete">刪除行程</button>':'')
     +'</div></form>');
   $('evCancel').addEventListener('click',closeModal);
   if(!isNew) $('evExportIcs').addEventListener('click',function(){ exportICS([ev]); });
-  $('evForm').addEventListener('submit',function(e){
-    e.preventDefault();
+  if(!isNew) $('evCopy').addEventListener('click',function(){ openEventModal(ev, null, {copy:true}); });
+  /* 開始日期改了、結束日期還停在舊的開始日（單日）時，結束日跟著移 */
+  var prevStart=$('evDate').value;
+  $('evDate').addEventListener('change',function(){
+    var s=$('evDate').value;
+    if(s && ($('evEndDate').value===prevStart || $('evEndDate').value<s)) $('evEndDate').value=s;
+    prevStart=s;
+  });
+  function attemptSave(confirmed){
     var data={
       title:$('evTitle').value.trim(), date:$('evDate').value,
+      endDate:$('evEndDate').value,
       time:$('evTime').value, endTime:$('evEndTime').value,
       category:$('evCategory').value, owner:$('evOwner').value,
       repeat:$('evRepeat').value, place:$('evPlace').value.trim(), note:$('evNote').value.trim(),
       reminders:Array.from(document.querySelectorAll('[data-reminder]:checked')).map(function(c){return +c.getAttribute('data-reminder');})
     };
     if(!data.title||!data.date) return;
+    if(!data.endDate) data.endDate=data.date;
+    if(data.endDate<data.date){ toast('結束日期不能早於開始日期'); $('evEndDate').focus(); return; }
+    if(data.endDate===data.date) data.endDate=''; /* 單日不存 endDate，相容舊資料 */
+    if(!confirmed){
+      var conflicts=findEventConflicts(data, isNew?null:ev.id);
+      if(conflicts.length){
+        var box=$('evConflict');
+        box.innerHTML='<h3>⚠ 時間可能衝突</h3><ul>'
+          +conflicts.map(function(c){ return '<li>'+esc(c)+'</li>'; }).join('')
+          +'</ul><p>如果確定沒問題（例如已經請好假），可以照樣儲存。</p>'
+          +'<div class="btn-row"><button class="btn primary" type="button" id="evForceSave">還是儲存</button>'
+          +'<button class="btn" type="button" id="evConflictBack">返回修改</button></div>';
+        box.classList.remove('hidden');
+        box.scrollIntoView({block:'nearest'});
+        $('evForceSave').addEventListener('click',function(){ attemptSave(true); });
+        $('evConflictBack').addEventListener('click',function(){ box.classList.add('hidden'); });
+        return;
+      }
+    }
     if(isNew){
       data.id=uid(); data.createdBy=me.id; data.createdAt=Date.now(); stamp(data);
       state.events.push(data);
@@ -2015,7 +2320,11 @@ function openEventModal(ev, presetDate){
     }
     selected=data.date; cursor=data.date;
     markDirty(); closeModal(); renderAll();
-    toast(isNew?'行程已新增':'行程已更新');
+    toast(isCopy?'已新增副本':(isNew?'行程已新增':'行程已更新'));
+  }
+  $('evForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    attemptSave(false);
   });
   if(!isNew){
     $('evDelete').addEventListener('click',function(){
@@ -2191,7 +2500,7 @@ function activateReminder(item){
   if(window.Notification && Notification.permission==='granted'){
     try{
       new Notification('行程提醒：'+item.title, {
-        body:dateLabel(item.date)+(item.time?' '+item.time:'')+' 開始（'+reminderLabel(item.offset)+'提醒）',
+        body:dateLabel(item.date)+(item.endDate?' – '+dateLabel(item.endDate):'')+(item.time?' '+item.time:'')+' 開始（'+reminderLabel(item.offset)+'提醒）',
         tag:item.key
       });
     }catch(e){}
@@ -2211,6 +2520,7 @@ function checkReminders(){
   });
   occurrencesInRange(addDays(todayStr(),-1), addDays(todayStr(),2)).forEach(function(o){
     var ev=o.ev;
+    if(o.dayIndex!==1) return; /* 跨多天只在開始前提醒，不每天跳 */
     if(!ev.reminders || !ev.reminders.length) return;
     var start=eventStartMs(ev,o.date);
     ev.reminders.forEach(function(offset){
@@ -2218,7 +2528,8 @@ function checkReminders(){
       var key=ev.id+'|'+o.date+'|'+offset;
       if(trigger<=now && trigger>now-6*3600000 && !reminderStore.fired[key]){
         reminderStore.fired[key]=now;
-        activateReminder({key:key,evId:ev.id,title:ev.title,date:o.date,time:ev.time||'',offset:offset,ts:now});
+        activateReminder({key:key,evId:ev.id,title:ev.title,date:o.date,
+          endDate:evTotalDays(ev)>1?evEndDate(ev):'',time:ev.time||'',offset:offset,ts:now});
         changed=true;
       }
     });
@@ -2236,7 +2547,7 @@ function renderReminderBanner(){
   box.innerHTML='<div class="card reminder-card">'
     +reminderStore.active.map(function(a){
       return '<div class="reminder-item"><span class="rtext">行程提醒：<b>'+esc(a.title)+'</b>'
-        +'（'+esc(dateLabel(a.date))+(a.time?' '+esc(a.time):'')+' 開始，'+esc(reminderLabel(a.offset))+'）</span>'
+        +'（'+esc(dateLabel(a.date))+(a.endDate?' – '+esc(dateLabel(a.endDate)):'')+(a.time?' '+esc(a.time):'')+' 開始，'+esc(reminderLabel(a.offset))+'）</span>'
         +'<button class="btn small" data-rem-view="'+esc(a.key)+'">查看</button>'
         +'<button class="btn small" data-rem-snooze="'+esc(a.key)+'">延後 10 分鐘</button>'
         +'<button class="btn small primary" data-rem-dismiss="'+esc(a.key)+'">知道了</button></div>';
@@ -2326,7 +2637,13 @@ function eventToICS(ev){
   if(ev.time){
     var start=eventStartMs(ev,ev.date);
     var end;
-    if(ev.endTime){
+    if(evTotalDays(ev)>1){
+      /* 跨多天：結束日 + 結束時間（沒填結束時間就用開始時間） */
+      var et=(ev.endTime||ev.time).split(':');
+      var ed2=parseDate(evEndDate(ev)); ed2.setHours(+et[0]||0,+et[1]||0,0,0);
+      end=ed2.getTime();
+      if(end<=start) end=start+3600000;
+    }else if(ev.endTime){
       var t=ev.endTime.split(':');
       var ed=parseDate(ev.date); ed.setHours(+t[0]||0,+t[1]||0,0,0);
       end=ed.getTime();
@@ -2336,12 +2653,13 @@ function eventToICS(ev){
     lines.push('DTEND:'+icsLocalDateTime(end));
   }else{
     lines.push('DTSTART;VALUE=DATE:'+ev.date.replace(/-/g,''));
-    lines.push('DTEND;VALUE=DATE:'+addDays(ev.date,1).replace(/-/g,''));
+    lines.push('DTEND;VALUE=DATE:'+addDays(evEndDate(ev),1).replace(/-/g,''));
   }
   if(ev.repeat==='weekly') lines.push('RRULE:FREQ=WEEKLY');
   if(ev.repeat==='monthly') lines.push('RRULE:FREQ=MONTHLY');
   if(ev.place) lines.push('LOCATION:'+icsEscape(ev.place));
   var desc=[];
+  if(evTotalDays(ev)>1) desc.push('日期：'+dateLabel(ev.date)+' – '+dateLabel(evEndDate(ev))+'（共 '+evTotalDays(ev)+' 天）');
   if(ev.note) desc.push(ev.note);
   desc.push('誰的行程：'+ownerLabel(ev.owner));
   desc.push('分類：'+ev.category);
