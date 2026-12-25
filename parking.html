@@ -1,0 +1,2226 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b4ea2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="找停車位">
+<meta name="description" content="全台停車場、路邊車格與充電車位查詢：距離、費率、即時空位（有開放資料的縣市）、一鍵導航、收藏與記車位。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230b4ea2'/%3E%3Ctext x='32' y='46' font-size='38' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='36' fill='%230b4ea2'/%3E%3Ctext x='90' y='132' font-size='110' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<title>找停車位</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#eef2f6; --card:#ffffff; --ink:#16202c; --muted:#5b6b7c; --line:#d7e0ea;
+  --brand:#0b4ea2; --brand-ink:#ffffff; --accent:#f5b301;
+  --ok:#12805c; --ok-bg:#e2f4ec; --warn:#9a6a00; --warn-bg:#fdf0d3;
+  --bad:#c0392b; --bad-bg:#fbe7e4; --unknown:#66788c; --unknown-bg:#e8edf2;
+  --chip:#ffffff; --shadow:0 1px 4px rgba(16,42,72,.10);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e141c; --card:#18222f; --ink:#e8eef5; --muted:#9db0c4; --line:#2a3a4d;
+    --brand:#2f7fd6; --accent:#f5b301;
+    --ok:#3ecf9a; --ok-bg:#12362a; --warn:#f0c05a; --warn-bg:#3d2f0d;
+    --bad:#ff8a7a; --bad-bg:#40201c; --unknown:#9db0c4; --unknown-bg:#22303f;
+    --chip:#18222f; --shadow:0 1px 4px rgba(0,0,0,.4);
+  }
+  .leaflet-tile{filter:invert(90%) hue-rotate(180deg) brightness(.92) contrast(.9)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,sans-serif;
+  padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px}
+header.top{background:var(--brand);color:#fff;padding:14px 0 12px}
+header.top .wrap{display:flex;align-items:center;gap:12px}
+.psign{flex:0 0 auto;width:44px;height:44px;border:3px solid #fff;border-radius:8px;
+  display:grid;place-items:center;font-size:26px;font-weight:800;line-height:1}
+header.top h1{font-size:20px;margin:0;line-height:1.2}
+header.top p{margin:2px 0 0;font-size:12.5px;opacity:.88}
+.locbtn{margin-left:auto;flex:0 0 auto;background:var(--accent);color:#231a00;border:0;
+  border-radius:999px;padding:10px 16px;font-weight:700;min-height:44px}
+.locbtn:disabled{opacity:.6}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);padding:12px;margin-top:12px}
+.searchrow{display:flex;gap:8px;flex-wrap:wrap}
+.searchrow select,.searchrow input[type="search"]{
+  min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);
+  padding:0 10px;font-size:15px}
+.searchrow select{flex:0 1 112px}
+.searchrow input[type="search"]{flex:1 1 120px;min-width:0}
+.btn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:10px;
+  padding:0 16px;min-height:44px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+.btn.small{min-height:38px;padding:0 12px;font-size:14px;border-radius:9px}
+.btn:disabled{opacity:.55}
+.toolrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.toolrow label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.toolrow select{min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--chip);font-size:14px;font-weight:600}
+.chip[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip .sub{font-weight:400;font-size:12px;opacity:.85}
+.chip{max-width:100%}
+.pricebox{margin-top:12px;border-top:1px solid var(--line);padding-top:11px}
+.pricehead{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.pricehead b{font-size:14.5px}
+.pricehead span{font-size:12.5px;color:var(--muted)}
+.pricebox .chips{margin-top:8px}
+.pricebox .chip{padding:0 12px;font-size:13.5px}
+.pricenote{margin:9px 0 0;font-size:12.5px;color:var(--muted);line-height:1.6}
+#map{height:300px;border-radius:14px;border:1px solid var(--line);margin-top:12px;z-index:0;background:var(--unknown-bg)}
+@media(min-width:720px){#map{height:380px}}
+.mapfallback{display:grid;place-items:center;height:100%;color:var(--muted);padding:20px;text-align:center}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);
+  display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;
+  border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin span{transform:rotate(45deg)}
+.pin.ok{background:var(--ok)} .pin.warn{background:#d99a06} .pin.bad{background:var(--bad)}
+.pin.unknown{background:#5b7a99} .pin.charge{background:#6a3ec9} .pin.street{background:#0e7c86}
+.pin.me{background:var(--accent);color:#231a00}
+.status{font-size:13px;color:var(--muted);margin:12px 2px 0;line-height:1.55}
+.status b{color:var(--ink)}
+.status .err{color:var(--bad);font-weight:700}
+.list{display:grid;gap:10px;margin-top:10px}
+@media(min-width:720px){.list{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);padding:13px 14px}
+.card.sel{outline:2.5px solid var(--brand)}
+.card h3{margin:0;font-size:16.5px;line-height:1.35}
+.card .meta{font-size:13.5px;color:var(--muted);margin-top:5px;line-height:1.6;word-break:break-word}
+.card .meta b{color:var(--ink)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;line-height:1.5}
+.badge.ok{background:var(--ok-bg);color:var(--ok)}
+.badge.warn{background:var(--warn-bg);color:var(--warn)}
+.badge.bad{background:var(--bad-bg);color:var(--bad)}
+.badge.unknown{background:var(--unknown-bg);color:var(--unknown)}
+.badge.type{background:var(--unknown-bg);color:var(--ink)}
+.badge.charge{background:#ece4fb;color:#5b32b8}
+@media(prefers-color-scheme:dark){.badge.charge{background:#2c1e52;color:#c4aef5}}
+.card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+.card .actions a,.card .actions button{min-height:40px;display:inline-flex;align-items:center;
+  padding:0 14px;border-radius:9px;font-size:14px;font-weight:700;text-decoration:none}
+.act-nav{background:var(--brand);color:#fff}
+.act-fav{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.act-fav.on{border-color:var(--accent);color:var(--warn)}
+.act-spot{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:14px;
+  padding:26px 18px;text-align:center;color:var(--muted);margin-top:12px;line-height:1.7}
+.empty b{color:var(--ink);display:block;font-size:16px;margin-bottom:4px}
+.empty .btn{margin-top:10px}
+.view{display:none}
+.view.on{display:block}
+h2.sec{font-size:17px;margin:18px 2px 0}
+.note{font-size:13px;color:var(--muted);line-height:1.65}
+form.spot{display:grid;gap:10px;margin-top:12px}
+form.spot label{font-size:13.5px;color:var(--muted);display:grid;gap:5px}
+form.spot input,form.spot textarea{min-height:44px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);padding:8px 10px;font-size:15px;width:100%}
+form.spot .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.savedspot img{width:100%;border-radius:10px;margin-top:10px;display:block}
+.bigtime{font-size:26px;font-weight:800;margin-top:6px}
+.conn-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tdxrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;
+  border-top:1px dashed var(--line);padding-top:10px}
+.tdxrow .note{flex:1 1 200px;margin:0}
+form.tdx{display:grid;gap:10px;margin-top:12px}
+form.tdx label{font-size:13.5px;color:var(--muted);display:grid;gap:5px}
+form.tdx input{min-height:44px;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);padding:8px 10px;font-size:15px;width:100%}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.quota{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.quota div{background:var(--unknown-bg);border-radius:10px;padding:9px 10px;text-align:center}
+.quota b{display:block;font-size:16px}
+.quota span{font-size:12px;color:var(--muted)}
+@media(max-width:480px){.quota{grid-template-columns:1fr 1fr 1fr;gap:6px}.quota b{font-size:14.5px}}
+ol.steps{margin:8px 0 0;padding-left:22px;font-size:13.5px;color:var(--muted);line-height:1.75}
+ol.steps a{color:var(--brand);font-weight:700}
+.tdxmsg{font-size:13.5px;line-height:1.65;margin:10px 0 0;word-break:break-word}
+.tdxmsg.err{color:var(--bad);font-weight:700}
+.tdxmsg.ok{color:var(--ok);font-weight:700}
+.tdxprog{margin-top:12px;display:none}
+.tdxprog.on{display:block}
+.tdxprog .bar{height:10px;border-radius:999px;background:var(--unknown-bg);overflow:hidden}
+.tdxprog .bar i{display:block;height:100%;width:0;background:var(--brand);border-radius:999px;transition:width .4s}
+.tdxprog p{font-size:13.5px;color:var(--muted);line-height:1.65;margin:7px 0 0}
+.tdxprog p b{color:var(--ink)}
+.autorow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;
+  border-top:1px dashed var(--line);padding-top:12px}
+.autorow .note{flex:1 1 220px;margin:0}
+.pill{position:fixed;left:50%;transform:translateX(-50%);z-index:1050;display:none;
+  bottom:calc(70px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--card);border:1.5px solid var(--brand);border-radius:999px;
+  box-shadow:var(--shadow);padding:7px 8px 7px 16px;align-items:center;gap:10px;
+  font-size:13.5px;font-weight:700;max-width:94vw}
+.pill.on{display:flex}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill button{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:999px;
+  border:1.5px solid var(--line);background:transparent;font-weight:700;font-size:13px}
+.empty .btnrow{justify-content:center;margin-top:12px}
+.empty .btn{margin-top:0}
+footer.src{margin:22px 0 6px;font-size:12.5px;color:var(--muted);line-height:1.7}
+footer.src a{color:var(--brand)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--card);
+  border-top:1px solid var(--line);display:flex;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+nav.tabs button{flex:1;background:none;border:0;min-height:58px;font-size:13px;font-weight:700;
+  color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.tabs button .ic{font-size:19px;line-height:1;font-weight:800}
+nav.tabs button[aria-selected="true"]{color:var(--brand)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;
+  font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;z-index:1100;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+.spin{display:inline-block;width:14px;height:14px;border:2.5px solid var(--line);
+  border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}.toast{transition:none}}
+[hidden]{display:none!important}
+.panelHead{display:flex;align-items:center;gap:6px;margin-bottom:10px;font-weight:700;font-size:15px}
+h2.sec{display:flex;align-items:center;gap:6px}
+.infoBtn{flex:0 0 auto;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--brand);
+  background:transparent;color:var(--brand);font-weight:800;font-size:14px;line-height:1;
+  display:inline-grid;place-items:center;padding:0}
+.infoBtn[aria-expanded="true"]{background:var(--brand);color:#fff}
+.acc{border-top:1px solid var(--line);margin-top:10px}
+.pricebox{margin-top:0;padding-top:0;border-top:1px solid var(--line)}
+.accHead{width:100%;display:flex;align-items:center;gap:8px;background:transparent;border:0;
+  padding:6px 2px;min-height:44px;text-align:left;font-weight:700;font-size:15px}
+.accHead .sum{font-weight:400;font-size:12.5px;color:var(--muted);flex:1;min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.accHead .chev{flex:0 0 auto;color:var(--muted);transition:transform .2s}
+.accHead[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.accBody{padding:2px 0 8px}
+.accBody .chips{margin-top:4px}
+nav.tabs button{position:relative}
+.tabdot{position:absolute;top:7px;right:calc(50% - 24px);width:9px;height:9px;
+  border-radius:50%;background:#e03131}
+.headdot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#e03131}
+.clog h3{font-size:14.5px;margin:14px 0 4px}
+.clog h3:first-child{margin-top:2px}
+.clog ul{margin:4px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted);line-height:1.7}
+.clog ul b{color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="psign" aria-hidden="true">P</div>
+    <div>
+      <h1>找停車位</h1>
+      <p id="headSub">全台停車場・路邊車格・充電車位</p>
+    </div>
+    <button class="locbtn" id="locateBtn" type="button">定位找車位</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- 附近 -->
+  <section class="view on" id="view-near" aria-label="附近停車位">
+    <div class="panel">
+      <div class="panelHead">搜尋停車位
+        <button class="infoBtn" type="button" data-info-target="mainExplain" aria-expanded="false" aria-controls="mainExplain" aria-label="搜尋說明">!</button>
+      </div>
+      <p class="note explain" id="mainExplain" hidden style="margin:0 0 10px">按右上「定位找車位」用目前位置查附近停車場；也可以選縣市（選「全台」會以目前定位或搜尋地點為中心跨縣市搜尋，不限單一縣市），或輸入地點／地址搜尋。範圍與排序在下方，停車條件與價格篩選收在下拉選單裡，點開就能選。</p>
+      <div class="searchrow">
+        <select id="citySel" aria-label="選擇縣市"></select>
+        <input type="search" id="kw" placeholder="輸入地點或地址，如：高雄車站、逢甲夜市" aria-label="搜尋地點">
+        <button class="btn" id="searchBtn" type="button">搜尋</button>
+      </div>
+      <div class="toolrow">
+        <label>範圍
+          <select id="radiusSel" aria-label="搜尋範圍">
+            <option value="500">500 公尺</option>
+            <option value="1000" selected>1 公里</option>
+            <option value="2000">2 公里</option>
+            <option value="3000">3 公里</option>
+            <option value="5000">5 公里</option>
+          </select>
+        </label>
+        <label>排序
+          <select id="sortSel" aria-label="排序方式">
+            <option value="dist" selected>距離最近</option>
+            <option value="price">價格便宜</option>
+            <option value="avail">空位最多</option>
+          </select>
+        </label>
+        <button class="btn ghost small" id="refreshBtn" type="button">重新整理</button>
+      </div>
+      <div class="acc">
+        <button class="accHead" type="button" data-acc-target="filterBody" aria-expanded="false" aria-controls="filterBody">停車條件篩選<span class="sum" id="filterSummary">未選條件</span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="accBody" id="filterBody" hidden>
+      <div class="chips" id="filterChips" role="group" aria-label="篩選">
+        <button class="chip" type="button" data-f="avail" aria-pressed="false">有空位</button>
+        <button class="chip" type="button" data-f="h24" aria-pressed="false">24 小時</button>
+        <button class="chip" type="button" data-f="indoor" aria-pressed="false">室內／地下</button>
+        <button class="chip" type="button" data-f="street" aria-pressed="false">路邊車格</button>
+        <button class="chip" type="button" data-f="charge" aria-pressed="false">充電車位 <span class="sub" id="chargeChipSub"></span></button>
+      </div>
+        </div>
+      </div>
+      <div class="acc pricebox">
+        <button class="accHead" type="button" data-acc-target="priceBody" aria-expanded="false" aria-controls="priceBody">價格篩選（每小時）<span class="sum" id="priceSummary">全部價格</span><span class="chev" aria-hidden="true">▾</span></button>
+        <div class="accBody" id="priceBody" hidden>
+        <div class="pricehead"><span>免費與付費分開篩選；多段費率以最低價計</span><button class="infoBtn" type="button" data-info-target="priceNote" aria-expanded="false" aria-controls="priceNote" aria-label="價格篩選說明">!</button></div>
+        <div class="chips" id="priceChips" role="group" aria-label="價格區間">
+          <button class="chip" type="button" data-price="all" aria-pressed="true">全部價格</button>
+          <button class="chip" type="button" data-price="free" aria-pressed="false">免費</button>
+          <button class="chip" type="button" data-price="le30" aria-pressed="false">30 元／時以下</button>
+          <button class="chip" type="button" data-price="31-50" aria-pressed="false">31–50 元／時</button>
+          <button class="chip" type="button" data-price="51-80" aria-pressed="false">51–80 元／時</button>
+          <button class="chip" type="button" data-price="gt80" aria-pressed="false">80 元／時以上</button>
+        </div>
+        <div class="chips" id="rateChips" role="group" aria-label="費率資料顯示方式">
+          <button class="chip" type="button" data-rate="only" aria-pressed="false">只顯示有費率資料</button>
+          <button class="chip" type="button" data-rate="showUnknown" aria-pressed="false">價格篩選時也顯示無費率資料</button>
+        </div>
+        <p class="pricenote explain" id="priceNote" hidden>費率來自公開資料（OpenStreetMap／臺北市停管處），也可選擇用自己的 TDX 免費額度補費率（見「設定」）；標「費率未標示」代表來源沒有提供，不是免費。價格篩選時，無每小時費率的停車場預設隱藏，隱藏筆數會寫在結果數旁；實際收費以現場公告為準。</p>
+        </div>
+        <div class="tdxrow">
+          <p class="note" id="tdxRowText">TDX 費率補充：尚未設定金鑰（選用，不影響現有查詢）。</p>
+          <button class="btn ghost small" id="tdxUpdateBtn2" type="button">用 TDX 更新費率</button>
+          <button class="btn ghost small" id="tdxAllBtn2" type="button">一次更新全台費率</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="map" role="application" aria-label="停車位地圖"></div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="list" id="list"></div>
+    <div id="listEmpty"></div>
+  </section>
+
+  <!-- 收藏 -->
+  <section class="view" id="view-fav" aria-label="收藏的停車場">
+    <h2 class="sec">收藏的停車場</h2>
+    <p class="note">存在這台裝置的瀏覽器裡，免登入。點停車場卡片上的「收藏」就能加入。</p>
+    <div class="list" id="favList"></div>
+    <div id="favEmpty"></div>
+  </section>
+
+  <!-- 記車位 -->
+  <section class="view" id="view-spot" aria-label="記車位">
+    <h2 class="sec">記車位</h2>
+    <div id="savedSpot"></div>
+    <form class="spot panel" id="spotForm">
+      <label>停車場名稱
+        <input id="spotName" type="text" placeholder="如：市府地下停車場" autocomplete="off">
+      </label>
+      <div class="row2">
+        <label>樓層
+          <input id="spotFloor" type="text" placeholder="如：B2" autocomplete="off">
+        </label>
+        <label>車位號碼
+          <input id="spotNo" type="text" placeholder="如：128" autocomplete="off">
+        </label>
+      </div>
+      <div class="row2">
+        <label>費率（元／時，選填，用來估停車費）
+          <input id="spotRate" type="number" min="0" inputmode="decimal" placeholder="如：30">
+        </label>
+        <label>拍照記位置（選填）
+          <input id="spotPhoto" type="file" accept="image/*" capture="environment">
+        </label>
+      </div>
+      <label>備註
+        <textarea id="spotNote" rows="2" placeholder="如：靠近電梯口、柱子旁"></textarea>
+      </label>
+      <p class="note" id="spotLocNote">儲存時會一併記錄目前位置（若已定位或從停車場卡片進來），回來可一鍵導航找車。資料只存在這台裝置。</p>
+      <button class="btn" type="submit">停好了，記下來</button>
+    </form>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="view-set" aria-label="設定">
+    <h2 class="sec">更新日誌<span class="headdot" id="changelogDot" hidden aria-label="有未讀更新"></span></h2>
+    <div class="panel">
+      <button class="accHead" type="button" data-acc-target="changelogBody" aria-expanded="false" aria-controls="changelogBody" style="padding:0 2px">查看更新日誌<span class="sum">最新：2026/12/25</span><span class="chev" aria-hidden="true">▾</span></button>
+      <div class="accBody clog" id="changelogBody" hidden>
+        <h3>2026/12/25（本次更新）</h3>
+        <ul>
+          <li><b>縣市新增「全台」</b>：選全台時以目前定位／搜尋地點為中心跨縣市搜尋附近停車場，TDX 費率合併全部已快取縣市；未定位時會提示定位或輸入地點。</li>
+          <li><b>說明欄位改驚嘆號隱藏</b>：主頁與設定頁的說明預設收起，點「!」展開、再點收起，並記住你的展開偏好。</li>
+          <li><b>篩選改下拉選單</b>：停車條件篩選與價格篩選預設收起，標題列顯示目前已選條件摘要，停車資訊不用再往下滑這麼多。</li>
+          <li><b>新增更新日誌</b>：有新更新時顯示紅點，看過後消失。</li>
+        </ul>
+        <h3>2026/12/25（先前更新）</h3>
+        <ul>
+          <li><b>TDX 費率補充</b>：在設定填自己的 TDX 免費金鑰（只存這台裝置），一次更新全台 22 縣市費率、背景排隊節流可取消，快取 30 天、每月自動更新一次；依官網基礎會員每月 3 點（約 3,000 次）標準，程式強制上限 2,500 次／月、80 次／日、4 次／分，絕不超免費額度。</li>
+          <li><b>附近搜尋修復</b>：查詢改多端點並行、失敗保留上次清單、查無自動放大範圍，不再久等像搜不到。</li>
+          <li><b>價格篩選</b>：免費／30 以下／31–50／51–80／80 以上（元／時），可只顯示有費率資料，無費率預設隱藏並顯示隱藏筆數。</li>
+        </ul>
+        <h3>初版</h3>
+        <ul>
+          <li>全台 22 縣市停車場、路邊車格與充電車位查詢：定位／選縣市／輸入地點、地圖與清單、距離與步行時間、排序篩選、一鍵導航。</li>
+          <li>臺北市即時剩餘空位（綠／黃／紅）；其他縣市無即時資料時老實標示，不捏造。</li>
+          <li>收藏常用停車場、記車位（樓層／車位號／拍照／停車計時與費用估算／步行找車）。</li>
+          <li>充電型號多選記憶（Tesla TPC、NACS、CCS1、CCS2、CHAdeMO、J1772、Type 2），相容性標示與篩選。</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="sec">常用充電型號<button class="infoBtn" type="button" data-info-target="connIntro" aria-expanded="false" aria-controls="connIntro" aria-label="充電型號說明">!</button></h2>
+    <div class="panel">
+      <p class="note explain" id="connIntro" hidden style="margin:0 0 4px">選你的車能用的充電接頭（可複選），會記在這台裝置。開「充電車位」篩選時，相容的排前面、接頭未標示的會老實標出來，已知不相容的會被濾掉。</p>
+      <div class="conn-grid" id="connGrid"></div>
+      <p class="note" id="connNote"></p>
+    </div>
+
+    <h2 class="sec">TDX 費率補充（只用免費額度）<button class="infoBtn" type="button" data-info-target="tdxExplain" aria-expanded="false" aria-controls="tdxExplain" aria-label="TDX 說明">!</button></h2>
+    <div class="panel">
+      <div class="explain" id="tdxExplain" hidden>
+      <p class="note" style="margin:0">
+        選用功能：填入你自己的交通部 TDX 金鑰後，可以查全台停車場基本資料與費率，補上 OpenStreetMap 沒標的費率，
+        TDX 有、OSM 沒標的停車場也會出現在附近清單。
+        <b>只查低更新率的基本資料／費率，不查即時空位、不輪詢</b>——結果快取 <b>30 天</b>，期間重開直接用快取、不打 API；
+        超過 30 天才會在開啟程式時於背景自動更新一次（可在下方關閉）。
+      </p>
+      <p class="note">
+        免費額度守門（程式強制、不可繞過）：依 TDX 官網標準，基礎會員每月 3 點（官網約 3,000 次），
+        本程式上限 <b>2,500 次／月、80 次／日、4 次／分</b>（官方每分鐘上限 5 次），留安全 buffer，絕不超免費額度。
+        「一次更新全台」查 22 縣市約 23 次呼叫（含換 Token），程式會自動排隊節流（每分鐘最多 4 次，約需 6 分鐘），
+        背景慢慢查、不影響找車位，隨時可取消，已查完的縣市會先存好。
+        換 Token 也計入次數，Token 效期內會快取重用；查詢失敗會冷卻至少 1 分鐘，不會重試轟炸。
+        每月自動更新一次全台，一個月也只用約 23 次，遠低於免費額度。
+      </p>
+      <ol class="steps">
+        <li>到 <a href="https://tdx.transportdata.tw/register" target="_blank" rel="noopener">TDX 註冊頁</a>註冊會員（免費，Email＋手機驗證）。</li>
+        <li>登入後進「會員中心 → 資料服務 → API 金鑰」，建立一組 Client Id／Client Secret。</li>
+        <li>把兩組碼貼到下方儲存，程式會自動開始第一次全台費率更新（背景排隊）；也可以隨時按「一次更新全台費率」。額度說明見 <a href="https://tdx.transportdata.tw/pricing" target="_blank" rel="noopener">TDX 收費頁</a>。</li>
+      </ol>
+      </div>
+      <form class="tdx" id="tdxForm">
+        <label>Client Id
+          <input id="tdxId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="貼上你的 Client Id">
+        </label>
+        <label>Client Secret
+          <input id="tdxSecret" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="貼上你的 Client Secret">
+        </label>
+        <div class="btnrow">
+          <button class="btn small" type="submit">儲存金鑰</button>
+          <button class="btn ghost small" type="button" id="tdxClearKeys">清除金鑰</button>
+          <button class="btn ghost small" type="button" id="tdxClearCache">清除費率快取</button>
+        </div>
+      </form>
+      <p class="note" id="tdxKeyState" style="margin-top:10px"></p>
+      <div class="quota" aria-label="TDX 額度用量">
+        <div><b id="tdxQMin">0／4</b><span>本分鐘已用</span></div>
+        <div><b id="tdxQDay">0／80</b><span>本日已用</span></div>
+        <div><b id="tdxQMonth">0／2500</b><span>本月已用</span></div>
+      </div>
+      <p class="note" id="tdxQuotaNote"></p>
+      <p class="note" id="tdxCacheInfo"></p>
+      <div class="autorow">
+        <p class="note" id="tdxAutoInfo"></p>
+        <button class="chip" type="button" id="tdxAutoToggle" aria-pressed="true">每月自動更新：開</button>
+      </div>
+      <div class="btnrow" style="margin-top:12px">
+        <button class="btn" type="button" id="tdxAllBtn">一次更新全台費率（22 縣市）</button>
+        <button class="btn ghost" type="button" id="tdxUpdateBtn">更新目前縣市費率（TDX）</button>
+      </div>
+      <div class="tdxprog" id="tdxProg">
+        <div class="bar" role="progressbar" aria-label="全台費率更新進度" aria-valuemin="0" aria-valuemax="22" aria-valuenow="0" id="tdxProgBarWrap"><i id="tdxProgBar"></i></div>
+        <p id="tdxProgText" aria-live="polite"></p>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn ghost small" type="button" id="tdxCancelBtn">取消更新</button>
+        </div>
+      </div>
+      <p class="tdxmsg" id="tdxMsg" aria-live="polite"></p>
+      <p class="note">金鑰只存在這台裝置的瀏覽器（localStorage），不會上傳到任何伺服器；呼叫時由你的瀏覽器直接送到 TDX 官方網域換 Token。公用裝置請勿儲存，用完按「清除金鑰」。沒填金鑰時維持 OpenStreetMap／臺北市資料，功能不受影響。</p>
+    </div>
+
+    <h2 class="sec">加到手機主畫面<button class="infoBtn" type="button" data-info-target="installPanel" aria-expanded="false" aria-controls="installPanel" aria-label="加到主畫面說明">!</button></h2>
+    <div class="panel explain" id="installPanel" hidden>
+      <p class="note" style="margin:0" id="installNote">iPhone：用 Safari 開啟 → 分享 →「加入主畫面」。Android：用 Chrome 開啟 → 選單 →「安裝應用程式／加到主畫面」。加好之後就像 App 一樣點開就用。</p>
+    </div>
+
+    <h2 class="sec">資料來源與覆蓋範圍<button class="infoBtn" type="button" data-info-target="srcPanel" aria-expanded="false" aria-controls="srcPanel" aria-label="資料來源說明">!</button></h2>
+    <div class="panel explain" id="srcPanel" hidden>
+      <p class="note" style="margin:0" id="srcNote"></p>
+    </div>
+  </section>
+
+  <footer class="src" id="footerSrc"></footer>
+</main>
+
+<nav class="tabs" role="tablist" aria-label="主要功能">
+  <button type="button" role="tab" data-view="near" aria-selected="true"><span class="ic">P</span>附近</button>
+  <button type="button" role="tab" data-view="fav" aria-selected="false"><span class="ic">★</span>收藏</button>
+  <button type="button" role="tab" data-view="spot" aria-selected="false"><span class="ic">◎</span>記車位</button>
+  <button type="button" role="tab" data-view="set" aria-selected="false"><span class="tabdot" id="setTabDot" hidden></span><span class="ic">⚙</span>設定</button>
+</nav>
+<div class="pill" id="tdxPill"><span id="tdxPillText"></span><button type="button" id="tdxPillCancel">取消</button></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ============ 基本工具 ============ */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function distM(a,b,c,d){ var R=6371000, p=Math.PI/180;
+  var x=(c-a)*p, y=(d-b)*p, h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)*Math.sin(y/2);
+  return 2*R*Math.asin(Math.sqrt(h)); }
+function fmtDist(m){ return m<1000 ? Math.round(m)+" 公尺" : (m/1000).toFixed(1)+" 公里"; }
+function walkMin(m){ return Math.max(1, Math.round(m/80)); }
+function fmtDate(ts){ var d=new Date(ts);
+  return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(); }
+function fmtDateTime(ts){ var d=new Date(ts);
+  return fmtDate(ts)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("show"); },2600); }
+function store(k,v){ try{ if(v===undefined){ var s=localStorage.getItem(k); return s?JSON.parse(s):null; }
+  if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; } }
+function navUrl(lat,lng,mode){ return "https://www.google.com/maps/dir/?api=1&destination="+
+  lat.toFixed(6)+","+lng.toFixed(6)+"&travelmode="+(mode||"driving"); }
+
+/* ============ 常數 ============ */
+var CITIES=[
+ ["臺北市",25.0330,121.5654],["新北市",25.0117,121.4657],["桃園市",24.9936,121.3010],
+ ["臺中市",24.1630,120.6470],["臺南市",22.9908,120.2133],["高雄市",22.6203,120.3120],
+ ["基隆市",25.1276,121.7392],["新竹市",24.8036,120.9686],["新竹縣",24.8269,121.0129],
+ ["苗栗縣",24.5602,120.8214],["彰化縣",24.0756,120.5447],["南投縣",23.9150,120.6839],
+ ["雲林縣",23.7092,120.5417],["嘉義市",23.4801,120.4491],["嘉義縣",23.4518,120.2555],
+ ["屏東縣",22.6761,120.4943],["宜蘭縣",24.7021,121.7378],["花蓮縣",23.9872,121.6016],
+ ["臺東縣",22.7583,121.1444],["澎湖縣",23.5711,119.5793],["金門縣",24.4321,118.3171],
+ ["連江縣",26.1605,119.9517]
+];
+/* 充電接頭：key 對應 OpenStreetMap socket:* 標籤 */
+var CONNECTORS=[
+ {id:"tpc",   label:"Tesla TPC",        osm:["tesla_supercharger","tesla_destination","tesla"]},
+ {id:"nacs",  label:"NACS",             osm:["nacs"]},
+ {id:"ccs1",  label:"CCS1",             osm:["type1_combo"]},
+ {id:"ccs2",  label:"CCS2",             osm:["type2_combo"]},
+ {id:"chademo",label:"CHAdeMO",         osm:["chademo"]},
+ {id:"j1772", label:"J1772 (Type 1)",   osm:["type1"]},
+ {id:"type2", label:"Type 2",           osm:["type2"]}
+];
+var SRC_NOTE =
+ "全台底圖與停車場／路邊車格／充電站位置：OpenStreetMap 社群資料（Overpass API 即時查詢），"+
+ "有標費率、營業時間、接頭型式的就顯示，沒標的會寫「未標示」，不會自己編。"+
+ "為什麼很多停車場沒有費率：OpenStreetMap 由社群維護，多數停車場只標了位置，維護者沒有填 charge 費率標籤，就沒有金額可顯示；"+
+ "「費率未標示」代表來源沒提供，不是免費。臺北市另外接官方資料，費率較完整；其他縣市要補齊費率，需接各縣市或 TDX 的停車資料。"+
+ "臺北市另外接臺北市停車管理工程處開放資料：即時剩餘車位、費率、總格數與充電格數，更新時間標在清單上方；"+
+ "資料太舊時會標示逾時、不拿舊數字裝即時。"+
+ "其他縣市的即時空位多半要透過交通部 TDX（需申請金鑰）或各縣市平台，本頁免登入免金鑰，所以那些縣市只顯示位置與已知費率，空位一律標「無即時空位資料」。"+
+ "另外可選擇在「設定」填入自己的 TDX 金鑰，只用免費額度查停車場基本資料／費率（不查即時空位、不輪詢，快取 30 天、每月自動更新一次全台，依官網基礎會員每月 3 點（約 3,000 次）標準，程式強制上限 2,500 次／月、80 次／日、4 次／分，留安全 buffer），補上缺的費率，卡片會標示「費率來源：交通部 TDX」與更新日期。"+
+ "出發前請以現場公告為準。";
+$("srcNote").textContent = SRC_NOTE;
+$("footerSrc").innerHTML =
+ "資料來源：<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">© OpenStreetMap contributors</a>（ODbL）"+
+ "・臺北市停車管理工程處開放資料。地圖 © OpenStreetMap contributors。收藏、記車位與充電型號只存在這台裝置的瀏覽器。";
+
+/* ============ 狀態 ============ */
+var center = {lat:22.6203, lng:120.3120, label:"高雄市"};
+var myPos = null;               /* 定位到的位置 */
+var lots = [];                  /* 目前查詢結果 */
+var filters = {avail:false,h24:false,indoor:false,street:false,charge:false};
+var priceRange = "all";         /* all/free/le30/31-50/51-80/gt80 */
+var onlyRated = false;          /* 只顯示有費率資料 */
+var showUnknownRate = false;    /* 價格篩選時也顯示無每小時費率者（預設隱藏） */
+var favs = store("ztcw:favs") || [];
+var myConns = store("ztcw:connectors") || [];
+var spotDraft = null;           /* 從卡片帶入記車位的停車場 */
+var querySeq = 0, lastSources = [], taipeiCache = null;
+var baseLots = [];              /* OSM＋臺北市原始清單（TDX 合併前） */
+var lastTdxStats = null;        /* 最近一次 TDX 快取套用結果 */
+var queryWarning = "";          /* 本次查詢的警告（OSM 失敗用快取／TDX 等），顯示在清單上方 */
+var autoExpandNote = "";        /* 查無結果自動放大範圍的說明 */
+var suppressAutoExpand = false; /* 用戶手動選範圍時不自動放大 */
+var centerFromUser = false;     /* 中心來自定位／搜尋地點（全台模式提示用） */
+function isAllTaiwan(){ var el=$("citySel"); return !!el && el.value==="全台"; }
+
+/* ============ 地圖 ============ */
+var map=null, markerLayer=null, markers={};
+function initMap(){
+  if(typeof L==="undefined"){ $("map").innerHTML='<div class="mapfallback">地圖載入失敗（網路或 CDN 問題），下方清單仍可使用。</div>'; return; }
+  map = L.map("map",{zoomControl:true}).setView([center.lat,center.lng],15);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
+}
+function pinClass(l){
+  if(l.type==="charge") return "charge";
+  if(l.type==="street") return "street";
+  if(l.avail==null || l.availStale) return "unknown";
+  if(l.avail<=0) return "bad";
+  if(l.avail<=5 || (l.total && l.avail/l.total<0.1)) return "warn";
+  return "ok";
+}
+function pinText(l){
+  if(l.type==="charge") return "⚡";
+  if(l.type==="street") return "路";
+  return "P";
+}
+function drawMarkers(list){
+  if(!map) return;
+  markerLayer.clearLayers(); markers={};
+  var me = L.marker([center.lat,center.lng],{icon:L.divIcon({className:"",html:'<div class="pin me"><span>◎</span></div>',iconSize:[30,30],iconAnchor:[15,28]})});
+  me.bindTooltip(esc(center.label||"查詢中心")); me.addTo(markerLayer);
+  list.slice(0,120).forEach(function(l){
+    var mk = L.marker([l.lat,l.lng],{icon:L.divIcon({className:"",
+      html:'<div class="pin '+pinClass(l)+'"><span>'+pinText(l)+'</span></div>',
+      iconSize:[30,30],iconAnchor:[15,28]})});
+    mk.bindTooltip(esc(l.name));
+    mk.on("click",function(){ selectCard(l.id,true); });
+    mk.addTo(markerLayer); markers[l.id]=mk;
+  });
+}
+function selectCard(id,scroll){
+  document.querySelectorAll(".card.sel").forEach(function(c){ c.classList.remove("sel"); });
+  var el = document.querySelector('[data-card="'+CSS.escape(id)+'"]');
+  if(el){ el.classList.add("sel"); if(scroll) el.scrollIntoView({behavior:"smooth",block:"center"}); }
+}
+
+/* ============ 資料抓取：OSM Overpass ============ */
+var OVERPASS=["https://overpass-api.de/api/interpreter",
+              "https://overpass.kumi.systems/api/interpreter",
+              "https://overpass.private.coffee/api/interpreter"];
+function fetchTimeout(url,opts,ms){
+  return new Promise(function(res,rej){
+    var ctl=("AbortController" in window)?new AbortController():null;
+    var t=setTimeout(function(){ if(ctl)ctl.abort(); rej(new Error("timeout")); },ms);
+    if(ctl) opts.signal=ctl.signal;
+    fetch(url,opts).then(function(r){ clearTimeout(t); res(r); },function(e){ clearTimeout(t); rej(e); });
+  });
+}
+function overpassQuery(lat,lng,r){
+  return '[out:json][timeout:20];('+
+    'nwr["amenity"="parking"](around:'+r+','+lat+','+lng+');'+
+    'nwr["amenity"="charging_station"](around:'+r+','+lat+','+lng+');'+
+    'node["amenity"="parking_space"](around:'+r+','+lat+','+lng+');'+
+    ');out center tags 500;';
+}
+/* Overpass 主站忙碌時常要等很久；舊版逐一試備援、每站等 32 秒逾時，
+   最久要等約 96 秒，看起來就像搜不到。改成錯開並行：主站先查，
+   7 秒沒回來就同時查備援 1、14 秒再查備援 2，先成功者勝出、其餘中止。 */
+function fetchOSM(lat,lng,r){
+  var q=overpassQuery(lat,lng,r);
+  return new Promise(function(resolve,reject){
+    var settled=false, started=0, failed=0, lastErr=null, ctls=[];
+    function maybeReject(){
+      if(!settled && started>=OVERPASS.length && failed>=started){
+        settled=true;
+        reject(lastErr||new Error("overpass 全部失敗"));
+      }
+    }
+    function attempt(idx){
+      if(settled) return;
+      started++;
+      var ctl=("AbortController" in window)?new AbortController():null;
+      if(ctl) ctls.push(ctl);
+      var timer=setTimeout(function(){ if(ctl) ctl.abort(); },28000);
+      var opts={method:"POST",
+        headers:{"Content-Type":"application/x-www-form-urlencoded"},
+        body:"data="+encodeURIComponent(q)};
+      if(ctl) opts.signal=ctl.signal;
+      fetch(OVERPASS[idx],opts)
+      .then(function(resp){
+        if(!resp.ok) throw new Error("HTTP "+resp.status);
+        return resp.json();
+      })
+      .then(function(json){
+        clearTimeout(timer);
+        if(settled) return;
+        if(!json||!Array.isArray(json.elements)) throw new Error("回傳格式異常");
+        settled=true;
+        ctls.forEach(function(c){ try{ c.abort(); }catch(e){} });
+        resolve(json);
+      })
+      .catch(function(e){
+        clearTimeout(timer);
+        if(settled) return;
+        failed++; lastErr=e;
+        /* 還沒啟動的備援立刻補上，不必等排程 */
+        if(started<OVERPASS.length) attempt(started);
+        maybeReject();
+      });
+    }
+    attempt(0);
+    setTimeout(function(){ if(started<2) attempt(1); },7000);
+    setTimeout(function(){ if(started<3) attempt(2); },14000);
+  });
+}
+function socketsFromTags(t){
+  var found=[];
+  CONNECTORS.forEach(function(c){
+    c.osm.forEach(function(k){
+      var v=t["socket:"+k];
+      if(v!=null && v!=="0" && v!=="no" && found.indexOf(c.id)<0) found.push(c.id);
+    });
+  });
+  return found;
+}
+/* 費率文字解析：涵蓋 OSM charge 標籤與臺北市 PAYEX 的常見寫法。
+   解析不出每小時價格就回傳 null（標「費率未標示」），不猜價；
+   計次、月租等非每小時計費不換算。機車費率不當汽車費率；
+   平日／假日等多段費率取最低的每小時價供篩選與排序。 */
+function normalizeRateText(text){
+  return String(text)
+    .replace(/[０-９]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-0xFEE0); })
+    .replace(/／/g,"/").replace(/＄/g,"$")
+    .replace(/(\d),(?=\d)/g,"$1");
+}
+function collectRates(s){
+  var out=[];
+  function scan(re,fn){ var m; re.lastIndex=0;
+    while((m=re.exec(s))!==null){ var v=fn(m); if(v!=null&&isFinite(v)&&v>=0) out.push(v); } }
+  scan(/每半小時\s*(\d+(?:\.\d+)?)\s*元/g,function(m){ return parseFloat(m[1])*2; });
+  scan(/(\d+(?:\.\d+)?)\s*元\s*\/\s*半小時/g,function(m){ return parseFloat(m[1])*2; });
+  scan(/半小時\s*(\d+(?:\.\d+)?)\s*元/g,function(m){ return parseFloat(m[1])*2; });
+  scan(/(\d+(?:\.\d+)?)\s*(?:元|TWD|NT\$)?\s*\/\s*(\d+(?:\.\d+)?)\s*(?:分鐘|minutes?|mins?)(?![a-z])/gi,
+    function(m){ var n=parseFloat(m[2]); return n>0?parseFloat(m[1])*60/n:null; });
+  scan(/每\s*(\d+(?:\.\d+)?)\s*分鐘\s*(\d+(?:\.\d+)?)\s*元/g,
+    function(m){ var n=parseFloat(m[1]); return n>0?parseFloat(m[2])*60/n:null; });
+  scan(/(\d+(?:\.\d+)?)\s*元\s*\/\s*(?:小時|時)/g,function(m){ return parseFloat(m[1]); });
+  scan(/每(?:小時|時)\s*(\d+(?:\.\d+)?)\s*元/g,function(m){ return parseFloat(m[1]); });
+  scan(/(\d+(?:\.\d+)?)\s*(?:TWD|NT\$|元)?\s*\/\s*(?:hour|hr|h)\b/gi,function(m){ return parseFloat(m[1]); });
+  scan(/(?:NT\$|TWD|\$)\s*(\d+(?:\.\d+)?)\s*(?:\/|per\s+)(?:hour|hr|h)\b/gi,function(m){ return parseFloat(m[1]); });
+  return out;
+}
+function cleanRateText(text){
+  var s=normalizeRateText(text);
+  var car=s.search(/小型車|小客車|汽車/);
+  if(car>=0){
+    var sub=s.slice(car).replace(/機車[^，,；;。\n]*/g,"");
+    if(collectRates(sub).length) return sub;
+  }
+  return s.replace(/機車[^，,；;。\n]*/g,"");
+}
+function parseHourly(text){
+  if(!text) return null;
+  var raw=normalizeRateText(text).trim();
+  if(/^(免費|free|no fee|0)$/i.test(raw)) return 0;
+  var s=cleanRateText(raw);
+  var rates=collectRates(s);
+  if(rates.length) return Math.min.apply(null,rates);
+  var m=s.match(/計時[^0-9]{0,12}(\d+(?:\.\d+)?)\s*元/);
+  return m?parseFloat(m[1]):null;
+}
+function parseCap(text){
+  if(!text) return null;
+  var s=cleanRateText(text);
+  var m=s.match(/(?:最高收費|收費上限|每日最高|當日最高|單日上限|最高|上限|封頂)[^0-9]{0,10}(\d+(?:\.\d+)?)\s*元/) ||
+        s.match(/(\d+(?:\.\d+)?)\s*元\s*\/\s*(?:日|天)/) ||
+        s.match(/max(?:imum)?[^0-9]{0,10}(\d+(?:\.\d+)?)\s*(?:TWD|NT\$|元)/i);
+  return m?parseFloat(m[1]):null;
+}
+/* OSM fee / charge 標籤 → 費率資訊 */
+function feeInfo(t){
+  var charge=t.charge||t["fee:amount"]||t["parking:charge"]||null;
+  if(charge){
+    var h=parseHourly(charge);
+    if(h!=null) return {feeText:String(charge),hourly:h,cap:parseCap(charge)};
+    if(t.fee!=="no") return {feeText:String(charge),hourly:null,cap:parseCap(charge)};
+  }
+  if(t.fee==="no") return {feeText:"免費",hourly:0,cap:null};
+  if(t.fee==="yes") return {feeText:"收費（金額未標示）",hourly:null,cap:null};
+  return {feeText:null,hourly:null,cap:null};
+}
+/* 有效每小時費率：優先用費率原文重新解析（舊收藏也受惠），解析不出才用存的數字 */
+function effectiveHourly(l){
+  if(l.feeText){ var p=parseHourly(l.feeText); if(p!=null) return p; }
+  return l.hourly!=null?l.hourly:null;
+}
+function hasHourly(l){ return effectiveHourly(l)!=null; }
+function hasRateText(l){
+  return hasHourly(l) ||
+    (!!l.feeText && l.feeText!=="收費（金額未標示）" && /[\d]|免費/.test(l.feeText));
+}
+function osmToLots(data){
+  var out=[], spaces=[];
+  (data.elements||[]).forEach(function(e){
+    var t=e.tags||{};
+    var lat=e.lat!=null?e.lat:(e.center&&e.center.lat);
+    var lng=e.lon!=null?e.lon:(e.center&&e.center.lon);
+    if(lat==null||lng==null) return;
+    if(t.amenity==="parking_space"){ spaces.push({lat:lat,lng:lng,t:t}); return; }
+    var isCharge = t.amenity==="charging_station";
+    var parkingKind = t.parking||"";
+    var isStreet = parkingKind==="street_side"||parkingKind==="lane";
+    var name = t["name:zh"]||t.name||t.operator||t.brand||
+      (isCharge?"充電站（未命名）":isStreet?"路邊停車格（未命名）":"停車場（未命名）");
+    var addr=[t["addr:city"],t["addr:district"],t["addr:street"],t["addr:housenumber"]]
+      .filter(Boolean).join("");
+    var fee = feeInfo(t);
+    var socks = socketsFromTags(t);
+    out.push({
+      id:"osm:"+e.type+":"+e.id, name:name, lat:lat, lng:lng,
+      type:isCharge?"charge":isStreet?"street":"lot",
+      indoor:["underground","multi-storey","rooftop"].indexOf(parkingKind)>=0||t.building==="parking",
+      address:addr||null,
+      feeText:fee.feeText, hourly:fee.hourly, cap:fee.cap,
+      hours:t.opening_hours==="24/7"?"24 小時":(t.opening_hours||null),
+      h24:t.opening_hours==="24/7",
+      total:t.capacity?parseInt(t.capacity,10):null,
+      avail:null, availStale:false,
+      hasCharge:isCharge||socks.length>0||!!t["capacity:charging"],
+      chargeCount:t["capacity:charging"]?parseInt(t["capacity:charging"],10):(t.capacity&&isCharge?parseInt(t.capacity,10):null),
+      sockets:socks, operator:t.operator||t.brand||null,
+      source:"OpenStreetMap"
+    });
+  });
+  /* 路邊單格聚合成一筆（約 60 公尺內算同一段） */
+  var groups={};
+  spaces.forEach(function(s){
+    var k=Math.round(s.lat/0.0006)+"_"+Math.round(s.lng/0.0006);
+    if(!groups[k]) groups[k]={lat:0,lng:0,n:0,t:s.t};
+    groups[k].lat+=s.lat; groups[k].lng+=s.lng; groups[k].n++;
+  });
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k], t=g.t, fee=feeInfo(t);
+    out.push({
+      id:"osm:space:"+k, name:"路邊車格"+(t["addr:street"]?"（"+t["addr:street"]+"）":""),
+      lat:g.lat/g.n, lng:g.lng/g.n, type:"street", indoor:false,
+      address:t["addr:street"]||null,
+      feeText:fee.feeText,
+      hourly:fee.hourly, cap:fee.cap,
+      hours:t.opening_hours==="24/7"?"24 小時":(t.opening_hours||null),
+      h24:t.opening_hours==="24/7", total:g.n, avail:null, availStale:false,
+      hasCharge:false, chargeCount:null, sockets:[], operator:null,
+      source:"OpenStreetMap", streetCount:g.n
+    });
+  });
+  return out;
+}
+
+/* ============ 資料抓取：臺北市停管處（XML 即時版） ============ */
+var TAIPEI_DESC="https://tcgbusfs.blob.core.windows.net/blobtcmsv/TCMSV_alldesc.xml";
+var TAIPEI_AVAIL="https://tcgbusfs.blob.core.windows.net/blobtcmsv/TCMSV_allavailable.xml";
+function inTaipei(lat,lng){ return lat>24.94&&lat<25.23&&lng>121.44&&lng<121.68; }
+function xmlText(el,tag){ var n=el.getElementsByTagName(tag)[0]; return n?n.textContent.trim():""; }
+function fetchTaipei(){
+  if(taipeiCache && Date.now()-taipeiCache.at<120000) return Promise.resolve(taipeiCache);
+  return Promise.all([
+    fetchTimeout(TAIPEI_DESC,{},30000).then(function(r){ if(!r.ok)throw new Error("desc "+r.status); return r.text(); }),
+    fetchTimeout(TAIPEI_AVAIL,{},30000).then(function(r){ if(!r.ok)throw new Error("avail "+r.status); return r.text(); })
+  ]).then(function(txts){
+    var dp=new DOMParser();
+    var desc=dp.parseFromString(txts[0],"text/xml");
+    var avail=dp.parseFromString(txts[1],"text/xml");
+    var availMap={}, chargeAvail={};
+    Array.prototype.forEach.call(avail.getElementsByTagName("PARK"),function(p){
+      var id=xmlText(p,"ID"), a=parseInt(xmlText(p,"AVAILABLECAR"),10);
+      availMap[id]=(isNaN(a)||a<0)?null:a;
+      var st=p.getElementsByTagName("spot_status"), free=0, tot=0;
+      Array.prototype.forEach.call(st,function(s){ tot++; if(/待機|空閒|可用/.test(s.textContent)) free++; });
+      if(tot) chargeAvail[id]={free:free,total:tot};
+    });
+    var lots=[];
+    Array.prototype.forEach.call(desc.getElementsByTagName("PARK"),function(p){
+      var id=xmlText(p,"ID");
+      var xc=p.getElementsByTagName("Xcod")[0], yc=p.getElementsByTagName("Ycod")[0];
+      if(!xc||!yc) return;
+      var lat=parseFloat(xc.textContent), lng=parseFloat(yc.textContent);
+      if(isNaN(lat)||isNaN(lng)) return;
+      var name=xmlText(p,"NAME"), pay=xmlText(p,"PAYEX"), svc=xmlText(p,"SERVICETIME");
+      var chg=parseInt(xmlText(p,"ChargingStation"),10);
+      lots.push({
+        id:"tpe:"+id, name:name, lat:lat, lng:lng, type:"lot",
+        indoor:/地下|立體/.test(name+xmlText(p,"ADDRESS")),
+        address:(xmlText(p,"AREA")||"")+xmlText(p,"ADDRESS")||null,
+        feeText:pay||null, hourly:parseHourly(pay), cap:parseCap(pay),
+        hours:svc==="00:00:00-23:59:59"?"24 小時":(svc||null),
+        h24:svc==="00:00:00-23:59:59",
+        total:parseInt(xmlText(p,"TOTALCAR"),10)||null,
+        avail:(id in availMap)?availMap[id]:null, availStale:false,
+        hasCharge:chg>0, chargeCount:chg>0?chg:null,
+        chargeFree:chargeAvail[id]?chargeAvail[id].free:null,
+        sockets:[], operator:xmlText(p,"TYPE2")||null,
+        tel:xmlText(p,"TEL")||null,
+        source:"臺北市停管處開放資料"
+      });
+    });
+    var upd=xmlText(avail.documentElement,"UPDATETIME");
+    taipeiCache={at:Date.now(),lots:lots,updateTime:upd,
+      updateDate:upd?new Date(upd.replace(" CST"," +0800")):null};
+    return taipeiCache;
+  });
+}
+
+/* ============ 查詢主流程 ============ */
+function setStatus(html){ $("status").innerHTML=html; }
+var RADIUS_STEPS=[500,1000,2000,3000,5000];
+function nextRadius(r){
+  for(var i=0;i<RADIUS_STEPS.length;i++) if(RADIUS_STEPS[i]>r) return RADIUS_STEPS[i];
+  return null;
+}
+/* 上次成功查詢的快取：即時查詢失敗時先顯示舊資料（標明時間），不讓整頁空白 */
+function saveOsmCache(r){
+  try{
+    localStorage.setItem("ztcw:osm:last",JSON.stringify(
+      {at:Date.now(),lat:center.lat,lng:center.lng,label:center.label,r:r,lots:baseLots}));
+  }catch(e){}
+}
+function loadOsmCache(r){
+  var c=store("ztcw:osm:last");
+  if(!c||!c.lots||!c.lots.length) return null;
+  if(Date.now()-c.at>7*24*3600*1000) return null;
+  if(distM(center.lat,center.lng,c.lat,c.lng)>r) return null;
+  var lots2=c.lots.filter(function(l){
+    return distM(center.lat,center.lng,l.lat,l.lng)<=r+150; })
+    .map(function(l){ var copy=Object.assign({},l);
+      if(copy.avail!=null) copy.availStale=true; return copy; });
+  return lots2.length?{at:c.at,lots:lots2}:null;
+}
+function queryErrorHTML(reason){
+  var r=parseInt($("radiusSel").value,10), nr=nextRadius(r);
+  var keys=(typeof tdxKeys==="function")?tdxKeys():null;
+  return '<div class="empty"><b>附近查不到停車位資料</b>'+esc(reason)+
+    '<div class="btnrow">'+
+    '<button class="btn" type="button" id="retryBtn">重新查詢</button>'+
+    (nr?'<button class="btn ghost" type="button" id="widenBtn2">放大到 '+fmtDist(nr)+' 再查</button>':"")+
+    (keys&&keys.id
+      ?'<button class="btn ghost" type="button" id="errTdxBtn">用 TDX 更新全台費率</button>'
+      :'<button class="btn ghost" type="button" id="errTdxBtn">設定 TDX 金鑰補資料</button>')+
+    "</div></div>";
+}
+function bindQueryErrorButtons(){
+  var rb=$("retryBtn"); if(rb) rb.addEventListener("click",function(){ runQuery(); });
+  var wb=$("widenBtn2");
+  if(wb) wb.addEventListener("click",function(){
+    var nr=nextRadius(parseInt($("radiusSel").value,10));
+    if(nr){ $("radiusSel").value=String(nr); runQuery(); }
+  });
+  var tb=$("errTdxBtn");
+  if(tb) tb.addEventListener("click",function(){
+    var keys=tdxKeys();
+    if(keys&&keys.id) startTdxAllUpdate({auto:false});
+    else switchView("set");
+  });
+}
+function runQuery(){
+  var seq=++querySeq, r=parseInt($("radiusSel").value,10);
+  setStatus('<span class="spin"></span>查詢「'+esc(center.label)+'」周邊 '+fmtDist(r)+' 的停車位…');
+  $("listEmpty").innerHTML="";
+  var jobs=[fetchOSM(center.lat,center.lng,r).then(function(d){
+      return {osm:osmToLots(d), osmTime:d.osm3s&&d.osm3s.timestamp_osm_base};
+    },function(e){ return {osmError:e}; })];
+  if(inTaipei(center.lat,center.lng)){
+    jobs.push(fetchTaipei().then(function(t){ return {taipei:t}; },
+      function(e){ return {taipeiError:e}; }));
+  }
+  Promise.all(jobs).then(function(res){
+    if(seq!==querySeq) return;
+    var osmRes=res[0], tpRes=res[1]||{};
+    var merged=[], sources=[];
+    var tpLots=[];
+    if(tpRes.taipei){
+      var stale = tpRes.taipei.updateDate &&
+        (Date.now()-tpRes.taipei.updateDate.getTime()>3*3600*1000);
+      tpLots=tpRes.taipei.lots.filter(function(l){
+        return distM(center.lat,center.lng,l.lat,l.lng)<=r; });
+      tpLots.forEach(function(l){ l.availStale=!!stale; });
+      merged=merged.concat(tpLots);
+      sources.push("臺北市停管處即時空位（資料時間 "+esc(tpRes.taipei.updateTime||"未標示")+
+        (stale?"，<b>已逾時，空位僅供參考</b>":"")+"）");
+    } else if(tpRes.taipeiError){
+      sources.push("臺北市即時空位抓取失敗，本次只有 OpenStreetMap 位置資料");
+    }
+    if(osmRes.osm){
+      osmRes.osm.forEach(function(l){
+        if(distM(center.lat,center.lng,l.lat,l.lng)>r+150) return;
+        /* 與臺北官方資料重複的 OSM 停車場：把充電接頭資訊併過去後捨棄 */
+        var dup=null;
+        for(var i=0;i<tpLots.length;i++){
+          if(l.type==="lot"&&distM(l.lat,l.lng,tpLots[i].lat,tpLots[i].lng)<60){ dup=tpLots[i]; break; }
+        }
+        if(dup){
+          if(l.sockets.length){ dup.sockets=l.sockets; dup.hasCharge=true; }
+          return;
+        }
+        /* 充電站若就在某停車場旁，併入該場並保留獨立一筆供導航 */
+        merged.push(l);
+      });
+      /* 充電站接頭併到 80 公尺內的停車場 */
+      merged.filter(function(l){return l.type==="charge"&&l.sockets.length;}).forEach(function(cs){
+        merged.forEach(function(l){
+          if(l.type==="lot"&&distM(cs.lat,cs.lng,l.lat,l.lng)<80){
+            cs.sockets.forEach(function(s){ if(l.sockets.indexOf(s)<0)l.sockets.push(s); });
+            l.hasCharge=true;
+          }
+        });
+      });
+      sources.push("OpenStreetMap（全台停車場／路邊車格／充電站位置"+
+        (osmRes.osmTime?"，圖資時間 "+esc(osmRes.osmTime.replace("T"," ").replace("Z"," UTC")):"")+"）");
+    }
+    baseLots=merged;
+    baseLots.forEach(function(l){ l.dist=distM(center.lat,center.lng,l.lat,l.lng); });
+    applyTdxToBase();           /* 只套用本機快取，不在這裡呼叫 TDX API */
+    lastSources=sources;
+    queryWarning="";
+    if(osmRes.osm && baseLots.length) saveOsmCache(r);
+    if(!osmRes.osm && !tpRes.taipei){
+      /* 即時來源全失敗：先用 TDX 快取／上次查詢快取，絕不把已有資料清掉變空白 */
+      var errTxt="OpenStreetMap 查詢失敗（"+(osmRes.osmError&&osmRes.osmError.message||"網路問題")+
+        "），可能是網路或開放資料服務忙碌。";
+      if(lots.length){
+        queryWarning=errTxt+"下方先顯示本機 TDX 快取的停車場，費率與位置以快取更新日為準。";
+        lastSources=["交通部 TDX 本機快取"];
+        renderList();
+        return;
+      }
+      var cached=loadOsmCache(r);
+      if(cached){
+        baseLots=cached.lots;
+        baseLots.forEach(function(l){ l.dist=distM(center.lat,center.lng,l.lat,l.lng); });
+        applyTdxToBase();
+        queryWarning=errTxt+"下方顯示 "+fmtDateTime(cached.at)+" 上次成功查詢的快取，可能不是最新。";
+        lastSources=["上次查詢快取（"+fmtDateTime(cached.at)+"）"];
+        renderList();
+        return;
+      }
+      setStatus('<span class="err">資料抓取失敗。</span>'+esc(errTxt)+
+        "可以重新查詢、放大範圍，或先手動選縣市再查；填了 TDX 金鑰並更新全台費率後，TDX 快取也能當附近清單來源。");
+      lots=[]; baseLots=[];
+      $("list").innerHTML="";
+      $("listEmpty").innerHTML=queryErrorHTML("沒有放假資料充數。網路恢復後再查一次，或用下方選項換個方式找。");
+      bindQueryErrorButtons();
+      drawMarkers([]);
+      return;
+    }
+    if(!osmRes.osm){
+      queryWarning="OpenStreetMap 查詢失敗，本次清單只有臺北市官方資料與 TDX 快取，可能不完整。";
+    }
+    /* 查無任何停車場：自動放大範圍再查，不讓用戶對著空清單 */
+    if(!lots.length && !suppressAutoExpand){
+      var nr=nextRadius(r);
+      if(nr){
+        autoExpandNote="「"+center.label+"」周邊 "+fmtDist(r)+" 內查無停車場，已自動放大到 "+fmtDist(nr)+" 再查。";
+        $("radiusSel").value=String(nr);
+        toast(autoExpandNote);
+        runQuery();
+        return;
+      }
+    }
+    renderList();
+  });
+}
+
+/* ============ 篩選 / 排序 / 渲染 ============ */
+function connCompat(l){
+  /* 回傳 'yes' 相容 / 'unknown' 未標示 / 'no' 已知不相容 */
+  if(!myConns.length) return "unknown";
+  if(!l.sockets.length) return "unknown";
+  return l.sockets.some(function(s){ return myConns.indexOf(s)>=0; }) ? "yes" : "no";
+}
+function passOtherFilters(l){
+  if(filters.avail && !(l.avail!=null && l.avail>0 && !l.availStale)) return false;
+  if(filters.h24 && !l.h24) return false;
+  if(filters.indoor && !l.indoor) return false;
+  if(filters.street && l.type!=="street") return false;
+  if(filters.charge){
+    if(!(l.hasCharge||l.type==="charge")) return false;
+    if(myConns.length && connCompat(l)==="no") return false;
+  }
+  return true;
+}
+function priceMatch(l){
+  var h=effectiveHourly(l);
+  if(priceRange==="all") return true;
+  if(h==null) return false;
+  if(priceRange==="free") return h===0;
+  if(priceRange==="le30") return h>0 && h<=30;
+  if(priceRange==="31-50") return h>30 && h<=50;
+  if(priceRange==="51-80") return h>50 && h<=80;
+  if(priceRange==="gt80") return h>80;
+  return true;
+}
+function applyFilters(list){
+  return list.filter(function(l){
+    if(!passOtherFilters(l)) return false;
+    if(onlyRated && !hasRateText(l)) return false;
+    if(priceRange!=="all" && !priceMatch(l)){
+      /* 無每小時費率者：預設隱藏，用戶開啟 showUnknownRate 才顯示 */
+      if(!(showUnknownRate && !hasHourly(l))) return false;
+    }
+    return true;
+  });
+}
+function clearAllFilters(){
+  filters={avail:false,h24:false,indoor:false,street:false,charge:false};
+  priceRange="all"; onlyRated=false; showUnknownRate=false;
+  $("filterChips").querySelectorAll("[data-f]").forEach(function(b){
+    b.setAttribute("aria-pressed","false"); });
+  $("priceChips").querySelectorAll("[data-price]").forEach(function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-price")==="all")); });
+  syncRateChips();
+  updateFilterSummaries();
+  if(lots.length) renderList();
+}
+var FILTER_LABELS={avail:"有空位",h24:"24 小時",indoor:"室內／地下",street:"路邊車格",charge:"充電車位"};
+var PRICE_LABELS={all:"全部價格",free:"免費",le30:"30 元／時以下","31-50":"31–50 元／時","51-80":"51–80 元／時",gt80:"80 元／時以上"};
+function updateFilterSummaries(){
+  var on=Object.keys(FILTER_LABELS).filter(function(k){ return filters[k]; })
+    .map(function(k){ return FILTER_LABELS[k]; });
+  var fs=$("filterSummary");
+  if(fs) fs.textContent=on.length?("已選："+on.join("、")):"未選條件";
+  var ps=$("priceSummary");
+  if(ps){
+    var parts=[PRICE_LABELS[priceRange]||"全部價格"];
+    if(onlyRated) parts.push("只顯示有費率");
+    if(showUnknownRate) parts.push("含無費率");
+    ps.textContent=parts.join("・");
+  }
+}
+function sortList(list){
+  var mode=$("sortSel").value;
+  var arr=list.slice();
+  arr.sort(function(a,b){
+    if(filters.charge && myConns.length){
+      var ca=connCompat(a)==="yes"?0:1, cb=connCompat(b)==="yes"?0:1;
+      if(ca!==cb) return ca-cb;
+    }
+    if(mode==="price"){
+      /* 有每小時費率的依價格排（免費最前），無費率的排最後 */
+      var ha=effectiveHourly(a), hb=effectiveHourly(b);
+      var pa=ha==null?1e9:ha, pb=hb==null?1e9:hb;
+      if(pa!==pb) return pa-pb;
+    }else if(mode==="avail"){
+      var aa=a.avail==null?-1:a.avail, ab=b.avail==null?-1:b.avail;
+      if(aa!==ab) return ab-aa;
+    }
+    return a.dist-b.dist;
+  });
+  return arr;
+}
+function availBadge(l){
+  if(l.type==="charge"){
+    return '<span class="badge charge">充電站'+(l.chargeCount?"・"+l.chargeCount+" 槍":"")+'</span>';
+  }
+  if(l.avail==null) return '<span class="badge unknown">無即時空位資料</span>';
+  if(l.availStale) return '<span class="badge unknown">空位資料已逾時（上次 '+l.avail+' 格）</span>';
+  var cls=l.avail<=0?"bad":(l.avail<=5||(l.total&&l.avail/l.total<0.1))?"warn":"ok";
+  var txt=l.avail<=0?"已滿":("剩 "+l.avail+" 格");
+  return '<span class="badge '+cls+'">'+txt+(l.total?"／共 "+l.total+" 格":"")+'</span>';
+}
+function chargeBadge(l){
+  if(!(l.hasCharge||l.type==="charge")) return "";
+  var names=l.sockets.map(function(id){
+    var c=CONNECTORS.filter(function(x){return x.id===id;})[0]; return c?c.label:id; });
+  var extra=(l.chargeCount?"充電格 "+l.chargeCount+" 格":"充電車位")+
+    (l.chargeFree!=null?"・目前待機 "+l.chargeFree+" 槍":"");
+  if(!names.length) return '<span class="badge charge">'+esc(extra)+'・接頭型式未標示</span>';
+  var compat=myConns.length?connCompat(l):null;
+  var tag=compat==="yes"?"・與你的型號相容":compat==="no"?"・與你的型號不相容":"";
+  return '<span class="badge charge">'+esc(extra)+"・"+esc(names.join("、"))+esc(tag)+'</span>';
+}
+function isFav(id){ return favs.some(function(f){ return f.id===id; }); }
+function cardHTML(l){
+  var typeTxt=l.type==="charge"?"充電站":l.type==="street"?"路邊車格":(l.indoor?"室內／地下停車場":"停車場");
+  var hRate=effectiveHourly(l);
+  var price;
+  if(hRate!=null){
+    price=hRate===0?"<b>免費</b>":("<b>"+hRate+" 元／時</b>"+(l.cap?"・上限 "+l.cap+" 元":""));
+  }else if(l.feeText==="收費（金額未標示）"){
+    price="收費，金額未標示（來源未提供）";
+  }else if(l.feeText){
+    price=esc(l.feeText.length>60?l.feeText.slice(0,60)+"…":l.feeText)+
+      (/\d/.test(l.feeText)?"（非每小時計費，未列入價格篩選）":"");
+  }else{
+    price="費率未標示（來源未提供，不是免費）";
+  }
+  var meta=[];
+  meta.push("<b>"+fmtDist(l.dist)+"</b>・步行約 "+walkMin(l.dist)+" 分鐘");
+  if(l.address) meta.push(esc(l.address));
+  meta.push("費率："+price);
+  if(l.feeText&&hRate!=null&&hRate>0&&l.feeText.length>14)
+    meta.push('<span title="'+esc(l.feeText)+'">'+esc(l.feeText.slice(0,72))+(l.feeText.length>72?"…":"")+"</span>");
+  meta.push("營業時間："+(l.hours?esc(l.hours):"未標示"));
+  if(l.total&&l.avail==null) meta.push("總車位約 "+l.total+" 格（無即時空位）");
+  if(l.streetCount) meta.push("此路段約 "+l.streetCount+" 格（OSM 標示）");
+  if(l.operator) meta.push("經營："+esc(l.operator));
+  if(l.tel) meta.push("電話："+esc(l.tel));
+  if(l.tdxAt) meta.push("費率來源：交通部 TDX，更新於 "+esc(fmtDate(l.tdxAt)));
+  meta.push("來源："+esc(l.source));
+  var fav=isFav(l.id);
+  return '<article class="card" data-card="'+esc(l.id)+'">'+
+    "<h3>"+esc(l.name)+"</h3>"+
+    '<div class="badges"><span class="badge type">'+typeTxt+"</span>"+availBadge(l)+chargeBadge(l)+"</div>"+
+    '<p class="meta">'+meta.join("<br>")+"</p>"+
+    '<div class="actions">'+
+      '<a class="act-nav" href="'+navUrl(l.lat,l.lng)+'" target="_blank" rel="noopener">一鍵導航</a>'+
+      '<button type="button" class="act-fav'+(fav?" on":"")+'" data-fav="'+esc(l.id)+'">'+(fav?"★ 已收藏":"☆ 收藏")+"</button>"+
+      '<button type="button" class="act-spot" data-spot="'+esc(l.id)+'">停這裡・記車位</button>'+
+    "</div></article>";
+}
+function renderList(){
+  var list=sortList(applyFilters(lots));
+  var when=new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"});
+  var anyAvail=lots.some(function(l){ return l.avail!=null&&!l.availStale; });
+  var base=lots.filter(passOtherFilters);
+  var hiddenNoRate=0, includedNoRate=0, hiddenLabel="無每小時費率資料";
+  if(priceRange!=="all" && !showUnknownRate){
+    hiddenNoRate=base.filter(function(l){ return !hasHourly(l); }).length;
+  }else if(priceRange!=="all" && showUnknownRate){
+    includedNoRate=list.filter(function(l){ return !hasHourly(l); }).length;
+  }else if(onlyRated){
+    hiddenNoRate=base.filter(function(l){ return !hasRateText(l); }).length;
+    hiddenLabel="無費率資料";
+  }
+  var withHourly=lots.filter(hasHourly).length;
+  setStatus((isAllTaiwan()?"<b>全台模式</b>：以「"+esc(center.label)+"」為中心跨縣市搜尋附近停車場，TDX 費率合併全部已快取縣市。"+
+      (centerFromUser?"":"尚未定位或搜尋地點，目前先以此為中心；按「定位找車位」或輸入地點可換中心。")+"<br>":"")+
+    (queryWarning?'<span class="err">'+esc(queryWarning)+"</span><br>":"")+
+    (autoExpandNote?esc(autoExpandNote)+"<br>":"")+
+    "「<b>"+esc(center.label)+"</b>」周邊找到 <b>"+lots.length+"</b> 處"+
+    (list.length!==lots.length?"，篩選後 <b>"+list.length+"</b> 處":"")+
+    (hiddenNoRate?"（另有 <b>"+hiddenNoRate+"</b> 處"+hiddenLabel+"，已隱藏）":"")+
+    (includedNoRate?"（含 <b>"+includedNoRate+"</b> 處無每小時費率資料，未依價格篩選）":"")+
+    "・查詢時間 "+when+"<br>"+
+    (lots.length&&withHourly<lots.length?
+      "費率覆蓋：<b>"+withHourly+"／"+lots.length+"</b> 處有每小時費率；其餘來源未提供，標「費率未標示」，不是免費。<br>":"")+
+    "資料來源："+lastSources.join("；")+
+    (lastTdxStats&&lastTdxStats.cached?
+      "<br>TDX 費率快取（已快取 "+lastTdxStats.cachedCities+" 縣市"+
+      (lastTdxStats.at?"，目前縣市更新於 "+fmtDate(lastTdxStats.at):"")+
+      (lastTdxStats.fresh?"，30 天內直接用快取、不打 API":"，已超過 30 天，將自動更新或可在設定手動更新")+
+      "）：補上 "+lastTdxStats.filled+" 處費率"+
+      (lastTdxStats.added?"、新增 "+lastTdxStats.added+" 處 TDX 停車場":"")+"。":"")+
+    (anyAvail?"":"<br>此區目前沒有接上即時空位資料，空位欄位一律標示無資料，不會捏造數字。"));
+  renderTdxRow();
+  $("list").innerHTML=list.slice(0,80).map(cardHTML).join("");
+  if(list.length){ $("listEmpty").innerHTML=""; }
+  else if(lots.length){
+    var nr2=nextRadius(parseInt($("radiusSel").value,10));
+    $("listEmpty").innerHTML=
+      '<div class="empty"><b>篩選後沒有符合的停車位</b>'+
+      ((priceRange!=="all"||onlyRated)?
+        "附近共有 "+lots.length+" 處，但價格／費率篩選把全部濾掉了。試著放寬價格區間、開啟「價格篩選時也顯示無費率資料」，或放大搜尋範圍。":
+        "附近共有 "+lots.length+" 處，但目前篩選條件把全部濾掉了。試著取消部分篩選，或放大搜尋範圍。")+
+      '<div class="btnrow"><button class="btn" type="button" id="clearFilterBtn">清除全部篩選</button>'+
+      (nr2?'<button class="btn ghost" type="button" id="widenBtn">放大到 '+fmtDist(nr2)+' 再查</button>':"")+
+      "</div></div>";
+    $("clearFilterBtn").addEventListener("click",clearAllFilters);
+    var wb=$("widenBtn");
+    if(wb) wb.addEventListener("click",function(){
+      $("radiusSel").value=String(nr2); runQuery(); });
+  }else{
+    $("listEmpty").innerHTML=queryErrorHTML(
+      "OpenStreetMap 在這一帶可能還沒標停車場，TDX 快取也沒有附近的場。試著放大範圍、換個地點、用上方搜尋輸入地址，或更新全台 TDX 費率後再查。");
+    bindQueryErrorButtons();
+  }
+  drawMarkers(list);
+  bindCardButtons($("list"));
+}
+function findLot(id){
+  return lots.filter(function(l){return l.id===id;})[0] ||
+         favs.filter(function(f){return f.id===id;})[0] || null;
+}
+function bindCardButtons(root){
+  root.querySelectorAll("[data-fav]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var l=findLot(b.getAttribute("data-fav")); if(!l) return;
+      if(isFav(l.id)){ favs=favs.filter(function(f){return f.id!==l.id;}); toast("已取消收藏"); }
+      else{
+        favs.unshift({id:l.id,name:l.name,lat:l.lat,lng:l.lng,type:l.type,indoor:l.indoor,
+          address:l.address,feeText:l.feeText,hourly:l.hourly,cap:l.cap,hours:l.hours,
+          h24:l.h24,total:l.total,hasCharge:l.hasCharge,chargeCount:l.chargeCount,
+          sockets:l.sockets,operator:l.operator,source:l.source,tdxAt:l.tdxAt||null,dist:0});
+        toast("已收藏「"+l.name+"」");
+      }
+      store("ztcw:favs",favs); renderList(); renderFavs();
+    });
+  });
+  root.querySelectorAll("[data-spot]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var l=findLot(b.getAttribute("data-spot")); if(!l) return;
+      spotDraft=l;
+      $("spotName").value=l.name;
+      var hr=effectiveHourly(l);
+      if(hr!=null&&hr>0) $("spotRate").value=hr;
+      $("spotLocNote").textContent="將記錄「"+l.name+"」的位置，回來可一鍵導航找車。資料只存在這台裝置。";
+      switchView("spot");
+      toast("填樓層和車位號碼，停好按儲存");
+    });
+  });
+  root.querySelectorAll(".card").forEach(function(c){
+    c.addEventListener("click",function(e){
+      if(e.target.closest("a,button")) return;
+      var l=findLot(c.getAttribute("data-card")); if(!l) return;
+      selectCard(l.id,false);
+      if(map) map.panTo([l.lat,l.lng]);
+    });
+  });
+}
+
+/* ============ 收藏 ============ */
+function renderFavs(){
+  var list=favs.map(function(f){
+    var copy=Object.assign({},f);
+    copy.dist=myPos?distM(myPos.lat,myPos.lng,f.lat,f.lng):distM(center.lat,center.lng,f.lat,f.lng);
+    copy.avail=null; copy.availStale=false;
+    return copy;
+  });
+  $("favList").innerHTML=list.map(cardHTML).join("");
+  $("favEmpty").innerHTML=list.length?"":'<div class="empty"><b>還沒有收藏</b>在「附近」清單點停車場的「☆ 收藏」，常用地點就會存在這裡。</div>';
+  bindCardButtons($("favList"));
+}
+
+/* ============ 記車位 ============ */
+var spotTimer=null;
+function renderSpot(){
+  var s=store("ztcw:spot"), box=$("savedSpot");
+  clearInterval(spotTimer);
+  if(!s){ box.innerHTML='<div class="empty"><b>還沒記車位</b>停好車後填下方表單，或在停車場卡片點「停這裡・記車位」。</div>'; return; }
+  function draw(){
+    var mins=Math.max(0,Math.round((Date.now()-s.at)/60000));
+    var dur=mins<60?mins+" 分鐘":Math.floor(mins/60)+" 小時 "+(mins%60)+" 分";
+    var fee=s.rate?("・估計停車費約 "+Math.ceil(Math.max(mins,1)/60)*s.rate+" 元（"+s.rate+" 元／時，未計上限與優惠）"):"";
+    box.innerHTML='<div class="panel savedspot">'+
+      "<h3 style='margin:0;font-size:17px'>"+esc(s.name||"我的車位")+"</h3>"+
+      '<div class="badges">'+(s.floor?'<span class="badge type">樓層 '+esc(s.floor)+"</span>":"")+
+      (s.no?'<span class="badge type">車位 '+esc(s.no)+"</span>":"")+"</div>"+
+      '<p class="meta" style="font-size:13.5px;color:var(--muted);line-height:1.65;margin-top:8px">'+
+      "停車時間："+new Date(s.at).toLocaleString("zh-TW")+"<br>已停 <b>"+dur+"</b>"+esc(fee)+
+      (s.note?"<br>備註："+esc(s.note):"")+"</p>"+
+      (s.photo?'<img src="'+s.photo+'" alt="停車位置照片">':"")+
+      '<div class="actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">'+
+      (s.lat!=null?'<a class="act-nav" style="min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:9px;font-weight:700;text-decoration:none" href="'+navUrl(s.lat,s.lng,"walking")+'" target="_blank" rel="noopener">導航找車（步行）</a>':"")+
+      '<button type="button" class="btn ghost small" id="clearSpot">取車了，清除記錄</button>'+
+      "</div></div>";
+    $("clearSpot").addEventListener("click",function(){
+      store("ztcw:spot",null); spotDraft=null; renderSpot(); toast("已清除記車位");
+    });
+  }
+  draw();
+  spotTimer=setInterval(draw,60000);
+}
+function compressPhoto(file){
+  return new Promise(function(res){
+    if(!file){ res(null); return; }
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var scale=Math.min(1,900/Math.max(img.width,img.height));
+      var cv=document.createElement("canvas");
+      cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      URL.revokeObjectURL(url);
+      res(cv.toDataURL("image/jpeg",0.72));
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); res(null); };
+    img.src=url;
+  });
+}
+$("spotForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var file=$("spotPhoto").files[0];
+  compressPhoto(file).then(function(photo){
+    var loc=spotDraft?{lat:spotDraft.lat,lng:spotDraft.lng}
+      :(myPos?{lat:myPos.lat,lng:myPos.lng}:{lat:center.lat,lng:center.lng});
+    var s={name:$("spotName").value.trim(),floor:$("spotFloor").value.trim(),
+      no:$("spotNo").value.trim(),note:$("spotNote").value.trim(),
+      rate:parseFloat($("spotRate").value)||null,photo:photo,
+      lat:loc.lat,lng:loc.lng,at:Date.now()};
+    try{ localStorage.setItem("ztcw:spot",JSON.stringify(s)); }
+    catch(err){
+      s.photo=null;
+      try{ localStorage.setItem("ztcw:spot",JSON.stringify(s)); toast("照片太大存不下，已只存文字記錄"); }
+      catch(e2){ toast("儲存失敗：裝置空間不足"); return; }
+    }
+    renderSpot(); toast("記好了，回來點「導航找車」");
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+/* ============ 充電型號設定 ============ */
+function renderConns(){
+  $("connGrid").innerHTML=CONNECTORS.map(function(c){
+    var on=myConns.indexOf(c.id)>=0;
+    return '<button type="button" class="chip" data-conn="'+c.id+'" aria-pressed="'+on+'">'+esc(c.label)+"</button>";
+  }).join("");
+  $("connGrid").querySelectorAll("[data-conn]").forEach(function(b){
+    b.addEventListener("click",function(){
+      var id=b.getAttribute("data-conn");
+      if(myConns.indexOf(id)>=0) myConns=myConns.filter(function(x){return x!==id;});
+      else myConns.push(id);
+      store("ztcw:connectors",myConns);
+      renderConns(); if(lots.length) renderList();
+    });
+  });
+  var labels=myConns.map(function(id){
+    return CONNECTORS.filter(function(c){return c.id===id;})[0].label; });
+  $("connNote").textContent=myConns.length?
+    "目前常用型號："+labels.join("、")+"。台灣 Tesla 舊款多為 TPC、新款與他牌多為 CCS2，不確定就兩個都選，查到的充電站會標相容與否。":
+    "還沒選型號。台灣 Tesla 舊款多為 TPC、新款與他牌多為 CCS2，不確定就兩個都選。";
+  $("chargeChipSub").textContent=myConns.length?"（"+labels.join("・")+"）":"";
+}
+
+/* ============ TDX 費率補充（只用免費額度、只查基本資料） ============
+   設計原則：
+   - 只呼叫路外停車場基本資料 CarPark（靜態，含費率文字），不呼叫即時空位、不輪詢。
+   - 快取 30 天：平常只套用本機快取；超過 30 天（或從未更新）且已填金鑰時，
+     開啟程式會在背景自動更新全台一次（設定可關閉），也可手動「一次更新全台」。
+   - 全台更新依序查 22 縣市、自動排隊節流遵守每分鐘 4 次守門，顯示進度、可取消，
+     已查完的縣市立即快取；額度不足就停下並說明。
+   - 硬上限守門：依官網標準，基礎會員每月 3 點（官網約 3,000 次），本程式上限
+     2,500 次/月、80 次/日、4 次/分（官方 5 次/分），留安全 buffer，絕不超免費額度。換 Token 也計次。
+   - 金鑰與 Token 只存這台裝置 localStorage，不寫死在程式、不上傳任何伺服器。 */
+var TDX_CITY={
+  "臺北市":"Taipei","新北市":"NewTaipei","桃園市":"Taoyuan","臺中市":"Taichung",
+  "臺南市":"Tainan","高雄市":"Kaohsiung","基隆市":"Keelung","新竹市":"Hsinchu",
+  "新竹縣":"HsinchuCounty","苗栗縣":"MiaoliCounty","彰化縣":"ChanghuaCounty",
+  "南投縣":"NantouCounty","雲林縣":"YunlinCounty","嘉義市":"Chiayi",
+  "嘉義縣":"ChiayiCounty","屏東縣":"PingtungCounty","宜蘭縣":"YilanCounty",
+  "花蓮縣":"HualienCounty","臺東縣":"TaitungCounty","澎湖縣":"PenghuCounty",
+  "金門縣":"KinmenCounty","連江縣":"LienchiangCounty"
+};
+var TDX_TOKEN_URL="https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token";
+var TDX_API_BASE="https://tdx.transportdata.tw/api/basic/v1/Parking/OffStreet/CarPark/City/";
+var tdxBusy=false, tdxForceArmUntil=0, tdxForceArmCity="";
+var tdxQueue={running:false,cancelled:false,done:0,total:0,current:"",waiting:"",failed:[],auto:false};
+var tdxMemCache={};   /* localStorage 容量不足時，本次開啟期間仍保留快取 */
+
+/* --- 額度守門（純邏輯，可獨立測試） --- */
+/* TDX-QUOTA-BEGIN */
+var TDX_LIMITS={perMinute:4, perDay:80, perMonth:2500};
+var TDX_CACHE_TTL=30*24*3600*1000;   /* 費率快取 30 天，每月自動更新一次 */
+function tdxDayKey(now){ var d=new Date(now);
+  return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function tdxMonthKey(now){ var d=new Date(now);
+  return d.getFullYear()+"-"+(d.getMonth()+1); }
+function tdxUsageLoad(now){
+  var u=store("ztcw:tdx:usage")||{};
+  u.minute=(u.minute||[]).filter(function(t){ return now-t<60000; });
+  if(u.dayKey!==tdxDayKey(now)){ u.dayKey=tdxDayKey(now); u.day=0; }
+  if(u.monthKey!==tdxMonthKey(now)){ u.monthKey=tdxMonthKey(now); u.month=0; }
+  u.day=u.day||0; u.month=u.month||0; u.cooldownUntil=u.cooldownUntil||0;
+  return u;
+}
+function tdxUsageSave(u){ store("ztcw:tdx:usage",u); }
+/* 檢查接下來 need 次呼叫是否在免費額度內；不通過回傳原因與下次可查時間 */
+function tdxCheck(now,need){
+  need=need||1;
+  var u=tdxUsageLoad(now);
+  var snap={minute:u.minute.length,day:u.day,month:u.month,cooldownUntil:u.cooldownUntil};
+  if(u.cooldownUntil>now)
+    return {ok:false,reason:"冷卻中（上次查詢失敗後至少等 1 分鐘，避免重試轟炸）",
+      nextAt:u.cooldownUntil,usage:snap};
+  if(u.minute.length+need>TDX_LIMITS.perMinute)
+    return {ok:false,reason:"已達本程式每分鐘上限 "+TDX_LIMITS.perMinute+" 次（TDX 免費上限 5 次／分）",
+      nextAt:(u.minute[0]||now)+60000,usage:snap};
+  if(u.day+need>TDX_LIMITS.perDay)
+    return {ok:false,reason:"已達本程式每日上限 "+TDX_LIMITS.perDay+" 次",
+      nextAt:new Date(new Date(now).getFullYear(),new Date(now).getMonth(),new Date(now).getDate()+1).getTime(),
+      usage:snap};
+  if(u.month+need>TDX_LIMITS.perMonth)
+    return {ok:false,reason:"已達本程式每月上限 "+TDX_LIMITS.perMonth+" 次（官網基礎會員每月 3 點、約 3,000 次）",
+      nextAt:new Date(new Date(now).getFullYear(),new Date(now).getMonth()+1,1).getTime(),
+      usage:snap};
+  return {ok:true,usage:snap};
+}
+/* 實際送出呼叫前先扣額度；扣不到就不准送（不可繞過） */
+function tdxReserve(now){
+  var chk=tdxCheck(now,1);
+  if(!chk.ok) return chk;
+  var u=tdxUsageLoad(now);
+  u.minute.push(now); u.day++; u.month++;
+  tdxUsageSave(u);
+  return {ok:true,usage:{minute:u.minute.length,day:u.day,month:u.month,cooldownUntil:u.cooldownUntil}};
+}
+function tdxSetCooldown(until){ var u=tdxUsageLoad(Date.now());
+  u.cooldownUntil=Math.max(u.cooldownUntil||0,until); tdxUsageSave(u); }
+function tdxCacheFresh(entry,now){
+  return !!(entry&&entry.at&&(now-entry.at)<TDX_CACHE_TTL);
+}
+/* 額度檢查不通過時：每分鐘／冷卻可以等（wait），每日／每月要停下（stop） */
+function tdxWaitDecision(chk,now){
+  if(chk.ok) return {action:"go",waitMs:0};
+  var u=chk.usage;
+  if(u.day>=TDX_LIMITS.perDay||u.month>=TDX_LIMITS.perMonth)
+    return {action:"stop",waitMs:0,reason:chk.reason,nextAt:chk.nextAt};
+  return {action:"wait",waitMs:Math.max(0,(chk.nextAt||now)-now)+250,
+    reason:chk.reason,nextAt:chk.nextAt};
+}
+/* 哪些縣市到期要更新：entries=[{zh,code,at}]，at 為空或超過 30 天就算到期 */
+function tdxDueCities(entries,now){
+  return entries.filter(function(e){ return !e.at||(now-e.at)>=TDX_CACHE_TTL; });
+}
+function tdxNextAutoAt(lastFullAt){
+  return lastFullAt?lastFullAt+TDX_CACHE_TTL:null;
+}
+/* TDX-QUOTA-END */
+
+function tdxKeys(){ return store("ztcw:tdx:keys"); }
+function currentTdxCity(){
+  var zh=null;
+  if(TDX_CITY[center.label]) zh=center.label;
+  else{
+    var best=1e18;
+    CITIES.forEach(function(c){
+      var d=distM(center.lat,center.lng,c[1],c[2]);
+      if(d<best){ best=d; zh=c[0]; }
+    });
+  }
+  return {zh:zh,code:TDX_CITY[zh]};
+}
+function tdxAllCities(){
+  return CITIES.map(function(c){ return {zh:c[0],code:TDX_CITY[c[0]]}; });
+}
+function tdxCacheGet(code){
+  return tdxMemCache[code]||store("ztcw:tdx:cache:"+code);
+}
+function tdxCacheSet(code,entry){
+  tdxMemCache[code]=entry;
+  try{ localStorage.setItem("ztcw:tdx:cache:"+code,JSON.stringify(entry)); return true; }
+  catch(e){
+    /* 容量不足：去掉地址／說明再試一次（費率與座標保留） */
+    var slim={at:entry.at,cityZh:entry.cityZh,code:entry.code,
+      lots:entry.lots.map(function(l){
+        return {id:l.id,name:l.name,lat:l.lat,lng:l.lng,feeText:l.feeText,
+          total:l.total,ev:l.ev}; })};
+    try{ localStorage.setItem("ztcw:tdx:cache:"+code,JSON.stringify(slim)); return true; }
+    catch(e2){ return false; }
+  }
+}
+function tdxCityEntries(){
+  return tdxAllCities().map(function(c){
+    var e=tdxCacheGet(c.code);
+    return {zh:c.zh,code:c.code,at:e?e.at:null,count:e&&e.lots?e.lots.length:0};
+  });
+}
+function tdxAutoEnabled(){ return store("ztcw:tdx:auto")!==false; }
+function tdxLastFullAt(){ return store("ztcw:tdx:lastFullAt"); }
+function normName(s){
+  return String(s||"").replace(/\s+/g,"").replace(/台/g,"臺")
+    .replace(/[（）()【】\[\]・·\-—_]/g,"").replace(/停車場|停車塔|停車中心/g,"");
+}
+function parseTotalFromDesc(desc){
+  if(!desc) return null;
+  var m=String(desc).match(/(?:小型車|小客車|汽車)[^0-9]{0,10}(\d+)\s*(?:格|位|輛)/) ||
+        String(desc).match(/(?:總車位|車位總數|總格數)[^0-9]{0,6}(\d+)/);
+  return m?parseInt(m[1],10):null;
+}
+/* 把 TDX 快取合併進 baseLots 產生 lots；只讀本機快取，不打 API。
+   合併全部已快取縣市（不只判定到的單一縣市）：縣市邊界／判定錯誤時，
+   附近的 TDX 停車場才不會被漏掉。先用經緯度範圍粗篩，效能無虞。 */
+function applyTdxToBase(){
+  lots=baseLots.map(function(l){
+    var c=Object.assign({},l); c.sockets=(l.sockets||[]).slice(); return c;
+  });
+  var city=currentTdxCity(), now=Date.now();
+  var curCache=tdxCacheGet(city.code);
+  var cachedCities=0, allEntries=[];
+  tdxAllCities().forEach(function(c){
+    var cache=tdxCacheGet(c.code);
+    if(!cache||!cache.lots) return;
+    cachedCities++;
+    cache.lots.forEach(function(t){
+      allEntries.push({t:t,code:c.code,at:cache.at});
+    });
+  });
+  lastTdxStats={cityZh:city.zh,code:city.code,cached:cachedCities>0,
+    cachedCities:cachedCities,
+    fresh:tdxCacheFresh(curCache,now),
+    at:curCache?curCache.at:null,filled:0,added:0,
+    total:curCache&&curCache.lots?curCache.lots.length:0};
+  if(!allEntries.length) return lastTdxStats;
+  var r=parseInt($("radiusSel").value,10);
+  var dLat=(r+600)/111000;
+  var dLng=(r+600)/(111000*Math.max(0.3,Math.cos(center.lat*Math.PI/180)));
+  var near=allEntries.filter(function(e){
+    return e.t.lat!=null&&e.t.lng!=null&&
+      Math.abs(e.t.lat-center.lat)<=dLat&&Math.abs(e.t.lng-center.lng)<=dLng;
+  });
+  var used={};
+  /* 有費率的先配對，避免無費率的重複筆佔走配對 */
+  near.sort(function(a,b){ return (b.t.feeText?1:0)-(a.t.feeText?1:0); });
+  near.forEach(function(e){
+    var t=e.t;
+    var tNorm=normName(t.name), best=null, bestScore=1e18;
+    lots.forEach(function(l){
+      if(l.type!=="lot"||used[l.id]) return;
+      if(Math.abs(l.lat-t.lat)>0.004||Math.abs(l.lng-t.lng)>0.004) return;
+      var d=distM(t.lat,t.lng,l.lat,l.lng);
+      var lNorm=normName(l.name);
+      var nameHit=tNorm&&lNorm&&(tNorm===lNorm||
+        (tNorm.length>=3&&lNorm.indexOf(tNorm)>=0)||
+        (lNorm.length>=3&&tNorm.indexOf(lNorm)>=0));
+      var score=nameHit&&d<300?d-1000:(d<80?d:1e18);
+      if(score<bestScore){ bestScore=score; best=l; }
+    });
+    if(best&&bestScore<1e17){
+      used[best.id]=true;
+      var changed=false;
+      var tHourly=t.feeText?parseHourly(t.feeText):null;
+      var keepOfficial=best.source&&best.source.indexOf("臺北市停管處")>=0;
+      if(t.feeText&&!keepOfficial&&(tHourly!=null||effectiveHourly(best)==null)){
+        if(best.feeText!==t.feeText){ best.feeText=t.feeText; changed=true; }
+        if(tHourly!=null){ best.hourly=tHourly; best.cap=parseCap(t.feeText); }
+      }
+      if(!best.total){ var tot=t.total||parseTotalFromDesc(t.desc);
+        if(tot){ best.total=tot; changed=true; } }
+      if(t.ev&&!best.hasCharge){ best.hasCharge=true; changed=true; }
+      if(!best.address&&t.address){ best.address=t.address; changed=true; }
+      if(changed){ best.tdxAt=e.at; lastTdxStats.filled++; }
+      return;
+    }
+    var dist=distM(center.lat,center.lng,t.lat,t.lng);
+    if(dist<=r+150){
+      var tH=t.feeText?parseHourly(t.feeText):null;
+      lots.push({
+        id:"tdx:"+e.code+":"+(t.id||t.name), name:t.name, lat:t.lat, lng:t.lng,
+        type:"lot", indoor:/地下|立體/.test(t.name||""),
+        address:t.address||null,
+        feeText:t.feeText||null, hourly:tH, cap:t.feeText?parseCap(t.feeText):null,
+        hours:null, h24:false, total:t.total||parseTotalFromDesc(t.desc),
+        avail:null, availStale:false,
+        hasCharge:!!t.ev, chargeCount:null, sockets:[], operator:null,
+        source:"交通部 TDX（停車場基本資料）", tdxAt:e.at, dist:dist
+      });
+      lastTdxStats.added++;
+    }
+  });
+  return lastTdxStats;
+}
+/* TDX 回傳格式防禦性解析（陣列或 {CarParks:[...]} 包裝都接受） */
+function parseTdxCarParks(json){
+  var rows=Array.isArray(json)?json:(json&&(json.CarParks||json.CarPark||json.data))||[];
+  var out=[];
+  rows.forEach(function(p){
+    var name=(p.CarParkName&&(p.CarParkName.Zh_tw||p.CarParkName.Zh_TW))||
+      (typeof p.CarParkName==="string"?p.CarParkName:null)||p.Name||null;
+    var pos=p.CarParkPosition||p.Position||{};
+    var lat=parseFloat(pos.PositionLat!=null?pos.PositionLat:(p.Latitude!=null?p.Latitude:p.lat));
+    var lng=parseFloat(pos.PositionLon!=null?pos.PositionLon:(p.Longitude!=null?p.Longitude:p.lng));
+    if(!name||isNaN(lat)||isNaN(lng)) return;
+    var fee=p.FareDescription||p.Fare||null;
+    out.push({
+      id:p.CarParkID||p.ID||name, name:name,
+      lat:Math.round(lat*1e6)/1e6, lng:Math.round(lng*1e6)/1e6,
+      address:p.Address||null,
+      feeText:fee?String(fee).slice(0,300):null,
+      /* 說明文字很長，快取 22 縣市會爆容量；只留解析出的總格數 */
+      total:parseTotalFromDesc(p.Description),
+      ev:(p.EVRechargingAvailable===1||p.EVRechargingAvailable===true)
+    });
+  });
+  return out;
+}
+function countTdxRows(json){
+  var rows=Array.isArray(json)?json:(json&&(json.CarParks||json.CarPark||json.data))||[];
+  return rows.length;
+}
+function tdxMsg(text,cls){
+  var el=$("tdxMsg"); el.textContent=text||"";
+  el.className="tdxmsg"+(cls?" "+cls:"");
+}
+function renderTdxProgress(){
+  var q=tdxQueue, prog=$("tdxProg"), pill=$("tdxPill");
+  if(q.running){
+    prog.classList.add("on");
+    var pct=q.total?Math.round(q.done/q.total*100):0;
+    $("tdxProgBar").style.width=pct+"%";
+    $("tdxProgBarWrap").setAttribute("aria-valuenow",String(q.done));
+    $("tdxProgBarWrap").setAttribute("aria-valuemax",String(q.total||22));
+    $("tdxProgText").innerHTML="全台費率更新中：<b>"+q.done+"／"+q.total+" 縣市</b>"+
+      (q.current?"，正在查 "+esc(q.current):"")+
+      (q.waiting?"<br>"+esc(q.waiting):"")+
+      (q.failed.length?"<br>失敗："+esc(q.failed.join("、"))+"（會繼續查其他縣市）":"")+
+      "<br>背景排隊節流中（每分鐘最多 4 次，遵守免費額度），可以離開設定頁繼續找車位；已查完的縣市會先存好。";
+    $("tdxPillText").textContent="TDX 全台費率更新 "+q.done+"／"+q.total+
+      (q.current?"・"+q.current:"");
+    pill.classList.add("on");
+  }else{
+    prog.classList.remove("on");
+    pill.classList.remove("on");
+  }
+  var dis=q.running||tdxBusy;
+  $("tdxAllBtn").disabled=dis;
+  $("tdxAllBtn2").disabled=dis;
+  $("tdxUpdateBtn").disabled=dis;
+  $("tdxUpdateBtn2").disabled=dis;
+}
+function renderTdxPanel(){
+  var keys=tdxKeys(), city=currentTdxCity(), now=Date.now();
+  var chk=tdxCheck(now,1), u=chk.usage;
+  $("tdxQMin").textContent=u.minute+"／"+TDX_LIMITS.perMinute;
+  $("tdxQDay").textContent=u.day+"／"+TDX_LIMITS.perDay;
+  $("tdxQMonth").textContent=u.month+"／"+TDX_LIMITS.perMonth;
+  $("tdxQuotaNote").textContent=
+    "剩餘：本日 "+Math.max(0,TDX_LIMITS.perDay-u.day)+" 次、本月 "+Math.max(0,TDX_LIMITS.perMonth-u.month)+" 次。"+
+    (chk.ok?"目前可以查詢。":"目前不可查詢："+chk.reason+"，下次可查時間 "+fmtDateTime(chk.nextAt)+"。");
+  $("tdxKeyState").textContent=keys&&keys.id?
+    "金鑰狀態：已儲存（Client Id 開頭 "+String(keys.id).slice(0,4)+"…，只存在這台裝置）。費率快取 30 天，超過才會自動更新一次全台。":
+    "金鑰狀態：尚未設定。沒填也能正常用現有資料；填了之後可補全台費率。";
+  var entries=tdxCityEntries();
+  var cached=entries.filter(function(e){ return e.at; });
+  var due=tdxDueCities(entries,now);
+  $("tdxCacheInfo").textContent=(isAllTaiwan()?
+    "搜尋範圍：全台（依查詢中心判定最近縣市："+city.zh+"，TDX 費率合併全部已快取縣市）。":
+    "目前縣市（依查詢中心判定）："+city.zh+"。")+
+    (cached.length?
+      "已快取 "+cached.length+"／22 縣市（"+
+      cached.map(function(e){ return e.zh+" "+e.count+" 處・"+fmtDate(e.at); }).join("；")+"）。":
+      "尚無費率快取。")+
+    (due.length?"待更新："+due.map(function(e){ return e.zh; }).join("、")+"。":"全台費率都在 30 天內。");
+  var autoOn=tdxAutoEnabled(), lastFull=tdxLastFullAt(), nextAuto=tdxNextAutoAt(lastFull);
+  $("tdxAutoInfo").textContent=
+    "每月自動更新："+(autoOn?"開啟":"關閉")+"。"+
+    (lastFull?"上次全台更新："+fmtDate(lastFull)+"；下次預計自動更新："+fmtDate(nextAuto)+"（開啟程式時在背景查，不打擾操作）。":
+      "尚未完成過全台更新"+(keys&&keys.id&&autoOn?"，開啟程式時會自動在背景更新。":"。"))+
+    (!keys||!keys.id?"（需先填金鑰）":"");
+  var tg=$("tdxAutoToggle");
+  tg.setAttribute("aria-pressed",String(autoOn));
+  tg.textContent="每月自動更新："+(autoOn?"開":"關");
+  $("tdxUpdateBtn").textContent="更新"+city.zh+"費率（TDX）";
+  renderTdxProgress();
+  renderTdxRow();
+}
+function renderTdxRow(){
+  var el=$("tdxRowText"); if(!el) return;
+  var keys=tdxKeys(), city=currentTdxCity(), cache=tdxCacheGet(city.code);
+  var btn=$("tdxUpdateBtn2");
+  if(tdxQueue.running){
+    el.textContent="TDX 全台費率背景更新中："+tdxQueue.done+"／"+tdxQueue.total+" 縣市"+
+      (tdxQueue.current?"，正在查 "+tdxQueue.current:"")+"。查完的縣市會即時補進清單。";
+    btn.textContent="更新費率（TDX）";
+    return;
+  }
+  if(cache&&cache.lots&&cache.lots.length){
+    var entries=tdxCityEntries(), cachedN=entries.filter(function(e){return e.at;}).length;
+    el.textContent="TDX 費率："+(isAllTaiwan()?"全台模式，合併全部已快取縣市；最近縣市 ":"")+city.zh+"已快取 "+cache.lots.length+" 處（更新於 "+
+      fmtDate(cache.at)+(tdxCacheFresh(cache,Date.now())?"，30 天內不重查":"，已超過 30 天，將自動更新")+
+      "），全台已快取 "+cachedN+"／22 縣市。只查基本資料／費率，不查即時空位。";
+    btn.textContent="更新費率（TDX）";
+  }else if(keys&&keys.id){
+    el.textContent="TDX 費率：金鑰已設定，"+city.zh+"尚未查詢。按「一次更新全台費率」背景排隊查 22 縣市（約 23 次呼叫、約 6 分鐘，快取 30 天）。";
+    btn.textContent="用 TDX 查"+city.zh+"費率";
+  }else{
+    el.textContent="TDX 費率補充：尚未設定金鑰（選用，不影響現有查詢）。到「設定」填自己的免費金鑰，可補上缺的費率。";
+    btn.textContent="設定 TDX 金鑰";
+  }
+}
+function tdxFail(msg,cooldownMs){
+  tdxSetCooldown(Date.now()+(cooldownMs||60000));
+  tdxMsg(msg+" 已進入冷卻，至少 1 分鐘內不會再呼叫 TDX。","err");
+  toast(msg);
+  renderTdxPanel();
+}
+/* ---- TDX API 共用層：所有呼叫都先過額度守門，扣不到就不送 ---- */
+function tdxErr(kind,message,status){
+  var e=new Error(message); e.kind=kind; e.status=status||null; return e;
+}
+function sleepMs(ms){ return new Promise(function(res){ setTimeout(res,ms); }); }
+/* 扣一次額度。wait=true 時每分鐘／冷卻限制會排隊等（全台更新用），
+   每日／每月不足直接丟 quota 錯誤停下；wait=false 時任何限制都直接丟錯。 */
+async function tdxReserveOrWait(wait,cancelObj,onWait){
+  while(true){
+    if(cancelObj&&cancelObj.cancelled) throw tdxErr("cancelled","已取消更新");
+    var now=Date.now(), chk=tdxCheck(now,1);
+    if(chk.ok){
+      var r=tdxReserve(now);
+      if(r.ok) return;
+      chk=r;
+    }
+    var dec=tdxWaitDecision(chk,now);
+    if(!wait||dec.action==="stop")
+      throw tdxErr("quota","TDX 免費額度守門擋下查詢："+chk.reason+
+        "。下次可查時間："+fmtDateTime(chk.nextAt)+"。");
+    var remain=Math.ceil(dec.waitMs/1000);
+    if(onWait) onWait("額度節流等待中（每分鐘最多 4 次）：約 "+remain+" 秒後繼續…");
+    await sleepMs(Math.min(1000,dec.waitMs));
+  }
+}
+async function tdxFetchToken(keys,wait,cancelObj,onWait){
+  var token=store("ztcw:tdx:token");
+  if(token&&token.value&&token.expiresAt>Date.now()) return token.value;
+  await tdxReserveOrWait(wait,cancelObj,onWait);
+  var resp;
+  try{
+    resp=await fetchTimeout(TDX_TOKEN_URL,{method:"POST",
+      headers:{"Content-Type":"application/x-www-form-urlencoded"},
+      body:"grant_type=client_credentials&client_id="+encodeURIComponent(keys.id)+
+           "&client_secret="+encodeURIComponent(keys.secret)},20000);
+  }catch(e){
+    if(e&&e.kind) throw e;
+    throw tdxErr("network","TDX 連不上（換 Token 失敗）：可能是網路問題。請確認網路與金鑰後再試。");
+  }
+  if(resp.status===400||resp.status===401||resp.status===403)
+    throw tdxErr("auth","TDX 金鑰錯誤（HTTP "+resp.status+"）：Client Id／Client Secret 不正確，請到 TDX 會員中心確認後重新貼上。",resp.status);
+  if(resp.status===429)
+    throw tdxErr("rate","TDX 換 Token 太頻繁（HTTP 429），請稍後再試。",429);
+  if(!resp.ok)
+    throw tdxErr("http","TDX 換 Token 失敗（HTTP "+resp.status+"），服務可能忙碌。",resp.status);
+  var j=await resp.json().catch(function(){ return null; });
+  if(!j||!j.access_token) throw tdxErr("auth","TDX 沒有回傳 Token，請確認金鑰後再試。");
+  var ttl=(parseInt(j.expires_in,10)||86400)-300;
+  if(ttl<60) ttl=60;
+  store("ztcw:tdx:token",{value:j.access_token,expiresAt:Date.now()+ttl*1000});
+  return j.access_token;
+}
+/* 查單一縣市全部停車場（分頁 $top=1000，避免單次筆數上限出錯） */
+async function tdxFetchCity(code,token,wait,cancelObj,onWait){
+  var all=[], skip=0, page=0;
+  while(page<5){
+    await tdxReserveOrWait(wait,cancelObj,onWait);
+    var resp;
+    try{
+      resp=await fetchTimeout(TDX_API_BASE+code+"?$top=1000&$skip="+skip+"&$format=JSON",
+        {headers:{"Authorization":"Bearer "+token,"Accept":"application/json"}},30000);
+    }catch(e){
+      if(e&&e.kind) throw e;
+      throw tdxErr("network","TDX 查詢連不上：可能是網路問題。請確認網路後再試。");
+    }
+    if(resp.status===401||resp.status===403){
+      store("ztcw:tdx:token",null);
+      throw tdxErr("auth","TDX 拒絕查詢（HTTP "+resp.status+"）：Token 無效或金鑰權限不足，請確認 Client Id／Secret 是否正確。",resp.status);
+    }
+    if(resp.status===429)
+      throw tdxErr("rate","TDX 回覆額度超限（HTTP 429）：免費額度每分鐘 5 次，請稍後再查。",429);
+    if(!resp.ok)
+      throw tdxErr("http","TDX 查詢失敗（HTTP "+resp.status+"），可能是該縣市尚未接入或服務忙碌。",resp.status);
+    var json=await resp.json().catch(function(){ return null; });
+    if(!json) throw tdxErr("http","TDX 回傳格式異常，請稍後再試。");
+    all=all.concat(parseTdxCarParks(json));
+    if(countTdxRows(json)<1000) break;
+    skip+=1000; page++;
+  }
+  return all;
+}
+function tdxRefreshListAfterCache(){
+  applyTdxToBase();
+  if(baseLots.length||lots.length) renderList();
+  else renderTdxRow();
+}
+/* ---- 手動更新目前縣市（即時查，不排隊等節流） ---- */
+async function updateTdxRates(){
+  if(tdxBusy||tdxQueue.running) return;
+  var keys=tdxKeys(), city=currentTdxCity();
+  if(!keys||!keys.id||!keys.secret){
+    switchView("set");
+    tdxMsg("先填入你的 TDX Client Id／Client Secret 並儲存，儲存後會自動開始全台費率更新。申請步驟在上方。","");
+    setTimeout(function(){ $("tdxId").focus(); },80);
+    return;
+  }
+  var cache=tdxCacheGet(city.code), now=Date.now();
+  if(tdxCacheFresh(cache,now)&&!(tdxForceArmCity===city.code&&now<tdxForceArmUntil)){
+    tdxForceArmCity=city.code; tdxForceArmUntil=now+15000;
+    var m=city.zh+"費率快取仍在 30 天內（更新於 "+fmtDate(cache.at)+
+      "），不用重查、不消耗額度。真的要重查，15 秒內再按一次更新。";
+    tdxMsg(m,"ok"); toast(m); renderTdxPanel();
+    return;
+  }
+  tdxForceArmUntil=0;
+  tdxBusy=true; renderTdxProgress();
+  tdxMsg("查詢 "+city.zh+" 停車場基本資料／費率中…（只查這一次，不查即時空位）","");
+  try{
+    var token=await tdxFetchToken(keys,false,null,null);
+    var lots2=await tdxFetchCity(city.code,token,false,null,null);
+    var entry={at:Date.now(),cityZh:city.zh,code:city.code,lots:lots2};
+    var saved=tdxCacheSet(city.code,entry);
+    var stats=applyTdxToBase();
+    if(baseLots.length||lots.length) renderList();
+    var okm=lots2.length?
+      "已更新 "+city.zh+" 費率：TDX 共 "+lots2.length+" 處，補上 "+stats.filled+
+      " 處費率"+(stats.added?"、新增 "+stats.added+" 處停車場":"")+
+      "。"+(saved?"快取 30 天，期間不重查。":"裝置空間不足，快取存不下，本次仍已套用。"):
+      city.zh+"查無 TDX 停車場基本資料（該縣市可能尚未接入），已記錄查詢時間，維持現有資料。";
+    tdxMsg(okm,"ok"); toast(okm);
+  }catch(e){
+    if(e.kind==="quota"){ tdxMsg(e.message,"err"); toast(e.message); }
+    else if(e.kind==="rate") tdxFail(e.message,5*60000);
+    else tdxFail(e.message||"TDX 查詢失敗。");
+  }finally{
+    tdxBusy=false; renderTdxPanel();
+  }
+}
+/* ---- 一次更新全台：依序查 22 縣市，排隊節流、可取消 ---- */
+async function startTdxAllUpdate(opts){
+  opts=opts||{};
+  if(tdxQueue.running||tdxBusy) return;
+  var keys=tdxKeys();
+  if(!keys||!keys.id||!keys.secret){
+    if(!opts.auto){
+      switchView("set");
+      tdxMsg("先填入你的 TDX Client Id／Client Secret 並儲存，儲存後會自動開始全台費率更新。申請步驟在上方。","");
+      setTimeout(function(){ $("tdxId").focus(); },80);
+    }
+    return;
+  }
+  var now=Date.now();
+  var cities=tdxAllCities();
+  /* 目前縣市排第一，附近費率先補好 */
+  var cur=currentTdxCity();
+  cities.sort(function(a,b){
+    return (a.code===cur.code?-1:0)-(b.code===cur.code?-1:0); });
+  if(opts.onlyDue){
+    var dueCodes={};
+    tdxDueCities(tdxCityEntries(),now).forEach(function(e){ dueCodes[e.code]=true; });
+    cities=cities.filter(function(c){ return dueCodes[c.code]; });
+    if(!cities.length){ renderTdxPanel(); return; }
+  }
+  var chk=tdxCheck(now,1);
+  if(chk.usage.day>=TDX_LIMITS.perDay||chk.usage.month>=TDX_LIMITS.perMonth){
+    var qm="TDX 免費額度不足，無法更新全台費率：本日已用 "+chk.usage.day+"／"+TDX_LIMITS.perDay+
+      "、本月已用 "+chk.usage.month+"／"+TDX_LIMITS.perMonth+
+      "。下次可查時間："+fmtDateTime(chk.nextAt)+"。已快取的費率仍可正常使用。";
+    if(!opts.auto){ tdxMsg(qm,"err"); toast(qm); }
+    renderTdxPanel();
+    return;
+  }
+  tdxQueue={running:true,cancelled:false,done:0,total:cities.length,
+    current:"",waiting:"",failed:[],auto:!!opts.auto};
+  var q=tdxQueue;
+  renderTdxPanel();
+  var startMsg=(opts.auto?"費率已超過 30 天，背景自動更新全台費率":"開始一次更新全台費率")+
+    "：共 "+cities.length+" 縣市，排隊節流約需 "+
+    Math.max(1,Math.ceil((cities.length+1)/TDX_LIMITS.perMinute))+
+    " 分鐘，可在設定頁取消，不影響找車位。";
+  tdxMsg(startMsg,"");
+  toast(startMsg);
+  var stopped="", authRetried=false, netFails=0;
+  function onWait(txt){
+    if(q.waiting!==txt){ q.waiting=txt; renderTdxProgress(); }
+  }
+  for(var i=0;i<cities.length;i++){
+    if(q.cancelled){ stopped="cancelled"; break; }
+    var city=cities[i];
+    q.current=city.zh; q.waiting="";
+    renderTdxProgress(); renderTdxRow();
+    try{
+      var token=await tdxFetchToken(keys,true,q,onWait);
+      q.waiting=""; renderTdxProgress();
+      var lots2=await tdxFetchCity(city.code,token,true,q,onWait);
+      tdxCacheSet(city.code,{at:Date.now(),cityZh:city.zh,code:city.code,lots:lots2});
+      netFails=0;
+      q.done++;
+      tdxRefreshListAfterCache();
+    }catch(e){
+      if(e.kind==="cancelled"){ stopped="cancelled"; break; }
+      if(e.kind==="quota"){ stopped="quota"; q.stopMsg=e.message; break; }
+      if(e.kind==="rate"){
+        tdxSetCooldown(Date.now()+5*60000);
+        stopped="rate"; q.stopMsg=e.message; break;
+      }
+      if(e.kind==="auth"&&!authRetried){
+        /* Token 可能剛過期：清掉重換一次，同一縣市重試 */
+        authRetried=true; store("ztcw:tdx:token",null); i--; continue;
+      }
+      if(e.kind==="auth"){ stopped="auth"; q.stopMsg=e.message; break; }
+      /* 單一縣市失敗不拖垮全台：記錄後繼續查其他縣市 */
+      q.failed.push(city.zh);
+      q.done++;
+      if(e.kind==="network"){
+        netFails++;
+        if(netFails>=3){ stopped="network"; q.stopMsg="連續 3 個縣市連不上 TDX，先停下避免浪費額度，請確認網路後再更新。"; break; }
+      }
+    }
+    q.waiting="";
+    renderTdxProgress(); renderTdxPanel();
+  }
+  q.running=false; q.current=""; q.waiting="";
+  var remaining=q.total-q.done;
+  var allFresh=tdxDueCities(tdxCityEntries(),Date.now()).length===0;
+  if(allFresh&&!q.failed.length&&!stopped) store("ztcw:tdx:lastFullAt",Date.now());
+  var endMsg;
+  if(stopped==="cancelled")
+    endMsg="已取消全台費率更新：完成 "+q.done+"／"+q.total+" 縣市並已存好快取"+
+      (remaining>0?"，剩下 "+remaining+" 縣市之後可再按「一次更新全台費率」補查。":"。");
+  else if(stopped==="quota")
+    endMsg="額度不足先停下：完成 "+q.done+"／"+q.total+" 縣市並已存好。"+(q.stopMsg||"")+
+      "額度恢復後開啟程式會自動補查到期縣市。";
+  else if(stopped==="rate")
+    endMsg="TDX 回覆額度超限先停下：完成 "+q.done+"／"+q.total+" 縣市並已存好。"+(q.stopMsg||"");
+  else if(stopped==="auth")
+    endMsg="金鑰或權限有問題先停下：完成 "+q.done+"／"+q.total+" 縣市。"+(q.stopMsg||"");
+  else if(stopped==="network")
+    endMsg="網路問題先停下：完成 "+q.done+"／"+q.total+" 縣市並已存好。"+(q.stopMsg||"");
+  else
+    endMsg="全台費率更新完成："+q.done+"／"+q.total+" 縣市"+
+      (q.failed.length?"，失敗 "+q.failed.join("、")+"（下次開啟會自動補查）":"")+
+      "。快取 30 天，下次預計自動更新："+
+      fmtDate(tdxNextAutoAt(tdxLastFullAt())||(Date.now()+TDX_CACHE_TTL))+"。";
+  tdxMsg(endMsg,stopped&&stopped!=="cancelled"?"err":"ok");
+  toast(endMsg);
+  tdxRefreshListAfterCache();
+  renderTdxPanel();
+}
+function cancelTdxAllUpdate(){
+  if(!tdxQueue.running) return;
+  tdxQueue.cancelled=true;
+  tdxQueue.waiting="取消中…";
+  renderTdxProgress();
+}
+/* 每月自動更新：開啟程式／存好金鑰／打開開關時檢查，到期才在背景查 */
+function maybeAutoTdxUpdate(){
+  if(tdxQueue.running||tdxBusy) return;
+  if(!tdxAutoEnabled()) return;
+  var keys=tdxKeys();
+  if(!keys||!keys.id||!keys.secret) return;
+  var due=tdxDueCities(tdxCityEntries(),Date.now());
+  if(!due.length) return;
+  var chk=tdxCheck(Date.now(),1);
+  if(chk.usage.day>=TDX_LIMITS.perDay||chk.usage.month>=TDX_LIMITS.perMonth) return;
+  startTdxAllUpdate({auto:true,onlyDue:true});
+}
+$("tdxForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var id=$("tdxId").value.trim(), secret=$("tdxSecret").value.trim();
+  if(!id||!secret){ tdxMsg("Client Id 和 Client Secret 都要填，才能儲存。","err"); return; }
+  var old=tdxKeys();
+  store("ztcw:tdx:keys",{id:id,secret:secret});
+  if(!old||old.id!==id||old.secret!==secret) store("ztcw:tdx:token",null);
+  tdxMsg("金鑰已儲存（只存這台裝置）。費率快取 30 天；若尚未更新或已到期，現在會在背景自動更新全台一次。","ok");
+  toast("TDX 金鑰已儲存");
+  renderTdxPanel();
+  maybeAutoTdxUpdate();
+});
+$("tdxClearKeys").addEventListener("click",function(){
+  cancelTdxAllUpdate();
+  store("ztcw:tdx:keys",null); store("ztcw:tdx:token",null);
+  $("tdxId").value=""; $("tdxSecret").value="";
+  tdxMsg("金鑰與 Token 已清除。已快取的費率還在，可另外按「清除費率快取」。","ok");
+  toast("TDX 金鑰已清除"); renderTdxPanel();
+});
+$("tdxClearCache").addEventListener("click",function(){
+  try{
+    var rm=[];
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      if(k&&k.indexOf("ztcw:tdx:cache:")===0) rm.push(k);
+    }
+    rm.forEach(function(k){ localStorage.removeItem(k); });
+  }catch(e){}
+  tdxMemCache={};
+  store("ztcw:tdx:lastFullAt",null);
+  applyTdxToBase();
+  if(baseLots.length||lots.length) renderList();
+  tdxMsg("費率快取已清除，清單回到 OpenStreetMap／臺北市資料。下次開啟程式（或按一次更新全台）會重新查。","ok");
+  toast("TDX 費率快取已清除"); renderTdxPanel();
+});
+$("tdxUpdateBtn").addEventListener("click",updateTdxRates);
+$("tdxUpdateBtn2").addEventListener("click",updateTdxRates);
+$("tdxAllBtn").addEventListener("click",function(){ startTdxAllUpdate({auto:false}); });
+$("tdxAllBtn2").addEventListener("click",function(){ startTdxAllUpdate({auto:false}); });
+$("tdxCancelBtn").addEventListener("click",cancelTdxAllUpdate);
+$("tdxPillCancel").addEventListener("click",cancelTdxAllUpdate);
+$("tdxAutoToggle").addEventListener("click",function(){
+  var on=!tdxAutoEnabled();
+  store("ztcw:tdx:auto",on);
+  toast(on?"每月自動更新已開啟":"每月自動更新已關閉，改手動更新");
+  renderTdxPanel();
+  if(on) maybeAutoTdxUpdate();
+});
+
+/* ============ 定位 / 搜尋 / 縣市 ============ */
+function setCenter(lat,lng,label,fromUser){
+  center={lat:lat,lng:lng,label:label};
+  centerFromUser=!!fromUser;
+  autoExpandNote=""; queryWarning=""; suppressAutoExpand=false;
+  if(map) map.setView([lat,lng],15);
+  runQuery();
+}
+$("locateBtn").addEventListener("click",function(){
+  if(!navigator.geolocation){
+    toast("這台裝置不支援定位，請手動選縣市或輸入地點");
+    $("citySel").focus(); return;
+  }
+  var btn=$("locateBtn"); btn.disabled=true; btn.textContent="定位中…";
+  navigator.geolocation.getCurrentPosition(function(pos){
+    btn.disabled=false; btn.textContent="定位找車位";
+    myPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    setCenter(myPos.lat,myPos.lng,"我的位置",true);
+    toast("已定位，查詢附近停車位");
+  },function(err){
+    btn.disabled=false; btn.textContent="定位找車位";
+    toast("定位被拒絕或失敗，改用手動選縣市／輸入地點");
+    setStatus('<span class="err">定位失敗（'+esc(err.message||"使用者拒絕")+'）。</span>'+
+      "沒關係：用上方選單選縣市，或輸入地點關鍵字，一樣能查全台停車位。");
+    $("citySel").focus();
+  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+});
+function doSearch(){
+  var kw=$("kw").value.trim(); if(!kw){ toast("先輸入地點或地址"); return; }
+  var city=$("citySel").value;
+  setStatus('<span class="spin"></span>搜尋「'+esc(kw)+'」…');
+  var q=encodeURIComponent(city==="全台"?kw+" 台灣":kw+" "+city+" 台灣");
+  fetchTimeout("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tw&q="+q,
+    {headers:{"Accept":"application/json"}},15000)
+  .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); })
+  .then(function(rows){
+    if(!rows.length){
+      setStatus('<span class="err">找不到「'+esc(kw)+'」。</span>換個寫法試試，或先選縣市再搜尋；也可以直接點地圖附近的停車場。');
+      return;
+    }
+    setCenter(parseFloat(rows[0].lat),parseFloat(rows[0].lon),kw,true);
+  })
+  .catch(function(){
+    setStatus('<span class="err">地點搜尋失敗。</span>網路或搜尋服務忙碌，請稍後再試，或改選縣市查詢。');
+  });
+}
+$("searchBtn").addEventListener("click",doSearch);
+$("kw").addEventListener("keydown",function(e){ if(e.key==="Enter") doSearch(); });
+$("citySel").addEventListener("change",function(){
+  if($("citySel").value==="全台"){
+    store("ztcw:city","全台");
+    /* 全台：不搬中心，以目前定位／搜尋地點為中心跨縣市搜尋 */
+    if(centerFromUser){
+      toast("全台模式：以「"+center.label+"」為中心跨縣市搜尋");
+    }else{
+      toast("全台模式：請先定位或輸入地點，目前先以「"+center.label+"」為中心");
+      setTimeout(function(){ $("kw").focus(); },60);
+    }
+    autoExpandNote=""; queryWarning=""; suppressAutoExpand=false;
+    runQuery();
+    return;
+  }
+  var c=CITIES.filter(function(x){return x[0]===$("citySel").value;})[0];
+  if(c){ store("ztcw:city",c[0]); setCenter(c[1],c[2],c[0]); }
+});
+$("radiusSel").addEventListener("change",function(){
+  /* 用戶自己選的範圍就照用，不自動放大；查無時清單下方有放大按鈕 */
+  suppressAutoExpand=true; autoExpandNote="";
+  runQuery();
+});
+$("sortSel").addEventListener("change",function(){ if(lots.length) renderList(); });
+$("refreshBtn").addEventListener("click",function(){ taipeiCache=null; runQuery(); });
+$("filterChips").querySelectorAll("[data-f]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var f=b.getAttribute("data-f");
+    filters[f]=!filters[f];
+    b.setAttribute("aria-pressed",String(filters[f]));
+    if(f==="charge"&&filters[f]&&!myConns.length)
+      toast("還沒選充電型號，去「設定」選你的接頭");
+    updateFilterSummaries();
+    if(lots.length) renderList();
+  });
+});
+$("priceChips").querySelectorAll("[data-price]").forEach(function(b){
+  b.addEventListener("click",function(){
+    priceRange=b.getAttribute("data-price");
+    $("priceChips").querySelectorAll("[data-price]").forEach(function(x){
+      x.setAttribute("aria-pressed",String(x===b));
+    });
+    updateFilterSummaries();
+    if(lots.length) renderList();
+  });
+});
+function syncRateChips(){
+  $("rateChips").querySelectorAll("[data-rate]").forEach(function(x){
+    var on=x.getAttribute("data-rate")==="only"?onlyRated:showUnknownRate;
+    x.setAttribute("aria-pressed",String(on));
+  });
+}
+$("rateChips").querySelectorAll("[data-rate]").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(b.getAttribute("data-rate")==="only"){
+      onlyRated=!onlyRated;
+      if(onlyRated) showUnknownRate=false;
+    }else{
+      showUnknownRate=!showUnknownRate;
+      if(showUnknownRate) onlyRated=false;
+    }
+    syncRateChips();
+    updateFilterSummaries();
+    if(lots.length) renderList();
+  });
+});
+
+/* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
+/* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
+var CHANGELOG_VERSION="2026-12-25.1";
+function markChangelogRead(){
+  store("ztcw:changelogSeen",CHANGELOG_VERSION);
+  var d1=$("changelogDot"), d2=$("setTabDot");
+  if(d1) d1.hidden=true;
+  if(d2) d2.hidden=true;
+}
+function initInfoAndAccordions(){
+  var infoPrefs=store("ztcw:infoPrefs")||{};
+  document.querySelectorAll("[data-info-target]").forEach(function(btn){
+    var id=btn.getAttribute("data-info-target"), el=$(id);
+    if(!el) return;
+    var open=!!infoPrefs[id];            /* 預設收起，記住展開偏好 */
+    el.hidden=!open;
+    btn.setAttribute("aria-expanded",String(open));
+    btn.addEventListener("click",function(){
+      var nowOpen=el.hidden;
+      el.hidden=!nowOpen;
+      document.querySelectorAll('[data-info-target="'+id+'"]').forEach(function(b){
+        b.setAttribute("aria-expanded",String(nowOpen)); });
+      infoPrefs[id]=nowOpen;
+      store("ztcw:infoPrefs",infoPrefs);
+    });
+  });
+  var accPrefs=store("ztcw:accPrefs")||{};
+  document.querySelectorAll("[data-acc-target]").forEach(function(btn){
+    var id=btn.getAttribute("data-acc-target"), el=$(id);
+    if(!el) return;
+    var open=!!accPrefs[id];             /* 篩選／日誌預設收起 */
+    el.hidden=!open;
+    btn.setAttribute("aria-expanded",String(open));
+    if(id==="changelogBody"&&open) markChangelogRead();
+    btn.addEventListener("click",function(){
+      var nowOpen=el.hidden;
+      el.hidden=!nowOpen;
+      btn.setAttribute("aria-expanded",String(nowOpen));
+      accPrefs[id]=nowOpen;
+      store("ztcw:accPrefs",accPrefs);
+      if(id==="changelogBody"&&nowOpen) markChangelogRead();
+    });
+  });
+  if(store("ztcw:changelogSeen")!==CHANGELOG_VERSION){
+    var d1=$("changelogDot"), d2=$("setTabDot");
+    if(d1) d1.hidden=false;
+    if(d2) d2.hidden=false;
+  }
+}
+
+/* ============ 分頁切換 ============ */
+function switchView(name){
+  document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("on"); });
+  $("view-"+name).classList.add("on");
+  document.querySelectorAll("nav.tabs button").forEach(function(b){
+    b.setAttribute("aria-selected",String(b.getAttribute("data-view")===name));
+  });
+  if(name==="fav") renderFavs();
+  if(name==="spot") renderSpot();
+  if(name==="set") renderTdxPanel();
+  if(name==="near"&&map) setTimeout(function(){ map.invalidateSize(); },60);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("nav.tabs button").forEach(function(b){
+  b.addEventListener("click",function(){ switchView(b.getAttribute("data-view")); });
+});
+
+/* ============ 啟動 ============ */
+(function init(){
+  var sel=$("citySel");
+  sel.innerHTML='<option value="全台">全台</option>'+
+    CITIES.map(function(c){ return '<option value="'+c[0]+'">'+c[0]+"</option>"; }).join("");
+  var savedCity=store("ztcw:city")||"高雄市";
+  sel.value=savedCity;
+  var c=CITIES.filter(function(x){return x[0]===savedCity;})[0]||CITIES[5];
+  center={lat:c[1],lng:c[2],label:c[0]};
+  initMap();
+  initInfoAndAccordions();
+  updateFilterSummaries();
+  renderConns();
+  renderFavs();
+  renderSpot();
+  var tk=tdxKeys();
+  if(tk){ $("tdxId").value=tk.id||""; $("tdxSecret").value=tk.secret||""; }
+  renderTdxPanel();
+  setInterval(function(){ renderTdxPanel(); },30000); /* 只刷新額度顯示，不打 API */
+  runQuery();
+  /* 費率超過 30 天（或從未更新）且已填金鑰：背景自動更新全台一次。
+     延後 2 秒先讓附近查詢跑，更新排隊節流、不打擾操作。 */
+  setTimeout(maybeAutoTdxUpdate,2000);
+})();
+</script>
+</body>
+</html>
