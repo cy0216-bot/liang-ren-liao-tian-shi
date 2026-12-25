@@ -310,15 +310,21 @@ nav.tabs button{position:relative;z-index:1;flex:1;background:none;border:0;min-
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   transition:color .25s,transform .16s cubic-bezier(.34,1.8,.5,1)}
 nav.tabs button:active{transform:scale(.92)}
+/* 每個圖示保留自己原本的繽紛顏色，不跟著紫藍主體色 */
+nav.tabs button[data-view="near"]{--ic:#ff5a76;--ic-glow:rgba(255,90,118,.9)}
+nav.tabs button[data-view="food"]{--ic:#fb923c;--ic-glow:rgba(251,146,60,.9)}
+nav.tabs button[data-view="fav"]{--ic:#ff4d8d;--ic-glow:rgba(255,77,141,.9)}
+nav.tabs button[data-view="spot"]{--ic:#38bdf8;--ic-glow:rgba(56,189,248,.9)}
+nav.tabs button[data-view="set"]{--ic:#fbbf24;--ic-glow:rgba(251,191,36,.9)}
 nav.tabs button .ic{display:grid;place-items:center;height:27px;line-height:1;
-  color:#f0abfc;opacity:.7;
-  transition:transform .3s cubic-bezier(.34,1.8,.5,1),opacity .25s,color .25s,filter .25s}
+  color:var(--ic);opacity:.82;filter:saturate(1.05);
+  transition:transform .3s cubic-bezier(.34,1.8,.5,1),opacity .25s,filter .25s}
 nav.tabs button .ic svg{width:26px;height:26px;overflow:visible;display:block}
-@keyframes iconPop{0%{transform:scale(.8) translateY(2px)}55%{transform:scale(1.22) translateY(-3px)}100%{transform:scale(1.12) translateY(-1px)}}
+@keyframes iconPop{0%{transform:scale(.8) translateY(2px)}55%{transform:scale(1.24) translateY(-3px)}100%{transform:scale(1.14) translateY(-1px)}}
 nav.tabs button[aria-selected="true"]{color:#fff}
-nav.tabs button[aria-selected="true"] .ic{color:#fff;opacity:1;
-  transform:translateY(-1px) scale(1.12);
-  filter:drop-shadow(0 0 7px rgba(244,114,182,.95)) drop-shadow(0 0 13px rgba(168,85,247,.8));
+nav.tabs button[aria-selected="true"] .ic{opacity:1;
+  transform:translateY(-1px) scale(1.14);
+  filter:drop-shadow(0 1px 2px rgba(10,0,40,.55)) drop-shadow(0 0 7px var(--ic-glow)) drop-shadow(0 0 14px var(--ic-glow));
   animation:iconPop .45s cubic-bezier(.34,1.8,.5,1)}
 .tabdot{position:absolute;top:8px;right:calc(50% - 24px);width:9px;height:9px;border-radius:50%;
   background:#fb7185;box-shadow:0 0 9px rgba(251,113,133,.9)}
@@ -611,10 +617,11 @@ nav.tabs button[aria-selected="true"] .ic{color:#fff;opacity:1;
       <div class="accBody clog" id="changelogBody" hidden>
         <h3>2026/12/26（本次更新）</h3>
         <ul>
+          <li><b>底部圖示保留原本顏色</b>：五個可愛圖示改回各自繽紛原色，不跟著紫藍主體色——定位針紅粉、碗麵橘黃、愛心粉紅、小車青藍（金鑰匙）、齒輪金黃；選中時放大微彈跳＋同色柔和光暈，未選中略降透明度但仍保留彩色。</li>
           <li><b>新增「美食」分頁</b>（在「附近」旁邊，底部導覽多一格）：沿用定位／縣市（含全台）／地點搜尋，查附近餐廳、小吃、咖啡飲料、速食、酒吧等（OpenStreetMap），距離與步行時間、查無自動放大範圍。分類篩選下拉（台式／日式／韓式／中式／西式／火鍋／燒烤／早餐／宵夜／咖啡飲料／素食／甜點冰品／速食，依 cuisine 標籤對應）、只看營業中（有營業時間資料才判定，沒標的老實標未標示）、距離排序。</li>
           <li><b>店家卡與連動</b>：一鍵導航、「看評論」跳 Google Maps 該店頁（免金鑰）、「找附近停車」跳回停車分頁以該店座標搜尋；「今天吃什麼」依目前篩選隨機抽一家（翻牌動畫，可再抽）；收藏＋想吃清單、吃過打卡自己評分星等與心得（存在這台裝置），美食分頁內可切換附近／收藏／想吃。</li>
           <li><b>設定預留 Google Places 金鑰欄位</b>（選填、只存本機，含免費額度與守門規劃說明）；未填時評論用免費跳轉方式；這是預留欄位，之後接上 Places 呼叫後才能把評論顯示在 App 裡，目前填入不會啟用。</li>
-          <li><b>底部導覽可愛圖示</b>：五個分頁換上原創 SVG 圖示（定位針 P、碗麵、愛心、小車鑰匙、齒輪小星星），圓潤粉紫線條；選中時圖示放大微彈跳＋發光，未選中柔和半透明。</li>
+          <li><b>底部導覽可愛圖示</b>：五個分頁換上原創 SVG 圖示（定位針 P、碗麵、愛心、小車鑰匙、齒輪小星星），圓潤可愛線條，各自保留繽紛原色；選中時圖示放大微彈跳＋同色光暈，未選中略降透明度仍保留彩色。</li>
           <li><b>TDX 即時空位</b>：填了自己的 TDX 金鑰後，開啟程式／搜尋附近／切換縣市／手動重新整理時，只查「目前縣市」一次即時剩餘車位（全台模式只查定位所在縣市，不查 22 縣市），合併進清單顯示剩餘格數與綠／黃／紅光暈、資料更新時間。快取 3 分鐘（期間重開／重查用快取、不打 API，手動重新整理會提示幾分鐘前更新），不背景輪詢；與費率共用守門上限 4 次／分、80 次／日、2,500 次／月，達上限停查並提示本月已用，失敗冷卻 1 分鐘。設定頁可開關即時空位（預設開）；查不到的停車場標「無即時空位資料」，來源資料太舊會標逾時，不拿舊數字裝即時。沒填金鑰維持 OpenStreetMap／臺北市資料。</li>
           <li><b>科技感改版</b>：深紫→靛藍漸層背景、玻璃擬態卡片（半透明毛玻璃）、紫藍漸層發光按鈕，篩選選中霓虹發光，底部導覽改浮動膠囊＋滑動指示器。</li>
           <li><b>動畫</b>：卡片依序浮入、搜尋／定位雷達掃描、距離與價格數字滾動、下拉選單滑順展開、記車位成功打勾、頁面切換淡入；停車場卡片以光暈顯示空位狀態（綠／黃／紅）。</li>
@@ -769,11 +776,11 @@ nav.tabs button[aria-selected="true"] .ic{color:#fff;opacity:1;
 </main>
 
 <nav class="tabs" role="tablist" aria-label="主要功能"><span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
-  <button type="button" role="tab" data-view="near" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.2s-6.6-5.7-6.6-10.4a6.6 6.6 0 1 1 13.2 0C18.6 15.5 12 21.2 12 21.2Z" fill="rgba(244,114,182,.28)"/><circle cx="12" cy="10.6" r="3.4" fill="rgba(255,255,255,.22)"/><text x="12" y="13.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="currentColor" stroke="none" font-family="Arial,sans-serif">P</text></svg></span>附近</button>
-  <button type="button" role="tab" data-view="food" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 2.8c-1.1 1.3 1.1 2 0 3.4M13.4 2.8c-1.1 1.3 1.1 2 0 3.4"/><path d="M15.8 7.6 20.6 3.4M17.8 8.6l3.6-2.2"/><path d="M5.4 11.4c1.8-2 3.6.2 5.4-1.2 1.6-1.3 3.4.6 5.2-.6"/><path d="M3.6 12.6h16.8a8.4 8.4 0 0 1-16.8 0Z" fill="rgba(244,114,182,.28)"/><path d="M8.8 21.4h6.4"/><circle cx="9.2" cy="16.4" r=".4" fill="currentColor"/><circle cx="14.8" cy="16.4" r=".4" fill="currentColor"/><path d="M10.6 18.2c.9.8 1.9.8 2.8 0"/></svg></span>美食</button>
-  <button type="button" role="tab" data-view="fav" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S4.7 15.9 3.1 11.2A5.1 5.1 0 0 1 12 6.4a5.1 5.1 0 0 1 8.9 4.8C19.3 15.9 12 20.4 12 20.4Z" fill="rgba(244,114,182,.4)"/><path d="M7.4 8.6c-.9.7-1.3 1.7-1.1 2.8"/></svg></span>收藏</button>
-  <button type="button" role="tab" data-view="spot" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.6" cy="4.6" r="2.3" fill="rgba(244,114,182,.3)"/><path d="M17.2 6.3 14.6 8.9M15.8 7.7l1.5 1.5"/><path d="M4.6 15.8 6.1 11a2.4 2.4 0 0 1 2.3-1.7h5.4A2.4 2.4 0 0 1 16.1 11l1.5 4.8" fill="rgba(167,139,250,.25)"/><rect x="3.4" y="15.4" width="15.4" height="3.6" rx="1.8" fill="rgba(244,114,182,.22)"/><circle cx="7.2" cy="19.4" r="1.7" fill="rgba(255,255,255,.25)"/><circle cx="15" cy="19.4" r="1.7" fill="rgba(255,255,255,.25)"/><circle cx="6.4" cy="17.2" r=".45" fill="currentColor"/><circle cx="15.8" cy="17.2" r=".45" fill="currentColor"/></svg></span>記車位</button>
-  <button type="button" role="tab" data-view="set" aria-selected="false"><span class="tabdot" id="setTabDot" hidden></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/><circle cx="12" cy="12" r="5.6" fill="rgba(167,139,250,.25)"/><path d="m12 9.2.85 1.9 2.05.22-1.53 1.4.42 2.02L12 13.72l-1.79 1.02.42-2.02-1.53-1.4 2.05-.22Z" fill="rgba(244,114,182,.55)"/></svg></span>設定</button>
+  <button type="button" role="tab" data-view="near" aria-selected="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.2s-6.6-5.7-6.6-10.4a6.6 6.6 0 1 1 13.2 0C18.6 15.5 12 21.2 12 21.2Z" fill="rgba(255,90,118,.5)"/><circle cx="12" cy="10.6" r="3.4" fill="#fff1f2" stroke="#ff8fa3"/><text x="12" y="13.4" text-anchor="middle" font-size="7.6" font-weight="800" fill="#e11d48" stroke="none" font-family="Arial,sans-serif">P</text></svg></span>附近</button>
+  <button type="button" role="tab" data-view="food" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8.6 2.8c-1.1 1.3 1.1 2 0 3.4M13.4 2.8c-1.1 1.3 1.1 2 0 3.4" stroke="#fbbf24"/><path d="M15.8 7.6 20.6 3.4M17.8 8.6l3.6-2.2" stroke="#f97316"/><path d="M5.4 11.4c1.8-2 3.6.2 5.4-1.2 1.6-1.3 3.4.6 5.2-.6" stroke="#fde68a"/><path d="M3.6 12.6h16.8a8.4 8.4 0 0 1-16.8 0Z" fill="rgba(249,115,22,.55)"/><path d="M8.8 21.4h6.4" stroke="#f59e0b"/><circle cx="9.2" cy="16.4" r=".55" fill="#7c2d12" stroke="none"/><circle cx="14.8" cy="16.4" r=".55" fill="#7c2d12" stroke="none"/><path d="M10.6 18.2c.9.8 1.9.8 2.8 0" stroke="#7c2d12"/></svg></span>美食</button>
+  <button type="button" role="tab" data-view="fav" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.4S4.7 15.9 3.1 11.2A5.1 5.1 0 0 1 12 6.4a5.1 5.1 0 0 1 8.9 4.8C19.3 15.9 12 20.4 12 20.4Z" fill="rgba(255,77,141,.6)"/><path d="M7.4 8.6c-.9.7-1.3 1.7-1.1 2.8" stroke="#ffe4ec"/></svg></span>收藏</button>
+  <button type="button" role="tab" data-view="spot" aria-selected="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18.6" cy="4.6" r="2.3" fill="rgba(251,191,36,.45)" stroke="#fbbf24"/><path d="M17.2 6.3 14.6 8.9M15.8 7.7l1.5 1.5" stroke="#fbbf24"/><path d="M4.6 15.8 6.1 11a2.4 2.4 0 0 1 2.3-1.7h5.4A2.4 2.4 0 0 1 16.1 11l1.5 4.8" fill="rgba(56,189,248,.4)"/><path d="M7.6 14.6 8.6 11h5l1 3.6Z" fill="#bae6fd" stroke="#7dd3fc"/><rect x="3.4" y="15.4" width="15.4" height="3.6" rx="1.8" fill="rgba(34,211,238,.5)"/><circle cx="7.2" cy="19.4" r="1.7" fill="#e0f2fe"/><circle cx="15" cy="19.4" r="1.7" fill="#e0f2fe"/><circle cx="6.4" cy="17.2" r=".55" fill="#fef08a" stroke="none"/><circle cx="15.8" cy="17.2" r=".55" fill="#fef08a" stroke="none"/></svg></span>記車位</button>
+  <button type="button" role="tab" data-view="set" aria-selected="false"><span class="tabdot" id="setTabDot" hidden></span><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2v2.6M12 18.2v2.6M3.2 12h2.6M18.2 12h2.6M5.8 5.8l1.8 1.8M16.4 16.4l1.8 1.8M18.2 5.8l-1.8 1.8M7.6 16.4l-1.8 1.8"/><circle cx="12" cy="12" r="5.6" fill="rgba(251,191,36,.38)"/><path d="m12 9.2.85 1.9 2.05.22-1.53 1.4.42 2.02L12 13.72l-1.79 1.02.42-2.02-1.53-1.4 2.05-.22Z" fill="#fde68a" stroke="#f59e0b"/></svg></span>設定</button>
 </nav>
 <div class="pill" id="tdxPill"><span id="tdxPillText"></span><button type="button" id="tdxPillCancel">取消</button></div>
 <div class="checkOverlay" id="checkOverlay" aria-hidden="true"><div class="checkBox"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M31 52 L45 66 L71 37"/></svg><p>記好了</p></div></div>
@@ -3506,7 +3513,7 @@ function initFood(){
 
 /* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
 /* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
-var CHANGELOG_VERSION="2026-12-26.3";
+var CHANGELOG_VERSION="2026-12-26.4";
 function markChangelogRead(){
   store("ztcw:changelogSeen",CHANGELOG_VERSION);
   var d1=$("changelogDot"), d2=$("setTabDot");
