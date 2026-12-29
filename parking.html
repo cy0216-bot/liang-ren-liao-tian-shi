@@ -50,7 +50,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
 header.top,main.wrap{position:relative;z-index:1}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.wrap{max-width:880px;margin:0 auto;padding:0 14px}
+.wrap{max-width:880px;margin:0 auto;
+  padding:0 max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
 ::selection{background:rgba(168,85,247,.55)}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 
@@ -58,7 +59,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 header.top{position:sticky;top:0;z-index:900;
   background:linear-gradient(120deg,rgba(88,28,180,.55),rgba(29,52,160,.5));
   -webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);
-  border-bottom:1px solid var(--line);padding:13px 0 12px}
+  border-bottom:1px solid var(--line);
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 0 12px}
 header.top .wrap{display:flex;align-items:center;gap:12px}
 .psign{flex:0 0 auto;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;
   font-size:26px;font-weight:800;line-height:1;color:#fff;background:var(--grad);
@@ -68,7 +70,7 @@ header.top h1{font-size:21px;margin:0;line-height:1.2;letter-spacing:.04em;
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#fff}
 header.top p{margin:2px 0 0;font-size:12.5px;color:#c7d2fe}
 .locbtn{margin-left:auto;flex:0 0 auto;border:1px solid rgba(255,255,255,.45);color:#fff;
-  background:var(--grad);border-radius:999px;padding:10px 17px;font-weight:800;min-height:44px;
+  background:var(--grad);border-radius:999px;padding:12px 18px;font-weight:800;min-height:48px;
   box-shadow:var(--glow);transition:transform .16s cubic-bezier(.34,1.8,.5,1),box-shadow .2s,filter .2s;
   animation:btnPulse 2.6s ease-in-out infinite}
 .locbtn:hover{filter:brightness(1.14)}
@@ -472,7 +474,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
 [hidden]{display:none!important}
 @media(max-width:480px){header.top p{font-size:11px;white-space:nowrap}}
 @media(max-width:380px){
-  .locbtn{padding:10px 13px;font-size:14px}
+  .locbtn{padding:12px 14px;font-size:14px;min-height:48px}
   header.top p{display:none}
   .searchrow select{flex-basis:96px}
 }
@@ -680,6 +682,10 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <button class="accHead" type="button" data-acc-target="changelogBody" aria-expanded="false" aria-controls="changelogBody" style="padding:0 2px">查看更新日誌<span class="sum">最新：2026/12/29</span><span class="chev" aria-hidden="true">▾</span></button>
       <div class="accBody clog" id="changelogBody" hidden>
         <h3>2026/12/29（本次更新）</h3>
+        <ul>
+          <li><b>頂部定位按鈕不再被狀態列壓住</b>：標題列上方加上 iPhone 安全區域間距（狀態列高度再加一段呼吸空間），「定位找車位／定位找美食」按鈕完整落在時間、電量下方，不再太貼螢幕最上方、按不太到；按鈕觸控高度也加大到 48px 更好按。底部導覽原本就已避開底部安全區域，維持不變。</li>
+        </ul>
+        <h3>2026/12/29（先前更新）</h3>
         <ul>
           <li><b>搜尋自動完成建議</b>：停車與美食的搜尋框打第一個字起，下方就出現建議清單（最多 8 筆，開頭符合的排前面），點一下直接填入並搜尋，不用全部打完；支援鍵盤上下選＋Enter、Esc 或點外面關閉，手機觸控好點。建議來源全部在本機、不打外部 API、不耗 TDX／Google 額度：你的搜尋歷史（成功搜尋時記錄、最多 20 筆，只存這台裝置，可在建議清單下方清除）、收藏的停車場／店家、目前已載入的停車場／美食店名與地址、內建台灣常用地名（22 縣市＋各縣市行政區／商圈／車站／夜市／景點）與美食分類詞（火鍋、拉麵、早餐、宵夜等）。「台／臺」打法都認得。</li>
         </ul>
@@ -4086,7 +4092,7 @@ function initFood(){
 
 /* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
 /* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
-var CHANGELOG_VERSION="2026-12-29.2";
+var CHANGELOG_VERSION="2026-12-29.3";
 function markChangelogRead(){
   store("ztcw:changelogSeen",CHANGELOG_VERSION);
   var d1=$("changelogDot"), d2=$("setTabDot");
