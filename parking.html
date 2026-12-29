@@ -406,6 +406,35 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
   box-shadow:0 0 0 1px var(--cyan),0 0 16px rgba(34,211,238,.35)}
 .myReview{margin-top:9px;font-size:13.5px;color:#fcd34d;line-height:1.65}
 .myReview span{color:var(--muted)}
+.badge.google{background:rgba(251,191,36,.14);color:#fcd34d;border-color:rgba(251,191,36,.5)}
+.gReviews{margin-top:12px;border-top:1px dashed rgba(244,114,182,.4);padding-top:11px;
+  animation:viewIn .3s cubic-bezier(.22,1,.36,1) both}
+.gHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gScore{font-size:24px;font-weight:800;color:#fff;line-height:1}
+.gStars{color:#fbbf24;letter-spacing:1px;text-shadow:0 0 10px rgba(251,191,36,.55)}
+.gStars.big{font-size:18px}
+.gHead .gCount{font-size:13px;color:var(--muted)}
+.gMeta{font-size:13.5px;color:var(--muted);line-height:1.7;margin-top:7px;word-break:break-word}
+.gMeta b{color:#e0e7ff}
+.gMeta a{color:#a5b4fc}
+.gReviewItem{margin-top:10px;background:rgba(10,6,38,.45);border:1px solid rgba(148,163,255,.22);
+  border-radius:12px;padding:10px 12px}
+.gReviewHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.gReviewHead b{color:#fff}
+.gWhen{color:var(--muted);font-size:12.5px}
+.gReviewItem p{margin:6px 0 0;font-size:14px;line-height:1.7;color:#e6ebff;word-break:break-word;
+  display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.gMsg{font-size:14px;line-height:1.7;color:var(--muted);margin:0;word-break:break-word}
+.gMsg b{color:#fff}
+.gFoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.gFoot>span:first-child{flex:1 1 180px;font-size:12px;color:#8fa3d9;line-height:1.6}
+.gFootBtns{display:flex;gap:8px;flex-wrap:wrap}
+.gFootBtns a,.gFootBtns button{min-height:38px;display:inline-flex;align-items:center;padding:0 13px;
+  border-radius:10px;font-size:13.5px;font-weight:800;text-decoration:none;
+  transition:transform .16s cubic-bezier(.34,1.8,.5,1),border-color .2s}
+.gFootBtns a:active,.gFootBtns button:active{transform:scale(.93)}
+.gFootBtns a{background:rgba(34,211,238,.12);border:1.5px solid rgba(34,211,238,.55);color:#a5f3fc}
+.gFootBtns button{background:rgba(255,255,255,.05);border:1.5px solid rgba(148,163,255,.4);color:var(--ink)}
 @media(max-width:400px){
   nav.tabs{left:8px;right:8px}
   nav.tabs button{font-size:12px}
@@ -522,7 +551,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <div class="panelHead">搜尋美食
         <button class="infoBtn" type="button" data-info-target="foodExplain" aria-expanded="false" aria-controls="foodExplain" aria-label="美食搜尋說明">!</button>
       </div>
-      <p class="note explain" id="foodExplain" hidden style="margin:0 0 10px">沿用停車的定位、縣市（含「全台」）與地點搜尋：按右上「定位找美食」用目前位置查，或選縣市、輸入地點。店家資料來自 OpenStreetMap，有標分類、營業時間、電話的就顯示，沒標的會寫「未標示」。「看評論」會跳到 Google Maps 該店頁面看評分與評論（免費、免金鑰）；「設定」有預留 Google Places 金鑰欄位，之後接上 Places 呼叫後評論才能直接顯示在這裡，目前填入不會啟用。收藏、想吃與打卡評分只存在這台裝置。</p>
+      <p class="note explain" id="foodExplain" hidden style="margin:0 0 10px">沿用停車的定位、縣市（含「全台」）與地點搜尋：按右上「定位找美食」用目前位置查，或選縣市、輸入地點。店家資料來自 OpenStreetMap，有標分類、營業時間、電話的就顯示，沒標的會寫「未標示」。「看評論」預設免費跳到 Google Maps 該店頁面；若在「設定」填了自己的 Google Places 金鑰，點「看評論」會直接在這裡顯示 Google 評分、評論數與最多 5 則評論（只在點開時查詢、快取 30 天、每月上限 800 次擋在官方 1,000 次免費額度內）。收藏、想吃與打卡評分只存在這台裝置。</p>
       <div class="searchrow">
         <select id="foodCitySel" aria-label="選擇縣市（美食）"></select>
         <input type="search" id="foodKw" placeholder="輸入地點或地址，如：逢甲夜市、國華街" aria-label="搜尋地點（美食）">
@@ -613,9 +642,15 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
   <section class="view" id="view-set" aria-label="設定">
     <h2 class="sec">更新日誌<span class="headdot" id="changelogDot" hidden aria-label="有未讀更新"></span></h2>
     <div class="panel">
-      <button class="accHead" type="button" data-acc-target="changelogBody" aria-expanded="false" aria-controls="changelogBody" style="padding:0 2px">查看更新日誌<span class="sum">最新：2026/12/26</span><span class="chev" aria-hidden="true">▾</span></button>
+      <button class="accHead" type="button" data-acc-target="changelogBody" aria-expanded="false" aria-controls="changelogBody" style="padding:0 2px">查看更新日誌<span class="sum">最新：2026/12/29</span><span class="chev" aria-hidden="true">▾</span></button>
       <div class="accBody clog" id="changelogBody" hidden>
-        <h3>2026/12/26（本次更新）</h3>
+        <h3>2026/12/29（本次更新）</h3>
+        <ul>
+          <li><b>Google Places 評分評論正式啟用</b>：在「設定」填入自己的 Google Places API 金鑰（只存這台裝置、可清除，絕不寫進程式碼）後，美食卡片點「看評論」直接在 App 裡顯示 Google 評分星等、評論數、最多 5 則評論（作者／星等／時間／內容）、營業時間與電話，附「在 Google Maps 開啟」；查過的店卡片會顯示 Google 評分徽章。沒填金鑰維持原本免費跳 Google Maps。</li>
+          <li><b>免費額度守門</b>：只在點開店家時查詢（先 Text Search IDs Only 找店、再 Place Details 取評論），結果快取 30 天不重複計次；含評論查詢官方每月 1,000 次免費，程式上限每月 800 次、每日 30 次、每分鐘 4 次，設定頁顯示本月已用／剩餘，達上限停查並改跳 Google Maps；查詢失敗冷卻至少 1 分鐘，不重試轟炸、不背景輪詢。</li>
+          <li>設定頁附申請步驟（Google Cloud 建專案→啟用 Places API (New)→綁定帳單→建金鑰並限制網站網域→貼回設定）與金鑰保管提醒。</li>
+        </ul>
+        <h3>2026/12/26（先前更新）</h3>
         <ul>
           <li><b>底部圖示保留原本顏色</b>：五個可愛圖示改回各自繽紛原色，不跟著紫藍主體色——定位針紅粉、碗麵橘黃、愛心粉紅、小車青藍（金鑰匙）、齒輪金黃；選中時放大微彈跳＋同色柔和光暈，未選中略降透明度但仍保留彩色。</li>
           <li><b>新增「美食」分頁</b>（在「附近」旁邊，底部導覽多一格）：沿用定位／縣市（含全台）／地點搜尋，查附近餐廳、小吃、咖啡飲料、速食、酒吧等（OpenStreetMap），距離與步行時間、查無自動放大範圍。分類篩選下拉（台式／日式／韓式／中式／西式／火鍋／燒烤／早餐／宵夜／咖啡飲料／素食／甜點冰品／速食，依 cuisine 標籤對應）、只看營業中（有營業時間資料才判定，沒標的老實標未標示）、距離排序。</li>
@@ -627,7 +662,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
           <li><b>動畫</b>：卡片依序浮入、搜尋／定位雷達掃描、距離與價格數字滾動、下拉選單滑順展開、記車位成功打勾、頁面切換淡入；停車場卡片以光暈顯示空位狀態（綠／黃／紅）。</li>
           <li>此風格固定深色呈現；動畫尊重手機「減少動態」設定，功能與資料邏輯不變。</li>
         </ul>
-        <h3>2026/12/25（先前更新）</h3>
+        <h3>2026/12/25</h3>
         <ul>
           <li><b>縣市新增「全台」</b>：選全台時以目前定位／搜尋地點為中心跨縣市搜尋附近停車場，TDX 費率合併全部已快取縣市；未定位時會提示定位或輸入地點。</li>
           <li><b>說明欄位改驚嘆號隱藏</b>：主頁與設定頁的說明預設收起，點「!」展開、再點收起，並記住你的展開偏好。</li>
@@ -734,31 +769,47 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
     </div>
 
 
-    <h2 class="sec">Google Places 評論（選填・預留）<button class="infoBtn" type="button" data-info-target="gPlacesExplain" aria-expanded="false" aria-controls="gPlacesExplain" aria-label="Google Places 說明">!</button></h2>
+    <h2 class="sec">Google Places 評分評論（只用免費額度）<button class="infoBtn" type="button" data-info-target="gPlacesExplain" aria-expanded="false" aria-controls="gPlacesExplain" aria-label="Google Places 說明">!</button></h2>
     <div class="panel">
       <div class="explain" id="gPlacesExplain" hidden>
       <p class="note" style="margin:0">
-        這是<b>預留欄位</b>：目前美食分頁的「看評論」用免費方式跳到 Google Maps 該店頁面看評分與評論，不需要金鑰。
-        之後你申請了 Google Places API 金鑰填在這裡，並接上 Places 呼叫後，評分與評論才能直接顯示在 App 裡，不必跳出去；目前只預留欄位，填入不會啟用任何評論顯示。
+        選用功能：填入你自己的 Google Places API 金鑰後，美食卡片點「看評論」會<b>直接在 App 裡顯示</b>
+        Google 評分、評論數、最多 5 則評論、營業時間與電話，不必跳出去；沒填金鑰維持免費跳 Google Maps 看評論。
+        查詢只在你點「看評論」時發生：先用 Text Search（IDs Only，官方無限免費）以店名＋座標找店，
+        再用 Place Details 取評分評論；結果<b>快取 30 天</b>，期間重看不重複查詢、不計次，查過的店卡片也會顯示 Google 評分徽章。
       </p>
       <p class="note">
-        守門規劃（接上時照這個做）：含評論的查詢每月有免費額度（約 1,000 次），程式會比照 TDX 守門——
-        只在你點開店家時才查、結果快取起來、每月上限擋在免費額度內，超額自動停查並改用跳 Google Maps，不會默默扣款。
-        申請需要 Google Cloud 專案、啟用 Places API (New) 並綁定帳單（守門內不扣款），也建議在後台設配額上限與預算警示雙重保險，
-        並把金鑰限制只能用在這個網站網域。想申請時再一步一步來即可，現在不用填。
+        <b>免費額度守門（程式強制、不可繞過）</b>：含評論的 Place Details（Enterprise＋Atmosphere）官方每月 <b>1,000 次免費</b>，
+        本程式上限擋在 <b>每月 800 次、每日 30 次、每分鐘 4 次</b>（只計 Place Details，Text Search 找店不計），留安全 buffer；
+        達上限就停查、提示下個月再試並改跳 Google Maps，不會默默扣款。查詢失敗冷卻至少 1 分鐘，不重試轟炸、不背景輪詢。
+        注意：同一組金鑰若也用在別的地方，用量會合併計算；建議在 Google Cloud 後台另外設配額上限與預算警示雙重保險。
       </p>
+      <ol class="steps">
+        <li>到 <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> 建立專案（或用現有專案）。</li>
+        <li>啟用 <b>Places API (New)</b>，並為專案綁定帳單（守門上限內不扣款，但 Google 要求綁卡才能使用）。</li>
+        <li>在「API 和服務 → 憑證」建立 API 金鑰，並限制它：API 限制選 Places API (New)；網站限制填你開啟這個 App 的網域（例如 cy0216-bot.github.io/*；若也在其他網址開啟要一併加入，否則會被 Google 擋下）。</li>
+        <li>把金鑰貼到下方儲存，回美食分頁點任一家「看評論」即可。</li>
+      </ol>
+      <p class="note"><b>金鑰不要給別人</b>，也不要貼到公開的地方。金鑰只存在這台裝置的瀏覽器（localStorage），不會寫進程式碼、不會上傳到任何伺服器；呼叫時由你的瀏覽器直接送到 Google。公用裝置請勿儲存，用完按「清除金鑰」。</p>
       </div>
       <form class="tdx" id="gPlacesForm">
         <label>Google Places API 金鑰（選填）
-          <input id="gPlacesKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="之後申請到再貼上，現在可留空">
+          <input id="gPlacesKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="貼上你的 Google Places API 金鑰">
         </label>
         <div class="btnrow">
           <button class="btn small" type="submit">儲存金鑰</button>
           <button class="btn ghost small" type="button" id="gPlacesClear">清除金鑰</button>
+          <button class="btn ghost small" type="button" id="gPlacesClearCache">清除評論快取</button>
         </div>
       </form>
       <p class="note" id="gPlacesState" style="margin-top:10px"></p>
-      <p class="note">金鑰只存在這台裝置的瀏覽器（localStorage），不會寫進程式碼、不會上傳。未填時完全不影響美食查詢與「看評論」跳轉。</p>
+      <div class="quota" aria-label="Google Places 額度用量">
+        <div><b id="gQMin">0／4</b><span>本分鐘已用</span></div>
+        <div><b id="gQDay">0／30</b><span>本日已用</span></div>
+        <div><b id="gQMonth">0／800</b><span>本月已用</span></div>
+      </div>
+      <p class="note" id="gPlacesQuotaNote"></p>
+      <p class="note">未填金鑰時完全不影響美食查詢，「看評論」用免費方式跳 Google Maps。清除金鑰後改回跳轉方式；本月查詢計數會保留（避免清除後重算超額），評論快取可用上方按鈕另外清除。</p>
     </div>
 
     <h2 class="sec">加到手機主畫面<button class="infoBtn" type="button" data-info-target="installPanel" aria-expanded="false" aria-controls="installPanel" aria-label="加到主畫面說明">!</button></h2>
@@ -887,12 +938,12 @@ var SRC_NOTE =
  "資料太舊時會標示逾時、不拿舊數字裝即時。"+
  "其他縣市的即時空位多半要透過交通部 TDX（需申請金鑰）或各縣市平台；沒填金鑰時那些縣市只顯示位置與已知費率，空位一律標「無即時空位資料」。"+
  "另外可選擇在「設定」填入自己的 TDX 金鑰，只用免費額度查停車場基本資料／費率（快取 30 天、每月自動更新一次全台）與目前縣市的即時剩餘車位（只在開啟程式／搜尋附近／切換縣市／手動重新整理時查目前縣市一次、全台模式只查定位所在縣市，快取 3 分鐘，不背景輪詢，可在設定關閉）。依官網基礎會員每月 3 點（約 3,000 次）標準，費率＋即時合計程式強制上限 2,500 次／月、80 次／日、4 次／分，留安全 buffer，達上限停查並提示；失敗冷卻 1 分鐘。卡片會標示費率來源與空位資料時間，查不到的標「無即時空位資料」，來源太舊標逾時。"+
- "美食分頁的店家（餐廳／小吃／咖啡／飲料／速食／酒吧等）同樣來自 OpenStreetMap，分類依 cuisine 標籤對應，營業狀態只在有標營業時間時判定、沒標的標未標示；評分與評論不在開放資料裡，「看評論」跳 Google Maps 該店頁查看（免費免金鑰），設定頁預留 Google Places 金鑰欄位（選填、只存本機），之後接上 Places 呼叫後才能把評論顯示在 App 內，目前填入不會啟用。收藏、想吃與打卡評分只存在這台裝置。"+
+ "美食分頁的店家（餐廳／小吃／咖啡／飲料／速食／酒吧等）同樣來自 OpenStreetMap，分類依 cuisine 標籤對應，營業狀態只在有標營業時間時判定、沒標的標未標示；評分與評論不在開放資料裡，「看評論」預設免費跳 Google Maps 該店頁查看；若在設定填入自己的 Google Places 金鑰（選填、只存本機），點「看評論」會直接顯示 Google 評分、評論數與最多 5 則評論，只在點開時查詢、快取 30 天，含評論查詢官方每月 1,000 次免費、程式上限每月 800／每日 30／每分鐘 4 次，達上限停查改跳 Google Maps，失敗冷卻 1 分鐘。收藏、想吃與打卡評分只存在這台裝置。"+
  "出發前請以現場公告為準。";
 $("srcNote").textContent = SRC_NOTE;
 $("footerSrc").innerHTML =
  "資料來源：<a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">© OpenStreetMap contributors</a>（ODbL）"+
- "・臺北市停車管理工程處開放資料・交通部 TDX（填入自己的金鑰時查費率與即時空位）。地圖 © OpenStreetMap contributors。收藏、記車位、充電型號與美食收藏／想吃／打卡只存在這台裝置的瀏覽器。";
+ "・臺北市停車管理工程處開放資料・交通部 TDX（填入自己的金鑰時查費率與即時空位）・Google Places（填入自己的金鑰時查美食評分評論）。地圖 © OpenStreetMap contributors。收藏、記車位、充電型號與美食收藏／想吃／打卡只存在這台裝置的瀏覽器。";
 
 /* ============ 狀態 ============ */
 var center = {lat:22.6203, lng:120.3120, label:"高雄市"};
@@ -3180,6 +3231,10 @@ function foodCardHTML(shop,idx){
   var catBadges=(shop.cats||[]).slice(0,3).map(function(c){
     return '<span class="badge food">'+esc(FOOD_CAT_LABEL[c]||c)+"</span>";
   }).join("");
+  var gEntry=gPlacesCache[shop.id];
+  var gBadge=(gEntry&&!gEntry.notFound&&gCacheFresh(gEntry,Date.now())&&gEntry.data&&gEntry.data.rating!=null)
+    ? '<span class="badge google">Google ★ '+gEntry.data.rating.toFixed(1)+
+      (gEntry.data.count!=null?"（"+gEntry.data.count+" 則）":"")+"</span>" : "";
   var meta=[];
   meta.push("<b>"+(shop.dist<1000
       ? '<span class="count" data-val="'+Math.round(shop.dist)+'">'+Math.round(shop.dist)+"</span> 公尺"
@@ -3202,16 +3257,17 @@ function foodCardHTML(shop,idx){
   return '<article class="card st-food" style="--i:'+Math.min(idx||0,12)+'" data-food-card="'+esc(shop.id)+'">'+
     "<h3>"+esc(shop.name)+"</h3>"+
     '<div class="badges"><span class="badge type">'+esc(AMENITY_LABEL[shop.amenity]||"店家")+"</span>"+
-      openBadge+catBadges+"</div>"+
+      openBadge+gBadge+catBadges+"</div>"+
     '<p class="meta">'+meta.join("<br>")+"</p>"+myReview+
     '<div class="actions">'+
       '<a class="act-nav" href="'+navUrl(shop.lat,shop.lng,"walking")+'" target="_blank" rel="noopener">一鍵導航</a>'+
-      '<a class="act-review" href="'+googleReviewUrl(shop)+'" target="_blank" rel="noopener">看評論</a>'+
+      '<a class="act-review" href="'+googleReviewUrl(shop)+'" target="_blank" rel="noopener" data-food-review="'+esc(shop.id)+'" aria-expanded="false">看評論</a>'+
       '<button type="button" class="act-park" data-food-park="'+esc(shop.id)+'">找附近停車</button>'+
       '<button type="button" class="act-fav'+(en&&en.fav?" on":"")+'" data-food-fav="'+esc(shop.id)+'">'+(en&&en.fav?"★ 已收藏":"☆ 收藏")+"</button>"+
       '<button type="button" class="act-fav act-want'+(en&&en.want?" on":"")+'" data-food-want="'+esc(shop.id)+'">'+(en&&en.want?"♥ 想吃中":"♡ 想吃")+"</button>"+
       '<button type="button" class="act-fav act-eaten'+(en&&en.eaten?" on":"")+'" data-food-eaten="'+esc(shop.id)+'">'+(en&&en.eaten?"✓ 已打卡・改評分":"吃過打卡評分")+"</button>"+
     "</div>"+
+    '<div class="gReviews" hidden></div>'+
     '<div class="foodReview" hidden data-rating="'+rating+'">'+
       '<div class="stars"><span class="note">我的評分：</span>'+stars+"</div>"+
       '<textarea data-food-note placeholder="心得（選填）：如 招牌麵好吃、要排隊、停車方便">'+esc(en&&en.note?en.note:"")+"</textarea>"+
@@ -3223,6 +3279,12 @@ function foodCardHTML(shop,idx){
 }
 function bindFoodButtons(root){
   if(!root) return;
+  root.querySelectorAll("[data-food-review]").forEach(function(b){
+    b.addEventListener("click",function(e){
+      var shop=findFoodShop(b.getAttribute("data-food-review")); if(!shop) return;
+      if(onFoodReview(shop,b)===false) e.preventDefault();
+    });
+  });
   root.querySelectorAll("[data-food-fav]").forEach(function(b){
     b.addEventListener("click",function(){ toggleFoodFlag(b.getAttribute("data-food-fav"),"fav"); });
   });
@@ -3320,7 +3382,7 @@ function renderFood(){
     (foodAutoNote?esc(foodAutoNote)+"<br>":"")+
     "「<b>"+esc(center.label)+"</b>」周邊找到 <b>"+foodShops.length+"</b> 家"+
     (list.length!==foodShops.length?"，篩選後 <b>"+list.length+"</b> 家":"")+
-    "・查詢時間 "+when+"<br>資料來源：OpenStreetMap（餐廳／小吃／咖啡飲料／速食／酒吧等）；評分與評論點「看評論」到 Google Maps 查看。";
+    "・查詢時間 "+when+"<br>資料來源：OpenStreetMap（餐廳／小吃／咖啡飲料／速食／酒吧等）；評分與評論點「看評論」"+(gKey()?"直接顯示 Google 評分評論（快取 30 天）。":"到 Google Maps 查看（設定填 Google Places 金鑰可直接顯示）。");
   listEl.innerHTML=list.slice(0,80).map(function(shop,i){ return foodCardHTML(shop,i); }).join("");
   animateCounts(listEl);
   if(list.length){ emptyEl.innerHTML=""; }
@@ -3451,13 +3513,295 @@ function pickRandomFood(){
     }
   },90);
 }
-/* Google Places 預留欄位（只存本機，本次不呼叫 API） */
+/* ============ Google Places 評分評論（金鑰只存本機） ============
+   守門設計：只在用戶點「看評論」時查詢，先查本機快取（30 天），
+   沒有才呼叫 Text Search (New) IDs Only（官方無限免費）找 place id，
+   再呼叫 Place Details (New) 取評分評論（Enterprise+Atmosphere，
+   官方每月 1,000 次免費）。只計 Place Details，程式上限每月 800、
+   每日 30、每分鐘 4；達上限停查改跳 Google Maps；失敗冷卻 1 分鐘；
+   不重試迴圈、不背景輪詢。無金鑰維持原本跳 Google Maps。 */
+/* gplaces-logic-start */
+var GPLACES_LIMITS={month:800,day:30,minute:4};
+var GPLACES_CACHE_MS=30*24*3600*1000;   /* 評論快取 30 天 */
+var GPLACES_NEG_MS=7*24*3600*1000;      /* 查無此店快取 7 天 */
+var GPLACES_COOLDOWN_MS=60000;          /* 失敗冷卻至少 1 分鐘 */
+function gMonthStart(now){ var d=new Date(now);
+  return new Date(d.getFullYear(),d.getMonth(),1).getTime(); }
+function gDayStart(now){ var d=new Date(now);
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(); }
+function gPruneStamps(stamps,now){ var ms=gMonthStart(now);
+  return (stamps||[]).filter(function(t){ return t>=ms&&t<=now; }); }
+function gQuotaState(stamps,now){
+  var s=gPruneStamps(stamps,now), ds=gDayStart(now);
+  var day=s.filter(function(t){ return t>=ds; }).length;
+  var minute=s.filter(function(t){ return t>now-60000; }).length;
+  var reason=s.length>=GPLACES_LIMITS.month?"month"
+    :day>=GPLACES_LIMITS.day?"day"
+    :minute>=GPLACES_LIMITS.minute?"minute":null;
+  return {month:s.length,day:day,minute:minute,ok:!reason,reason:reason,
+    monthLeft:Math.max(0,GPLACES_LIMITS.month-s.length)};
+}
+function gCacheFresh(entry,now){
+  if(!entry||!entry.at) return false;
+  return now-entry.at<(entry.notFound?GPLACES_NEG_MS:GPLACES_CACHE_MS);
+}
+/* 點「看評論」下一步：cache=顯示快取、maps=跳 Google Maps、
+   notfound=顯示查無（7 天內不重查）、fetch=呼叫 API */
+function gReviewAction(hasKey,entry,now){
+  if(gCacheFresh(entry,now)&&!entry.notFound) return "cache";
+  if(!hasKey) return "maps";
+  if(gCacheFresh(entry,now)&&entry.notFound) return "notfound";
+  return "fetch";
+}
+/* gplaces-logic-end */
+var gPlacesCache=store("ztcw:google:cache")||{};
+var gPlacesBusy={};
+function gKey(){ var k=store("ztcw:google:placesKey");
+  return k?String(k).trim():""; }
+function gUsageStamps(){ var u=store("ztcw:google:usage");
+  return u&&Array.isArray(u.stamps)?u.stamps:[]; }
+function gSaveCache(){
+  var now=Date.now();
+  Object.keys(gPlacesCache).forEach(function(k){
+    if(!gCacheFresh(gPlacesCache[k],now)) delete gPlacesCache[k];
+  });
+  var keys=Object.keys(gPlacesCache)
+    .sort(function(a,b){ return gPlacesCache[b].at-gPlacesCache[a].at; });
+  keys.slice(200).forEach(function(k){ delete gPlacesCache[k]; });
+  store("ztcw:google:cache",gPlacesCache);
+}
+function gStars(r){
+  if(r==null) return "";
+  var f=Math.max(0,Math.min(5,Math.round(r)));
+  return "★".repeat(f)+"☆".repeat(5-f);
+}
+function gMapsLink(shop,uri){
+  var href=(uri&&/^https:\/\//.test(uri))?uri:googleReviewUrl(shop);
+  return '<a href="'+esc(href)+'" target="_blank" rel="noopener">在 Google Maps 開啟</a>';
+}
+function gFootHTML(shop,leftText,uri){
+  return '<div class="gFoot"><span>'+leftText+'</span>'+
+    '<span class="gFootBtns">'+gMapsLink(shop,uri)+
+    '<button type="button" data-g-close>收起</button></span></div>';
+}
+function gMsgHTML(shop,msg){
+  return '<p class="gMsg">'+msg+"</p>"+gFootHTML(shop,"",null);
+}
+function gPanelHTML(shop,entry,fromCache){
+  var d=entry.data||{}, q=gQuotaState(gUsageStamps(),Date.now());
+  var openBadge=d.openNow===true?'<span class="badge ok"><i class="dot"></i>營業中</span>'
+    :d.openNow===false?'<span class="badge bad">休息中</span>':"";
+  var html='<div class="gHead">'+
+    (d.rating!=null
+      ? '<span class="gScore">'+d.rating.toFixed(1)+'</span>'+
+        '<span class="gStars big" aria-label="Google 評分 '+d.rating.toFixed(1)+' 星">'+gStars(d.rating)+"</span>"
+      : '<span class="gScore">尚無評分</span>')+
+    (d.count!=null?'<span class="gCount">'+d.count+" 則評論</span>":"")+openBadge+"</div>";
+  var meta=[];
+  if(d.name&&d.name!==shop.name) meta.push("Google 店名：<b>"+esc(d.name)+"</b>");
+  if(d.phone) meta.push('電話：<a href="tel:'+esc(d.phone.replace(/[^+\d]/g,""))+'">'+esc(d.phone)+"</a>");
+  if(d.hours&&d.hours.length)
+    meta.push("營業時間：<br>"+d.hours.map(esc).join("<br>"));
+  if(meta.length) html+='<div class="gMeta">'+meta.join("<br>")+"</div>";
+  if(d.reviews&&d.reviews.length){
+    html+=d.reviews.map(function(r){
+      return '<div class="gReviewItem"><div class="gReviewHead"><b>'+esc(r.author)+"</b>"+
+        (r.rating!=null?'<span class="gStars" aria-label="'+r.rating+' 星">'+gStars(r.rating)+"</span>":"")+
+        (r.when?'<span class="gWhen">'+esc(r.when)+"</span>":"")+"</div>"+
+        (r.text?"<p>"+esc(r.text)+"</p>":"")+"</div>";
+    }).join("");
+  }else{
+    html+='<p class="gMsg" style="margin-top:10px">Google 上目前沒有可顯示的評論內容。</p>';
+  }
+  html+=gFootHTML(shop,
+    "資料來源：Google・查詢於 "+fmtDate(entry.at)+
+    (fromCache?"（本機快取，30 天內不重複查詢）":"")+
+    "・本月已用 "+q.month+"／"+GPLACES_LIMITS.month+" 次",
+    d.mapsUri);
+  return html;
+}
+function gQuotaMsg(q){
+  if(q.reason==="month")
+    return "本月 Google 評論查詢已達程式上限 <b>"+GPLACES_LIMITS.month+" 次</b>"+
+      "（官方免費額度每月 1,000 次，留 buffer 不超額），下個月再試；先到 Google Maps 看評論。";
+  if(q.reason==="day")
+    return "今日 Google 評論查詢已達程式上限 <b>"+GPLACES_LIMITS.day+" 次</b>，明天再試；先到 Google Maps 看評論。";
+  return "查太快了（每分鐘上限 "+GPLACES_LIMITS.minute+" 次），等一下再試；或先到 Google Maps 看評論。";
+}
+function gErrorMsg(e){
+  var detail=e&&e.message?String(e.message):"";
+  var head;
+  if(e&&(e.status===400||e.status===403))
+    head="Google 拒絕了這次查詢，多半是金鑰或設定問題：請確認 Places API (New) 已啟用、專案已綁定帳單，"+
+      "且金鑰的網站限制包含你目前開啟這個 App 的網域。可先到 Google Maps 看評論。";
+  else if(e&&e.status===429)
+    head="Google 端回報配額已滿（可能是同一組金鑰在別處也用過），先到 Google Maps 看評論，之後再試。";
+  else
+    head="連不上 Google 評論服務（網路或瀏覽器阻擋），先到 Google Maps 看評論，1 分鐘後可再試。";
+  return head+(detail?'<br><span style="font-size:12.5px">Google 回覆：'+esc(detail)+"</span>":"");
+}
+function gFetchJson(url,opts){
+  return fetchTimeout(url,opts,20000).then(function(r){
+    return r.json().catch(function(){ return null; }).then(function(j){
+      if(!r.ok){
+        var e=new Error(j&&j.error&&j.error.message?j.error.message:("HTTP "+r.status));
+        e.status=r.status; throw e;
+      }
+      return j||{};
+    });
+  });
+}
+function gTextSearch(key,shop){
+  return gFetchJson("https://places.googleapis.com/v1/places:searchText",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","X-Goog-Api-Key":key,
+      "X-Goog-FieldMask":"places.id"},
+    body:JSON.stringify({
+      textQuery:shop.name+(shop.address?" "+shop.address:""),
+      languageCode:"zh-TW",maxResultCount:1,
+      locationBias:{circle:{center:{latitude:shop.lat,longitude:shop.lng},radius:500}}
+    })
+  }).then(function(j){
+    return (j.places&&j.places[0]&&j.places[0].id)||null;
+  });
+}
+function gPlaceDetails(key,placeId){
+  return gFetchJson("https://places.googleapis.com/v1/places/"+
+    encodeURIComponent(placeId)+"?languageCode=zh-TW",{
+    method:"GET",
+    headers:{"X-Goog-Api-Key":key,
+      "X-Goog-FieldMask":"displayName,rating,userRatingCount,reviews,regularOpeningHours,nationalPhoneNumber,googleMapsUri"}
+  });
+}
+function gNormalize(j,placeId){
+  return {placeId:placeId,
+    name:(j.displayName&&j.displayName.text)||null,
+    rating:typeof j.rating==="number"?j.rating:null,
+    count:typeof j.userRatingCount==="number"?j.userRatingCount:null,
+    phone:j.nationalPhoneNumber||null,
+    mapsUri:j.googleMapsUri||null,
+    openNow:j.regularOpeningHours?j.regularOpeningHours.openNow:null,
+    hours:(j.regularOpeningHours&&j.regularOpeningHours.weekdayDescriptions)||[],
+    reviews:(j.reviews||[]).slice(0,5).map(function(r){
+      return {author:(r.authorAttribution&&r.authorAttribution.displayName)||"Google 使用者",
+        rating:typeof r.rating==="number"?r.rating:null,
+        when:r.relativePublishTimeDescription||"",
+        text:(r.text&&r.text.text)||(r.originalText&&r.originalText.text)||""};
+    })};
+}
+function bindGPanel(panel,btn){
+  var c=panel.querySelector("[data-g-close]");
+  if(c) c.addEventListener("click",function(){
+    panel.setAttribute("data-open","0");
+    btn.setAttribute("aria-expanded","false");
+    togglePanel(panel,false);
+  });
+}
+/* 回傳 false=已在 App 內處理（攔截連結）；true=放行跳 Google Maps */
+function onFoodReview(shop,btn){
+  var card=btn.closest?btn.closest("[data-food-card]"):null;
+  var panel=card?card.querySelector(".gReviews"):null;
+  if(!panel) return true;
+  if(panel.getAttribute("data-open")==="1"){
+    panel.setAttribute("data-open","0");
+    btn.setAttribute("aria-expanded","false");
+    togglePanel(panel,false);
+    return false;
+  }
+  var key=gKey(), entry=gPlacesCache[shop.id], now=Date.now();
+  var action=gReviewAction(!!key,entry,now);
+  if(action==="maps") return true;      /* 無金鑰：維持原本跳 Google Maps */
+  panel.setAttribute("data-open","1");
+  btn.setAttribute("aria-expanded","true");
+  if(action==="cache"){
+    panel.innerHTML=gPanelHTML(shop,entry,true);
+    bindGPanel(panel,btn); togglePanel(panel,true);
+    return false;
+  }
+  if(action==="notfound"){
+    panel.innerHTML=gMsgHTML(shop,
+      "Google 上查不到這家店（"+fmtDate(entry.at)+" 查過，7 天內不重複查詢），可到 Google Maps 自己找。");
+    bindGPanel(panel,btn); togglePanel(panel,true);
+    return false;
+  }
+  if(shop.unnamed){
+    panel.innerHTML=gMsgHTML(shop,
+      "這家店在 OpenStreetMap 沒有店名，無法可靠比對 Google 店家（怕抓到別家的評論），請到 Google Maps 查看附近店家。");
+    bindGPanel(panel,btn); togglePanel(panel,true);
+    return false;
+  }
+  var cd=store("ztcw:google:cooldownUntil")||0;
+  if(now<cd){
+    panel.innerHTML=gMsgHTML(shop,
+      "剛才查詢失敗，冷卻中（約 "+Math.ceil((cd-now)/1000)+" 秒後可再試），先到 Google Maps 看評論。");
+    bindGPanel(panel,btn); togglePanel(panel,true);
+    return false;
+  }
+  var q=gQuotaState(gUsageStamps(),now);
+  if(!q.ok){
+    panel.innerHTML=gMsgHTML(shop,gQuotaMsg(q));
+    bindGPanel(panel,btn); togglePanel(panel,true);
+    return false;
+  }
+  if(gPlacesBusy[shop.id]) return false;
+  gPlacesBusy[shop.id]=true;
+  panel.innerHTML='<p class="gMsg"><span class="spin"></span>查詢 Google 評分與評論…</p>';
+  togglePanel(panel,true);
+  gTextSearch(key,shop).then(function(placeId){
+    if(!placeId){
+      gPlacesCache[shop.id]={at:Date.now(),notFound:true};
+      gSaveCache();
+      panel.innerHTML=gMsgHTML(shop,
+        "Google 上查不到這家店（已記下，7 天內不重複查詢），可到 Google Maps 自己找。");
+      return null;
+    }
+    /* Place Details 前再檢查一次守門，通過才計次（失敗也計，保守不超額） */
+    var now2=Date.now(), stamps=gPruneStamps(gUsageStamps(),now2);
+    var q2=gQuotaState(stamps,now2);
+    if(!q2.ok){
+      panel.innerHTML=gMsgHTML(shop,gQuotaMsg(q2));
+      return null;
+    }
+    stamps.push(now2);
+    store("ztcw:google:usage",{stamps:stamps});
+    renderGPlacesState();
+    return gPlaceDetails(key,placeId).then(function(j){
+      var en={at:Date.now(),data:gNormalize(j,placeId)};
+      gPlacesCache[shop.id]=en;
+      gSaveCache();
+      panel.innerHTML=gPanelHTML(shop,en,false);
+      var badges=card.querySelector(".badges");
+      if(badges&&en.data.rating!=null&&!badges.querySelector(".badge.google")){
+        var sp=document.createElement("span");
+        sp.className="badge google";
+        sp.textContent="Google ★ "+en.data.rating.toFixed(1)+
+          (en.data.count!=null?"（"+en.data.count+" 則）":"");
+        badges.appendChild(sp);
+      }
+    });
+  }).catch(function(e){
+    store("ztcw:google:cooldownUntil",Date.now()+GPLACES_COOLDOWN_MS);
+    panel.innerHTML=gMsgHTML(shop,gErrorMsg(e));
+  }).then(function(){
+    delete gPlacesBusy[shop.id];
+    bindGPanel(panel,btn);
+  });
+  return false;
+}
 function renderGPlacesState(){
   var el=$("gPlacesState"); if(!el) return;
-  var key=store("ztcw:google:placesKey");
+  var key=gKey(), q=gQuotaState(gUsageStamps(),Date.now());
   el.innerHTML=key
-    ? "已儲存金鑰（只存這台裝置）。目前填入不會啟用評論顯示；之後接上 Places 呼叫時會用這組金鑰，並照上方守門規劃擋在免費額度內，現在「看評論」仍跳 Google Maps。"
+    ? "已儲存金鑰（只存這台裝置）：美食卡片點「看評論」會直接顯示 Google 評分與最多 5 則評論，快取 30 天。"
     : "尚未填金鑰：美食評論用免費方式跳 Google Maps 查看，功能不受影響。";
+  var m=$("gQMin"), d=$("gQDay"), mo=$("gQMonth"), note=$("gPlacesQuotaNote");
+  if(m) m.textContent=q.minute+"／"+GPLACES_LIMITS.minute;
+  if(d) d.textContent=q.day+"／"+GPLACES_LIMITS.day;
+  if(mo) mo.textContent=q.month+"／"+GPLACES_LIMITS.month;
+  if(note) note.textContent="本月已用 "+q.month+" 次、還剩 "+q.monthLeft+
+    " 次（程式上限 "+GPLACES_LIMITS.month+"，官方免費額度每月 1,000 次）；"+
+    "只計 Place Details 評論查詢，Text Search 找店與快取命中不計。"+
+    "目前快取 "+Object.keys(gPlacesCache).length+" 家店（30 天有效）。";
 }
 function initFood(){
   $("foodCatChips").innerHTML=FOOD_CATS.map(function(c){
@@ -3500,20 +3844,26 @@ function initFood(){
     if(!v){ toast("先貼上金鑰，或留空用免費跳轉方式"); return; }
     store("ztcw:google:placesKey",v);
     renderGPlacesState();
-    toast("Google Places 金鑰已儲存（只存這台裝置）");
+    toast("金鑰已儲存，美食「看評論」會直接顯示評分評論");
   });
   $("gPlacesClear").addEventListener("click",function(){
     store("ztcw:google:placesKey",null);
     $("gPlacesKey").value="";
     renderGPlacesState();
-    toast("Google Places 金鑰已清除");
+    toast("金鑰已清除，「看評論」改回跳 Google Maps");
+  });
+  $("gPlacesClearCache").addEventListener("click",function(){
+    gPlacesCache={};
+    store("ztcw:google:cache",gPlacesCache);
+    renderGPlacesState();
+    toast("評論快取已清除（本月查詢計數保留）");
   });
   updateFoodSummary();
 }
 
 /* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
 /* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
-var CHANGELOG_VERSION="2026-12-26.4";
+var CHANGELOG_VERSION="2026-12-29.1";
 function markChangelogRead(){
   store("ztcw:changelogSeen",CHANGELOG_VERSION);
   var d1=$("changelogDot"), d2=$("setTabDot");
