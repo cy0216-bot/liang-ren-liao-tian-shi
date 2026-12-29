@@ -107,6 +107,33 @@ details.card-detail[open] summary .arr{transform:rotate(180deg)}
 .src-link{display:inline-flex;align-items:center;min-height:38px;color:var(--accent);font-weight:700;
   text-decoration:none;font-size:14px}
 footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
+[hidden]{display:none!important}
+.store-search-wrap{position:relative}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface2);
+  border:1.5px solid var(--line);border-radius:14px;padding:6px 8px 6px 14px}
+.search-box:focus-within{border-color:var(--accent)}
+.search-box svg{flex:0 0 auto;color:var(--muted)}
+.search-box input{border:0;background:transparent;color:var(--ink);font-size:17px;font-weight:600;
+  width:100%;min-height:44px;outline:none;font-family:inherit}
+.search-box input::placeholder{color:var(--muted);font-weight:400}
+.clear-btn{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:0;background:var(--surface);
+  color:var(--muted);font-size:17px;line-height:1}
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--surface);
+  border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);z-index:30;overflow:hidden}
+.suggest button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  min-height:52px;padding:10px 14px;background:transparent;border:0;border-bottom:1px solid var(--line);
+  font-size:15.5px;font-weight:700;text-align:left}
+.suggest button:last-child{border-bottom:0}
+.suggest button.active{background:var(--surface2)}
+.suggest .s-cat{flex:0 0 auto;color:var(--muted);font-size:12.5px;font-weight:600}
+.suggest-empty{padding:14px;color:var(--muted);line-height:1.65;font-size:14px}
+.store-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.tags-label{color:var(--muted);font-size:13px;font-weight:600}
+.chip.small{min-height:38px;padding:6px 12px;font-size:13.5px}
+.store-info{margin-top:14px;background:var(--gold-bg);border:1.5px solid var(--gold);
+  border-radius:16px;padding:13px 14px;line-height:1.65;font-size:14.5px}
+.store-info .si-title{font-weight:800;font-size:16px;margin-bottom:2px}
+.store-info .si-tip{font-size:13.5px;opacity:.88;margin-top:4px}
 @media (max-width:560px){
   h1{font-size:23px}
   .rank-rate{font-size:18px}
@@ -119,12 +146,30 @@ footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
 <body>
 <div class="wrap">
   <h1>刷之前，先比一下</h1>
-  <p class="sub">你的 6 張卡：永豐 SPORT、台新 Richart、國泰 CUBE、聯邦綠卡、富邦 Costco、玉山 Luxgen。選情境、輸入金額，即時排出哪張最划算。</p>
+  <p class="sub">你的 6 張卡：永豐 SPORT、台新 Richart、國泰 CUBE、聯邦綠卡、富邦 Costco、玉山 Luxgen。搜尋店家或選消費情境、輸入金額，即時排出哪張最划算。</p>
   <p style="margin:0 0 14px">
     <span class="badge">資料查證日 2026/12/29</span>
     <span class="badge">假設本月加碼額度尚未使用</span>
+    <span class="badge" id="storeCount"></span>
   </p>
   <p class="warn">⏰ 到期提醒：聯邦綠卡權益至 <b>2026/12/31</b>（2027 年尚未查證）；國泰 CUBE 已用 2027/1/1–6/30 版權益計算；永豐 SPORT 至 2027/6/30。權益以各銀行公告為準。</p>
+
+  <section class="panel" aria-label="店家搜尋">
+    <h2>以店家搜尋 <span class="hint">（打第一個字就有建議，中英文、別名都可以）</span></h2>
+    <div class="store-search-wrap" id="storeSearchWrap">
+      <div class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input id="storeInput" type="text" placeholder="例如：全聯、蝦皮、7-11、Netflix、中油…"
+          autocomplete="off" role="combobox" aria-expanded="false" aria-controls="storeSuggest"
+          aria-autocomplete="list" aria-label="搜尋店家">
+        <button type="button" class="clear-btn" id="storeClear" aria-label="清除店家搜尋" hidden>✕</button>
+      </div>
+      <div class="suggest" id="storeSuggest" role="listbox" hidden></div>
+    </div>
+    <div class="store-tags" id="quickStores"></div>
+    <div class="store-tags" id="recentStores" hidden></div>
+    <div class="store-info" id="storeInfo" hidden></div>
+  </section>
 
   <section class="panel" aria-label="比卡">
     <h2>1. 這筆要刷多少？</h2>
@@ -148,7 +193,7 @@ footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
     <div id="toggles"></div>
   </section>
 
-  <section class="panel" aria-label="排名結果">
+  <section class="panel" id="rankPanel" aria-label="排名結果">
     <div class="rank-head">
       <h2 style="margin:0">排名結果</h2>
       <span class="ctx" id="rankCtx"></span>
@@ -161,7 +206,7 @@ footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
   <div id="details"></div>
 
   <footer>
-    <p>計算說明：切換型卡片（Richart／CUBE）以「當天切到對應方案」估算；指定通路以各銀行公告名單為準，實際認列看商店請款名稱與交易類別。海外消費未扣除國外交易手續費（約 1.5%）。分期、繳稅費、儲值等排除項目可能無回饋，刷大額前建議再確認銀行官網。</p>
+    <p>計算說明：切換型卡片（Richart／CUBE）以「當天切到對應方案」估算；店家搜尋依各卡指定通路類別對應情境估算，指定通路以各銀行公告名單為準，實際認列看商店請款名稱與交易類別，找不到店家時請改選消費情境。海外消費未扣除國外交易手續費（約 1.5%）。分期、繳稅費、儲值等排除項目可能無回饋，刷大額前建議再確認銀行官網。</p>
     <p>資料查證日：2026/12/29，以銀行官網公告為主。活動期間與條件可能隨時調整，本頁僅供選卡參考。</p>
   </footer>
 </div>
@@ -391,10 +436,257 @@ function evaluate(amount, cat, pay, s){
   list.sort(function(a,b){ return b.reward - a.reward; });
   return list;
 }
+/* ---- 店家資料庫：名稱|別名1,別名2（依消費情境分組） ---- */
+var STORE_GROUPS = [
+ ["convenience", ["7-ELEVEN|7-11,統一超商,小七,seven eleven","全家便利商店|全家,FamilyMart","萊爾富|Hi-Life,hi life","OK超商|OK mart,OK便利商店","家樂福|Carrefour,家樂福量販","大買家|大買家量販","LOPIA|樂比亞","唐吉訶德|DON DON DONKI,唐吉軻德,驚安殿堂","愛買|愛買量販","美廉社","楓康超市|楓康","mia c'bon|JASONS,傑森超市"]],
+ ["pxmart", ["全聯福利中心|全聯,PX Mart,pxmart","大全聯|大潤發"]],
+ ["costcoIn", ["Costco 好市多店內|Costco,好市多,costco店內"]],
+ ["costcoOnline", ["Costco 線上購物|好市多線上,costco線上"]],
+ ["online", ["蝦皮購物|蝦皮,Shopee","momo購物網|momo,富邦momo","PChome 24h購物|PChome,pchome24h","酷澎|Coupang","淘寶|Taobao","Amazon|亞馬遜","Yahoo購物中心|Yahoo,雅虎購物","東森購物|東森,ETMall","樂天市場|Rakuten","露天拍賣|露天","生活市集","松果購物","friDay購物","博客來|博客來網路書店,books.com.tw"]],
+ ["generalOnline", ["Pinkoi","旋轉拍賣|Carousell","lativ","Apple官網|Apple Store線上","Gogoro電池資費|Gogoro,睿能","小米台灣官網|小米商城"]],
+ ["overseasOnline", ["iHerb","SHEIN","ASOS","Farfetch","日本樂天市場|樂天日本","日本Amazon|Amazon Japan","eBay","全球速賣通|AliExpress"]],
+ ["digital", ["Netflix|網飛","Spotify","YouTube Premium|YouTube,YT Premium","Disney+|迪士尼","Max|HBO Max","Apple Music","iCloud+|iCloud","Google One","ChatGPT|OpenAI","Claude|Anthropic","Gemini Advanced|Gemini","Midjourney","Notion","Microsoft 365|Office 365","Adobe Creative Cloud|Adobe","Steam","PlayStation Store|PS Store,PSN","Nintendo eShop|任天堂,eShop","Xbox Game Pass|Xbox","KKBOX","愛奇藝|iQIYI","friDay影音","Hami Video","MyVideo","Twitch"]],
+ ["delivery", ["Uber Eats|UberEats,優食","foodpanda|熊貓外送,空腹熊貓"]],
+ ["dining", ["麥當勞|McDonald's","肯德基|KFC","摩斯漢堡|MOS Burger","漢堡王|Burger King","頂呱呱","星巴克|Starbucks","路易莎咖啡|路易莎,Louisa","85度C|85C","怡客咖啡|怡客","cama café|cama","丹堤咖啡|丹堤","王品牛排|王品","瓦城","鼎泰豐|Din Tai Fung","海底撈|Haidilao","饗食天堂","旭集","石二鍋","築間幸福鍋物|築間","十二鍋","錢都日式涮涮鍋|錢都","Sukiya|すき家","吉野家","藏壽司|くら寿司","爭鮮迴轉壽司|爭鮮","壽司郎|スシロー","八方雲集","四海遊龍","梁社漢排骨|梁社漢","鬍鬚張","三商巧福","拿坡里披薩|拿坡里","必勝客|Pizza Hut","達美樂|Domino's","龜記茗品|龜記","清心福全|清心","50嵐|50 Lan","可不可熟成紅茶|可不可","麻古茶坊|麻古","大苑子","迷客夏|Milksha","珍煮丹","春水堂","天仁茗茶|天仁","小小樹食","再睡5分鐘","陶板屋","西堤牛排|西堤","錢櫃KTV|錢櫃,Cashbox","好樂迪","威秀影城|威秀,VIESHOW","秀泰影城|秀泰","國賓影城|國賓","新光影城"]],
+ ["transport", ["Uber|優步","yoxi","台灣大車隊|55688","LINE TAXI","台灣高鐵|高鐵,THSR","台灣鐵路|台鐵,TRA","桃園機場捷運|機捷","台北捷運|北捷,MRT","統聯客運|統聯","國光客運|國光","和欣客運|和欣","iRent","GoShare","WeMo|WeMo Scooter","格上租車|格上,CarPlus","和運租車|和運","嘟嘟房停車|嘟嘟房","Times停車場|Times","停車大聲公"]],
+ ["gas", ["台灣中油|中油,CPC","台塑石油|台塑加油站","台亞石油|台亞","全國加油站|全國","山隆加油站|山隆","福懋加油站|福懋","西歐加油站|西歐","統一精工加油站|統一精工","Costco自助加油|好市多加油,Costco加油"]],
+ ["charging", ["特斯拉超級充電|特斯拉充電,Tesla Supercharger,超充","EVOASIS源點充電|EVOASIS,源點","EVALUE華城充電|EVALUE,華城電能","U-POWER充電|U-POWER,UPOWER","LuxClub充電|LuxClub,納智捷充電"]],
+ ["dept", ["新光三越|SKM","SOGO百貨|SOGO","遠東百貨|FEDS","大遠百|Top City","微風廣場|微風,Breeze","台北101購物中心|台北101","漢神百貨|漢神","漢神巨蛋","LaLaport","統一時代百貨|統一時代","誠品生活|eslite","京站時尚廣場|京站,Qsquare","宏匯廣場|宏匯","環球購物中心|Global Mall","義大世界購物廣場|義大世界","華泰名品城|GLORIA OUTLETS","三井Outlet|MITSUI OUTLET PARK","麗寶Outlet|麗寶","SKM Park","IKEA|宜家家居","特力屋|B&Q","HOLA|特力和樂","宜得利家居|宜得利,Nitori","無印良品|MUJI","UNIQLO|優衣庫","GU","ZARA","NET","H&M","GAP","NIKE|耐吉","adidas|愛迪達","New Balance|NB","ABC-MART","摩曼頓","尚智運動世界|尚智運動"]],
+ ["drugstore", ["康是美|COSMED","屈臣氏|Watsons","寶雅|POYA","松本清","日藥本舖","大樹藥局|大樹","杏一醫療|杏一","丁丁藥局|丁丁","Tomod's","札幌藥妝","歐舒丹|L'OCCITANE"]],
+ ["travel", ["Agoda","Booking.com|Booking","Klook|客路","KKday","Trip.com|攜程","Airbnb|愛彼迎","Expedia|智遊網","Hotels.com","雄獅旅遊|雄獅","可樂旅遊|可樂","東南旅遊|東南","易遊網|ezTravel","燦星旅遊|燦星","五福旅遊|五福","長榮航空|長榮,EVA Air","中華航空|華航,China Airlines","星宇航空|星宇,STARLUX","台灣虎航|虎航,Tigerair","樂桃航空|樂桃,Peach","國泰航空|Cathay Pacific","日本航空|日航,JAL","全日空|ANA","大韓航空|韓航,Korean Air"]],
+ ["fitness", ["World Gym|世界健身","健身工廠|Fitness Factory","Anytime Fitness","Curves可爾姿|Curves,可爾姿","全真瑜珈|True Yoga","迪卡儂|Decathlon","統一健身俱樂部|BEING sport"]],
+ ["bills", ["中華電信|中華電","台灣大哥大|台哥大","遠傳電信|遠傳","台灣電力公司|台電","台灣自來水公司|自來水","欣欣天然氣|天然氣","ETC遠通電收|ETC,遠通","路邊停車費|停車費"]],
+ ["insurance", ["國泰人壽","富邦人壽","南山人壽","新光人壽","台灣人壽","富邦產險","國泰產險","明台產險"]],
+ ["generalStore", ["誠品書店|誠品","金石堂","墊腳石書店|墊腳石","九乘九文具|九乘九","光南大批發|光南","小北百貨|小北","振宇五金|振宇","燦坤3C|燦坤","全國電子","順發3C|順發","Apple直營店|Apple Store,蘋果直營","小米之家|小米","車麗屋","金弘笙","LUXSHOP","LUXLIFE保養|LUXLIFE","里仁","聖德科斯","棉花田","馬可先生","鮮乳坊","Aesop|伊索","茶籽堂","特斯拉服務中心|特斯拉維修"]]
+];
+var GROUP_TIP = {
+  dining:"餐飲：Richart 切「好饗刷」3.3%、CUBE 切「樂饗購」；SPORT 綁四大 Pay 最高 5%（月上限 300 點）。",
+  delivery:"外送：Richart 切「好饗刷」3.3%、CUBE 切「樂饗購」；以平台請款名稱認列。",
+  online:"指定網購：Richart 切「數趣刷」3.3%、CUBE 切「玩數位」；是否屬指定平台以銀行公告名單為準。",
+  generalOnline:"一般網購非指定平台：多為一般回饋；LINE Pay 綁 Richart 切「Pay著刷」享 2.3%。",
+  overseasOnline:"海外網購：Richart 切「玩旅刷」3.3%、CUBE 切「玩數位」、聯邦綠卡國外 2%；未扣國外交易手續費約 1.5%。",
+  convenience:"超商量販：Richart「天天刷」3.3%（超商限台新 Pay 綁定，Pay著刷 3.8%）；CUBE 指定通路切「集精選／台塑家」2%。",
+  pxmart:"全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%；SPORT 綁四大 Pay 最高 5%；Richart 非天天刷指定通路。",
+  dept:"百貨服飾：Richart 切「大筆刷」3.3%、CUBE 切「樂饗購」（指定百貨）；在百貨內消費以百貨請款名稱為準。",
+  transport:"交通：Richart 切「天天刷」3.3%、CUBE 切「趣旅行」；共享交通另看聯邦綠卡綠色消費 6%。",
+  gas:"加油：Richart 切「天天刷」3.3%；CUBE 中油直營切「集精選」、台塑切「台塑家」2%；玉山悠遊御璽卡最高 4%。",
+  charging:"充電：聯邦綠卡指定充電 6%（加碼月上限 300 元）、Richart 切「天天刷」3.3%、CUBE「集精選」指定充電站 2%；LuxClub 充電玉山 15%。",
+  digital:"串流／AI 工具：Richart 切「數趣刷」3.3%、CUBE 切「玩數位」；以訂閱請款名稱認列。",
+  travel:"旅遊：Richart 切「玩旅刷」3.3%、CUBE 切「趣旅行」；Agoda／Booking.com 玉山精選 2%。",
+  costcoIn:"Costco 店內僅接受富邦 Costco 聯名卡（2% 好多金）與現金。",
+  costcoOnline:"Costco 線上購物僅接受富邦 Costco 聯名卡，3% 好多金無上限。",
+  insurance:"保費：Richart 免切換 1.3%（假日切「假日刷」2%）、富邦 Costco 卡 0.5%。",
+  bills:"代扣繳：聯邦綠卡 1% 月上限 100 元（須電子化帳單＋自動代扣繳）；CUBE／富邦多為排除項目 0%。",
+  generalStore:"一般實體店面：SPORT 綁四大 Pay 最高 5%、台新 Pay 綁 Richart 3.8%、LINE Pay 綁 Richart 2.3%。",
+  fitness:"健身運動：SPORT 指定通路加碼最高 5%；台新 Pay／LINE Pay 綁 Richart 另計。",
+  drugstore:"藥妝：Richart 切「天天刷」3.3%、CUBE 切「樂饗購」。",
+  overseas:"海外實體未扣除國外交易手續費約 1.5%。"
+};
+/* 店家專屬調整描述（覆寫情境預設，依各卡指定通路名單） */
+var DESC_CUBE_03 = {rate:0.3, note:"非國泰 CUBE 指定通路，僅一般 0.3%"};
+var DESC_RICHART_CONV = {rate:0.3, linepayToo:true, note:"超商限台新 Pay 綁定支付才享加碼（Pay著刷 3.8%），否則僅一般 0.3%"};
+var DESC_LUXGEN_05 = {rate:0.5, note:"非玉山精選通路，僅一般 0.5% LuxPoint"};
+var DESC_LUXGEN_NOTCLUB = {rate:0.5, note:"非 LuxClub 指定充電，僅一般 0.5% LuxPoint（15% 僅限 LuxClub）"};
+var DESC_GREEN_1 = {rate:1, note:"國內一般消費 1% 無上限（須電子化帳單）"};
+var DESC_GREEN6 = {green6:true, note:"聯邦綠色消費指定通路 6%，加碼 5% 月上限 300 元（以銀行公告名單為準）"};
+var DESC_SPORT_ENT = {sportDesig:true, note:"若屬永豐指定娛樂通路加碼 +3%（月上限 300 點，以銀行公告名單為準）"};
+var DESC_LUXGEN_SEL2 = {calc:[0.5,1.5,500], plan:"精選通路", note:"玉山精選通路 2% LuxPoint，加碼月上限 500 點"};
+var STORE_SPECIAL = {
+  "全聯福利中心":{tip:"全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%；SPORT 綁四大 Pay 最高 5%（月上限 300 點）；Richart 非天天刷指定通路。"},
+  "大全聯":{tip:"大全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%；SPORT 綁四大 Pay 最高 5%（月上限 300 點）；Richart 非天天刷指定通路。"},
+  "Costco 好市多店內":{tip:"Costco 店內僅接受富邦 Costco 聯名卡（2% 好多金無上限）與現金，其他卡不能刷。"},
+  "Costco 線上購物":{tip:"Costco 線上購物僅接受富邦 Costco 聯名卡，3% 好多金無上限。"},
+  "Costco自助加油":{tip:"Costco 自助加油僅接受富邦 Costco 聯名卡，最高 3% 好多金（加碼 1% 每期上限 200 元）。",
+    adj:{costco:{calc:[2,1,200], plan:"自助加油", note:"Costco 自助加油最高 3% 好多金，加碼 1% 每期上限 200 元"},
+      sport:{na:"Costco 加油站僅接受富邦聯名卡"}, richart:{na:"Costco 加油站僅接受富邦聯名卡"},
+      cube:{na:"Costco 加油站僅接受富邦聯名卡"}, green:{na:"Costco 加油站僅接受富邦聯名卡"},
+      luxgen:{na:"Costco 加油站僅接受富邦聯名卡"}}},
+  "蝦皮購物":{tip:"蝦皮：Richart 切「數趣刷」3.3%、CUBE 切「玩數位」；LINE Pay 綁 Richart 切「Pay著刷」2.3%。"},
+  "台灣中油":{tip:"中油：Richart 切「天天刷」3.3%；CUBE 切「集精選」2% 限中油直營站，加盟站請款名稱可能不同。"},
+  "特斯拉超級充電":{tip:"特斯拉官方充電：聯邦綠卡綠色消費 6%（加碼月上限 300 元）；Richart 切「天天刷」3.3%；玉山 15% 僅限 LuxClub 指定充電。"},
+  "LuxClub充電":{tip:"LuxClub 指定充電：玉山亮點卡 15% LuxPoint（加碼月上限 500 點，須歸戶納智捷會員）。"},
+  "7-ELEVEN":{tip:"7-ELEVEN：CUBE 切「台塑家」2%；Richart 超商限台新 Pay 綁定（Pay著刷 3.8%）；SPORT 綁四大 Pay 最高 5%。"},
+  "全家便利商店":{tip:"全家：CUBE 切「集精選」或「台塑家」2%；Richart 超商限台新 Pay 綁定（Pay著刷 3.8%）；SPORT 綁四大 Pay 最高 5%。"},
+  "LUXSHOP":{tip:"LUXSHOP：玉山亮點卡 5% LuxPoint（加碼月上限 500 點，須歸戶納智捷會員）。",
+    adj:{luxgen:{calc:[0.5,4.5,500], plan:"LUXSHOP", note:"LUXSHOP 5% LuxPoint，加碼月上限 500 點"}}},
+  "LUXLIFE保養":{tip:"LUXLIFE 保養：玉山亮點卡 2.375% LuxPoint（加碼月上限 500 點，須歸戶）。",
+    adj:{luxgen:{calc:[0.5,1.875,500], plan:"LUXLIFE", note:"LUXLIFE 保養 2.375% LuxPoint，加碼月上限 500 點"}}},
+  "車麗屋":{tip:"車麗屋：玉山精選汽車通路 2% LuxPoint；SPORT 綁四大 Pay 最高 5%。"},
+  "里仁":{tip:"里仁：若屬聯邦綠卡指定生機選品通路享綠色消費 6%（加碼月上限 300 元），以銀行公告名單為準。"},
+  "小小樹食":{tip:"小小樹食：若屬聯邦綠卡指定蔬食餐廳享綠色消費 6%（加碼月上限 300 元），以銀行公告名單為準。"}
+};
+function addSpecial(name, spec){
+  var cur = STORE_SPECIAL[name] || (STORE_SPECIAL[name] = {});
+  if (spec.tip) cur.tip = spec.tip;
+  if (spec.adj){
+    cur.adj = cur.adj || {};
+    for (var k in spec.adj) cur.adj[k] = spec.adj[k];
+  }
+}
+function assignAdj(names, adj){
+  names.forEach(function(n){ addSpecial(n, {adj: adj}); });
+}
+/* 超商：Richart 限台新 Pay；CUBE 依指定方案 */
+assignAdj(["7-ELEVEN","全家便利商店","萊爾富","OK超商"], {richart: DESC_RICHART_CONV});
+assignAdj(["7-ELEVEN","萊爾富"], {cube:{rate:2, plan:"台塑家", note:"切「台塑家」指定超商享 2%"}});
+assignAdj(["全家便利商店"], {cube:{rate:2, plan:"集精選／台塑家", note:"切「集精選」或「台塑家」享 2%"}});
+assignAdj(["OK超商"], {cube:{rate:0, note:"非 CUBE 指定超商，超商屬排除項目 0%"}});
+assignAdj(["LOPIA"], {cube:{rate:2, plan:"集精選", note:"切「集精選」LOPIA 享 2%"}});
+assignAdj(["家樂福","大買家","唐吉訶德","愛買","美廉社","楓康超市","mia c'bon"], {cube: DESC_CUBE_03});
+/* 全聯：Richart 非指定通路 */
+assignAdj(["全聯福利中心","大全聯"], {richart:{rate:0.3, linepayToo:true,
+  note:"全聯非 Richart 天天刷指定通路，僅一般 0.3%（台新 Pay 綁定若門市支援可享 Pay著刷 3.8%）"}});
+/* 居家／服飾獨立店：CUBE 樂饗購僅指定百貨 */
+assignAdj(["IKEA","特力屋","HOLA","宜得利家居","無印良品","UNIQLO","GU","ZARA","NET","H&M","GAP",
+  "NIKE","adidas","New Balance","ABC-MART","摩曼頓","尚智運動世界"], {cube: DESC_CUBE_03});
+/* 加油：CUBE 僅中油直營（集精選）／台塑（台塑家） */
+assignAdj(["台灣中油"], {cube:{rate:2, plan:"集精選", note:"切「集精選」，中油直營站享 2%（加盟站請款名稱可能不同）"}});
+assignAdj(["台塑石油","台亞石油"], {cube:{rate:2, plan:"台塑家", note:"切「台塑家」，台塑加油站享 2%"}});
+assignAdj(["全國加油站","山隆加油站","福懋加油站","西歐加油站","統一精工加油站"], {cube: DESC_CUBE_03});
+/* 充電：玉山 15% 僅 LuxClub；特斯拉非 CUBE 指定充電站 */
+assignAdj(["特斯拉超級充電","EVOASIS源點充電","EVALUE華城充電","U-POWER充電"], {luxgen: DESC_LUXGEN_NOTCLUB});
+assignAdj(["特斯拉超級充電"], {cube:{rate:0.3, note:"非 CUBE 集精選指定充電站，僅一般 0.3%"}});
+assignAdj(["LuxClub充電"], {green:{rate:1, note:"非聯邦指定充電通路，國內一般 1%"}, cube: DESC_CUBE_03});
+/* 綠色消費：蔬食／生機選品／共享交通 */
+assignAdj(["小小樹食","里仁","聖德科斯","棉花田","馬可先生","iRent","GoShare","WeMo"], {green: DESC_GREEN6});
+/* KTV／影城：SPORT 指定娛樂、CUBE 非樂饗購 */
+assignAdj(["錢櫃KTV","好樂迪","威秀影城","秀泰影城","國賓影城","新光影城"],
+  {sport: DESC_SPORT_ENT, cube: DESC_CUBE_03});
+/* 旅遊：玉山精選僅 Agoda／Booking.com 等；國內旅遊聯邦 1% */
+assignAdj(["Klook","KKday","Trip.com","Airbnb","雄獅旅遊","可樂旅遊","東南旅遊","易遊網","燦星旅遊",
+  "五福旅遊","長榮航空","中華航空","星宇航空","台灣虎航","樂桃航空","國泰航空","日本航空","全日空","大韓航空"],
+  {luxgen: DESC_LUXGEN_05});
+assignAdj(["雄獅旅遊","可樂旅遊","東南旅遊","易遊網","燦星旅遊","五福旅遊","長榮航空","中華航空","星宇航空","台灣虎航"],
+  {green:{rate:1, note:"國內旅遊／國內航空一般 1%（海外行程以請款為準）"}});
+/* 汽車精選：車麗屋／格上租車／金弘笙 */
+assignAdj(["車麗屋","格上租車"], {luxgen: DESC_LUXGEN_SEL2});
+assignAdj(["金弘笙"], {luxgen:{calc:[0.5,1.5,500], plan:"精選通路",
+  note:"若屬玉山精選汽車通路享 2% LuxPoint，加碼月上限 500 點（以銀行公告名單為準）"}});
+
+var STORES = [];
+STORE_GROUPS.forEach(function(g){
+  g[1].forEach(function(entry){
+    var parts = entry.split("|");
+    var name = parts[0];
+    var spec = STORE_SPECIAL[name] || {};
+    STORES.push({
+      name: name,
+      aliases: parts[1] ? parts[1].split(",") : [],
+      cat: g[0],
+      tip: spec.tip || GROUP_TIP[g[0]] || "",
+      adj: spec.adj || null
+    });
+  });
+});
+function normalizeStoreQuery(s){
+  return String(s || "").toLowerCase().replace(/臺/g, "台")
+    .replace(/[\s\-_·・.'’\/]/g, "");
+}
+var POPULAR_STORES = ["全聯福利中心","全家便利商店","7-ELEVEN","蝦皮購物","Costco 好市多店內",
+  "麥當勞","星巴克","台灣中油","Netflix","Uber Eats","foodpanda","家樂福","momo購物網",
+  "PChome 24h購物","台灣高鐵","台灣鐵路","Uber","新光三越","康是美","屈臣氏","特斯拉超級充電",
+  "大全聯","萊爾富","酷澎","Agoda","Booking.com","全國加油站","寶雅","UNIQLO","IKEA"];
+function searchStores(query, limit){
+  var q = normalizeStoreQuery(query);
+  if (!q) return [];
+  var scored = [];
+  STORES.forEach(function(store, idx){
+    var keys = [store.name].concat(store.aliases), best = 99;
+    keys.forEach(function(k){
+      var nk = normalizeStoreQuery(k);
+      var score = nk === q ? 0 : (nk.indexOf(q) === 0 ? 1 : (nk.indexOf(q) >= 0 ? 2 : 99));
+      if (score < best) best = score;
+    });
+    if (best < 99){
+      var pop = POPULAR_STORES.indexOf(store.name);
+      scored.push({store: store, score: best, pop: pop < 0 ? 999 : pop, idx: idx});
+    }
+  });
+  scored.sort(function(a, b){
+    return a.score - b.score || a.pop - b.pop ||
+      a.store.name.length - b.store.name.length || a.idx - b.idx;
+  });
+  return scored.slice(0, limit || 8).map(function(x){ return x.store; });
+}
+function applyAdj(r, desc, amount, pay, s){
+  if (!desc) return r;
+  if (desc.na) return naResult(r.card, desc.na);
+  if (r.card === "cube" && (s.cubeMode === "fixed" || pay === "linepay" || pay === "taishinpay")) return r;
+  if (r.card === "richart" && (pay === "taishinpay" || (pay === "linepay" && !desc.linepayToo))) return r;
+  if (r.card === "luxgen" && s.luxgenType === "easycard") return r;
+  if (desc.keep){
+    if (desc.note) r.note = desc.note;
+    if (desc.plan) r.plan = desc.plan;
+    return r;
+  }
+  if (desc.green6)
+    return result(r.card, calc(amount, 1, [{rate:5, cap:300}]), "綠色消費", desc.note);
+  if (desc.sportDesig){
+    if (s.sportQualified)
+      return result(r.card, calc(amount, 1, [{rate:1, cap:50}, {rate:3, cap:300}]),
+        "指定通路", desc.note + "；運動達標加碼 1% 月上限 50 點");
+    return result(r.card, flat(amount, 1), "", desc.note + "；本月未達運動條件，僅一般 1%");
+  }
+  if (desc.calc)
+    return result(r.card, calc(amount, desc.calc[0], [{rate:desc.calc[1], cap:desc.calc[2]}]),
+      desc.plan || "", desc.note || "");
+  if (desc.rate != null){
+    var rate = desc.rate, plan = desc.plan || "", note = desc.note || "";
+    if (r.card === "richart"){
+      if (!s.richartL2 && rate > 1.3){ rate = 1.3; note += "；未設台新帳戶自扣，加碼上限 1.3%"; }
+      if (s.holiday && rate < 2){ rate = 2; plan = "假日刷"; note = "假日切「假日刷」不限通路 2%"; }
+    }
+    return result(r.card, flat(amount, rate), plan, note);
+  }
+  return r;
+}
+function evaluateStore(amount, cat, pay, s, store){
+  var list = evaluate(amount, cat, pay, s);
+  if (store && store.adj){
+    list = list.map(function(r){
+      return store.adj[r.card] ? applyAdj(r, store.adj[r.card], amount, pay, s) : r;
+    });
+    list.sort(function(a, b){ return b.reward - a.reward; });
+  }
+  return list;
+}
+/* 各情境可行的付款方式（推估最佳刷法用） */
+var STORE_PAYS = {
+  convenience:["physical","fourpay","linepay","taishinpay"],
+  pxmart:["physical","fourpay","pxpay"],
+  costcoIn:["physical"], costcoOnline:["physical"],
+  online:["physical","linepay"], generalOnline:["physical","linepay"],
+  overseasOnline:["physical"], digital:["physical"],
+  delivery:["physical","linepay"], travel:["physical","linepay"],
+  bills:["physical"], insurance:["physical"],
+  dining:["physical","fourpay","linepay","taishinpay"],
+  dept:["physical","fourpay","linepay","taishinpay"],
+  drugstore:["physical","fourpay","linepay","taishinpay"],
+  generalStore:["physical","fourpay","linepay","taishinpay"],
+  fitness:["physical","fourpay","linepay","taishinpay"],
+  transport:["physical","fourpay","linepay","taishinpay"],
+  gas:["physical","fourpay","linepay","taishinpay"],
+  charging:["physical","fourpay","linepay","taishinpay"],
+  overseas:["physical","fourpay"]
+};
+function bestForStore(amount, store, s, currentPay){
+  var allowed = STORE_PAYS[store.cat] || ["physical"];
+  var order = [];
+  [currentPay, "fourpay", "taishinpay", "pxpay", "linepay", "physical"].forEach(function(p){
+    if (allowed.indexOf(p) >= 0 && order.indexOf(p) < 0) order.push(p);
+  });
+  var best = null;
+  order.forEach(function(pay){
+    var top = evaluateStore(amount, store.cat, pay, s, store)[0];
+    if (top && !top.na && !top.unknown && (!best || top.reward > best.result.reward + 1e-9))
+      best = {pay: pay, result: top};
+  });
+  return best;
+}
 /*CALC-END*/
 
 var state = {
-  amount: 1000, cat: "dining", pay: "physical",
+  amount: 1000, cat: "dining", pay: "physical", store: null,
   sportQualified: true, richartL2: true, cubeLevel: 2, cubeMode: "switch",
   luxgenType: "bright", holiday: false
 };
@@ -456,12 +748,19 @@ function renderToggles(){
     box.appendChild(row);
   });
 }
+var SWITCH_PLANS = {"好饗刷":1,"數趣刷":1,"天天刷":1,"大筆刷":1,"玩旅刷":1,"假日刷":1,"Pay著刷":1,
+  "樂饗購":1,"玩數位":1,"趣旅行":1,"集精選":1,"台塑家":1,"集精選／台塑家":1,"全支付":1};
+function planLabel(plan){
+  return SWITCH_PLANS[plan] ? "切「" + plan + "」" : plan;
+}
 function renderRank(){
   var amount = Math.max(0, state.amount || 0);
-  var list = evaluate(amount, state.cat, state.pay, state);
+  var list = evaluateStore(amount, state.cat, state.pay, state, state.store);
   var catLabel = CATEGORIES.filter(function(c){return c.id===state.cat;})[0].label;
   var payLabel = PAYMENTS.filter(function(p){return p.id===state.pay;})[0].label;
-  $("rankCtx").textContent = catLabel + "・" + payLabel + "・NT$" + fmt(amount);
+  $("rankCtx").textContent = (state.store ? state.store.name + "・" : "") +
+    catLabel + "・" + payLabel + "・NT$" + fmt(amount);
+  renderStoreInfo(list, amount);
   var maxReward = Math.max.apply(null, list.map(function(r){ return Math.max(r.reward,0); }).concat([1]));
   var box = $("rankList"); box.innerHTML = "";
   list.forEach(function(r, i){
@@ -487,7 +786,7 @@ function renderRank(){
       '<div class="rank-num"><div class="rank-rate"></div><div class="rank-reward"></div></div>';
     item.querySelector(".dot").style.background = CARDS[r.card].color;
     item.querySelector(".nm").textContent = CARDS[r.card].name;
-    if (r.plan) item.querySelector(".plan-tag").textContent = "切「" + r.plan + "」";
+    if (r.plan) item.querySelector(".plan-tag").textContent = planLabel(r.plan);
     item.querySelector(".rank-note").textContent = r.note;
     var bar = item.querySelector(".bar i");
     bar.style.background = CARDS[r.card].color;
@@ -498,7 +797,15 @@ function renderRank(){
   });
 }
 function render(){
-  renderChips($("cats"), CATEGORIES, state.cat, function(id){ state.cat = id; render(); });
+  renderChips($("cats"), CATEGORIES, state.cat, function(id){
+    state.cat = id;
+    if (state.store && state.store.cat !== id){
+      state.store = null;
+      $("storeInput").value = "";
+      $("storeClear").hidden = true;
+    }
+    render();
+  });
   renderChips($("pays"), PAYMENTS, state.pay, function(id){ state.pay = id; render(); });
   $("catHint").textContent = CATEGORIES.filter(function(c){return c.id===state.cat;})[0].hint;
   renderToggles();
@@ -513,6 +820,161 @@ function render(){
 $("amount").addEventListener("input", function(e){
   state.amount = parseFloat(e.target.value) || 0; renderRank();
 });
+
+/* ---- 店家搜尋 UI ---- */
+var recentStores = []; /* 本次開啟期間的搜尋記錄 */
+var QUICK_STORES = ["全聯福利中心","7-ELEVEN","全家便利商店","蝦皮購物","Costco 好市多店內",
+  "麥當勞","星巴克","台灣中油","特斯拉超級充電","Netflix","Uber Eats","新光三越","康是美","台灣高鐵"];
+var currentSuggestions = [], activeSuggestion = -1;
+function catLabelOf(id){
+  return CATEGORIES.filter(function(c){ return c.id === id; })[0].label;
+}
+function payLabelOf(id){
+  return PAYMENTS.filter(function(p){ return p.id === id; })[0].label;
+}
+function findStore(name){
+  return STORES.filter(function(s){ return s.name === name; })[0] || null;
+}
+function hideSuggestions(){
+  $("storeSuggest").hidden = true;
+  $("storeInput").setAttribute("aria-expanded", "false");
+  currentSuggestions = []; activeSuggestion = -1;
+}
+function showSuggestions(){
+  var q = $("storeInput").value.trim();
+  var box = $("storeSuggest");
+  box.innerHTML = "";
+  if (!q){ hideSuggestions(); return; }
+  currentSuggestions = searchStores(q, 8);
+  activeSuggestion = currentSuggestions.length ? 0 : -1;
+  if (!currentSuggestions.length){
+    var empty = document.createElement("div");
+    empty.className = "suggest-empty";
+    empty.textContent = "找不到「" + q + "」。可以換個關鍵字（中英文、別名都可以，例如 7-11、好市多），" +
+      "或直接改選下方的消費情境來比卡。";
+    box.appendChild(empty);
+  } else {
+    currentSuggestions.forEach(function(store, i){
+      var b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "option");
+      b.setAttribute("aria-selected", i === activeSuggestion ? "true" : "false");
+      if (i === activeSuggestion) b.className = "active";
+      var nm = document.createElement("span"); nm.textContent = store.name;
+      var ct = document.createElement("span"); ct.className = "s-cat";
+      ct.textContent = catLabelOf(store.cat);
+      b.appendChild(nm); b.appendChild(ct);
+      b.addEventListener("click", function(){ selectStore(store); });
+      box.appendChild(b);
+    });
+  }
+  box.hidden = false;
+  $("storeInput").setAttribute("aria-expanded", "true");
+}
+function moveSuggestion(dir){
+  if (!currentSuggestions.length) return;
+  activeSuggestion = (activeSuggestion + dir + currentSuggestions.length) % currentSuggestions.length;
+  var btns = $("storeSuggest").querySelectorAll("button");
+  btns.forEach(function(b, i){
+    b.classList.toggle("active", i === activeSuggestion);
+    b.setAttribute("aria-selected", i === activeSuggestion ? "true" : "false");
+  });
+}
+function selectStore(store){
+  state.store = store;
+  state.cat = store.cat;
+  $("storeInput").value = store.name;
+  $("storeClear").hidden = false;
+  hideSuggestions();
+  recentStores = [store.name].concat(recentStores.filter(function(n){ return n !== store.name; }))
+    .slice(0, 8);
+  renderRecentStores();
+  render();
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("rankPanel").scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"});
+}
+function renderStoreTags(el, label, names){
+  el.innerHTML = "";
+  var lab = document.createElement("span");
+  lab.className = "tags-label"; lab.textContent = label;
+  el.appendChild(lab);
+  names.forEach(function(name){
+    var store = findStore(name);
+    if (!store) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip small";
+    b.textContent = name.replace("福利中心", "").replace("便利商店", "");
+    b.addEventListener("click", function(){ selectStore(store); });
+    el.appendChild(b);
+  });
+}
+function renderRecentStores(){
+  var el = $("recentStores");
+  el.hidden = !recentStores.length;
+  if (recentStores.length) renderStoreTags(el, "最近搜尋：", recentStores);
+}
+function renderStoreInfo(list, amount){
+  var box = $("storeInfo");
+  if (!state.store){ box.hidden = true; box.innerHTML = ""; return; }
+  var store = state.store, top = list[0];
+  box.innerHTML = "";
+  var title = document.createElement("div"); title.className = "si-title";
+  title.textContent = store.name + " → 情境：" + catLabelOf(store.cat);
+  box.appendChild(title);
+  var line = document.createElement("div");
+  if (top && !top.na && !top.unknown){
+    line.textContent = "以目前付款方式（" + payLabelOf(state.pay) + "）刷 NT$" + fmt(amount) +
+      "，最高是 " + CARDS[top.card].name + " " + pct(top.nominal) + "%（約 NT$" + fmt(top.reward) + "）" +
+      (top.plan ? "，" + planLabel(top.plan) : "") + "。";
+  } else {
+    line.textContent = "目前付款方式下無可用回饋，請看下方排名與提醒。";
+  }
+  box.appendChild(line);
+  var best = bestForStore(amount, store, state, state.pay);
+  if (best && (best.pay !== state.pay || (top && best.result.card !== top.card))){
+    var bl = document.createElement("div");
+    bl.textContent = "最佳刷法：" + CARDS[best.result.card].name + "＋" + payLabelOf(best.pay) +
+      "，" + pct(best.result.nominal) + "%（約 NT$" + fmt(best.result.reward) + "）" +
+      (best.result.plan ? "，" + planLabel(best.result.plan) : "") + "。";
+    box.appendChild(bl);
+  }
+  if (store.tip){
+    var tip = document.createElement("div"); tip.className = "si-tip";
+    tip.textContent = "提醒：" + store.tip;
+    box.appendChild(tip);
+  }
+  box.hidden = false;
+}
+$("storeInput").addEventListener("input", function(){
+  $("storeClear").hidden = !$("storeInput").value;
+  showSuggestions();
+});
+$("storeInput").addEventListener("focus", function(){
+  if ($("storeInput").value.trim()) showSuggestions();
+});
+$("storeInput").addEventListener("keydown", function(e){
+  if (e.key === "ArrowDown"){ e.preventDefault(); moveSuggestion(1); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); moveSuggestion(-1); }
+  else if (e.key === "Enter"){
+    if (currentSuggestions.length){
+      e.preventDefault();
+      selectStore(currentSuggestions[Math.max(0, activeSuggestion)]);
+    }
+  }
+  else if (e.key === "Escape"){ hideSuggestions(); }
+});
+$("storeClear").addEventListener("click", function(){
+  $("storeInput").value = "";
+  $("storeClear").hidden = true;
+  state.store = null;
+  hideSuggestions();
+  renderRank();
+  $("storeInput").focus();
+});
+document.addEventListener("click", function(e){
+  if (!$("storeSearchWrap").contains(e.target)) hideSuggestions();
+});
+renderStoreTags($("quickStores"), "常見店家：", QUICK_STORES);
+$("storeCount").textContent = "店家資料庫 " + STORES.length + " 家";
 
 var DETAILS = [
  {card:"sport", hl:"四大 Pay 最高 5%", rows:[
