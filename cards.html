@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>信用卡比卡小幫手</title>
+<style>
+:root{
+  --bg:#eef2f7; --surface:#ffffff; --surface2:#f4f7fb; --ink:#16233a; --muted:#5b6b84;
+  --line:#dbe4f0; --accent:#2563eb; --accent-ink:#fff; --gold:#b45309; --gold-bg:#fef3c7;
+  --warn-bg:#fff7ed; --warn-ink:#9a3412; --shadow:0 6px 24px rgba(22,35,58,.08);
+  --sport:#e11d48; --richart:#7c3aed; --cube:#059669; --green:#16a34a; --costco:#dc2626; --luxgen:#334155;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --surface:#141e30; --surface2:#1a2740; --ink:#e8eef8; --muted:#9db0ca;
+    --line:#263650; --accent:#3b82f6; --gold:#fbbf24; --gold-bg:#3a2c07;
+    --warn-bg:#33200f; --warn-ink:#fdba74; --shadow:0 6px 24px rgba(0,0,0,.35); --luxgen:#94a3b8; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,-apple-system,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+.wrap{max-width:880px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:26px;margin:4px 0 4px;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 14px}
+.badge{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;
+  padding:2px 10px;font-size:12.5px;color:var(--muted);margin-right:6px}
+.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:14px;padding:10px 14px;
+  font-size:13.5px;line-height:1.6;margin:0 0 16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+  padding:16px;margin-bottom:16px}
+.panel h2{font-size:16px;margin:0 0 12px}
+.panel h2 .hint{font-weight:400;color:var(--muted);font-size:13px}
+.amount-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.amount-box{display:flex;align-items:center;gap:6px;background:var(--surface2);border:1.5px solid var(--line);
+  border-radius:14px;padding:6px 14px;flex:1 1 200px}
+.amount-box span{color:var(--muted);font-weight:600}
+.amount-box input{border:0;background:transparent;color:var(--ink);font-size:26px;font-weight:700;
+  width:100%;min-height:44px;outline:none;font-variant-numeric:tabular-nums}
+.quick{display:flex;gap:8px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;color:var(--ink)}
+.chip{min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--surface2);font-size:14.5px;font-weight:600;transition:all .15s}
+.chip:active{transform:scale(.97)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cat-hint{color:var(--muted);font-size:13px;margin:10px 2px 0;line-height:1.55;min-height:20px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:10px 2px;border-top:1px solid var(--line)}
+.toggle-row:first-of-type{border-top:0}
+.toggle-row .t-label{font-size:14.5px;font-weight:600;line-height:1.45}
+.toggle-row .t-sub{font-size:12.5px;color:var(--muted);font-weight:400}
+.switch{flex:0 0 auto;width:56px;height:36px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--surface2);position:relative;transition:background .2s;padding:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:27px;height:27px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
+.switch[aria-checked="true"]{background:var(--accent);border-color:var(--accent)}
+.switch[aria-checked="true"]::after{left:23px}
+.mini-seg{display:flex;gap:6px;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end}
+.mini-seg .chip{min-height:38px;padding:6px 12px;font-size:13.5px}
+.rank-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rank-head .ctx{color:var(--muted);font-size:13.5px}
+.rank-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.rank-item{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);
+  border:1.5px solid var(--line);border-radius:16px;padding:13px 14px;animation:pop .35s ease both}
+.rank-item.best{border-color:var(--gold);background:var(--gold-bg)}
+.rank-item.na{opacity:.55}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.rank-item{animation:none}.chip:active{transform:none}}
+.rank-no{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--surface);
+  border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:14px;margin-top:2px}
+.best .rank-no{background:var(--gold);border-color:var(--gold);color:#fff}
+.rank-main{flex:1;min-width:0}
+.rank-name{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:3.5px;flex:0 0 auto}
+.best-tag{background:var(--gold);color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px}
+.plan-tag{background:var(--surface);border:1px solid var(--line);color:var(--muted);
+  font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 9px}
+.rank-note{color:var(--muted);font-size:13px;line-height:1.55;margin-top:3px}
+.bar{height:7px;border-radius:99px;background:var(--line);margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .45s ease}
+.rank-num{text-align:right;flex:0 0 auto}
+.rank-rate{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.15}
+.rank-reward{color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:2px}
+.rank-reward b{color:var(--ink);font-size:15px}
+.eff{font-size:12px;color:var(--gold);font-weight:700}
+details.card-detail{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+details.card-detail summary{list-style:none;cursor:pointer;padding:15px 16px;display:flex;
+  align-items:center;gap:10px;min-height:56px}
+details.card-detail summary::-webkit-details-marker{display:none}
+details.card-detail summary .nm{font-weight:800;font-size:16px;flex:1}
+details.card-detail summary .hl{color:var(--muted);font-size:13px;text-align:right}
+details.card-detail summary .arr{color:var(--muted);transition:transform .2s}
+details.card-detail[open] summary .arr{transform:rotate(180deg)}
+.detail-body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.detail-body table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.detail-body th{text-align:left;color:var(--muted);font-weight:600;padding:7px 10px 7px 0;
+  vertical-align:top;white-space:nowrap;width:92px}
+.detail-body td{padding:7px 0;line-height:1.6;border-bottom:1px dashed var(--line)}
+.detail-body tr:last-child td{border-bottom:0}
+.src-link{display:inline-flex;align-items:center;min-height:38px;color:var(--accent);font-weight:700;
+  text-decoration:none;font-size:14px}
+footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
+@media (max-width:560px){
+  h1{font-size:23px}
+  .rank-rate{font-size:18px}
+  details.card-detail summary .hl{display:none}
+  .toggle-row{align-items:flex-start;flex-direction:column;gap:8px}
+  .mini-seg{justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>刷之前，先比一下</h1>
+  <p class="sub">你的 6 張卡：永豐 SPORT、台新 Richart、國泰 CUBE、聯邦綠卡、富邦 Costco、玉山 Luxgen。選情境、輸入金額，即時排出哪張最划算。</p>
+  <p style="margin:0 0 14px">
+    <span class="badge">資料查證日 2026/12/29</span>
+    <span class="badge">假設本月加碼額度尚未使用</span>
+  </p>
+  <p class="warn">⏰ 到期提醒：聯邦綠卡權益至 <b>2026/12/31</b>（2027 年尚未查證）；國泰 CUBE 已用 2027/1/1–6/30 版權益計算；永豐 SPORT 至 2027/6/30。權益以各銀行公告為準。</p>
+
+  <section class="panel" aria-label="比卡">
+    <h2>1. 這筆要刷多少？</h2>
+    <div class="amount-row">
+      <label class="amount-box"><span>NT$</span>
+        <input id="amount" type="number" inputmode="numeric" min="0" step="10" value="1000" aria-label="消費金額">
+      </label>
+      <div class="quick" id="quick"></div>
+    </div>
+
+    <h2 style="margin-top:20px">2. 消費情境</h2>
+    <div class="cats" id="cats"></div>
+    <p class="cat-hint" id="catHint"></p>
+
+    <h2 style="margin-top:20px">3. 付款方式</h2>
+    <div class="seg" id="pays"></div>
+  </section>
+
+  <section class="panel" aria-label="我的條件">
+    <h2>我的條件 <span class="hint">（依你的實際狀況切換，排名即時更新）</span></h2>
+    <div id="toggles"></div>
+  </section>
+
+  <section class="panel" aria-label="排名結果">
+    <div class="rank-head">
+      <h2 style="margin:0">排名結果</h2>
+      <span class="ctx" id="rankCtx"></span>
+    </div>
+    <div class="rank-list" id="rankList"></div>
+    <p class="cat-hint">回饋金額已考慮月上限封頂（假設本月額度未用）；名目回饋率與封頂後「有效回饋率」不同時會另外標示。點數皆以 1 點＝NT$1 估算（好多金僅能折 Costco）。</p>
+  </section>
+
+  <h2 style="font-size:18px;margin:24px 2px 12px">6 張卡權益整理</h2>
+  <div id="details"></div>
+
+  <footer>
+    <p>計算說明：切換型卡片（Richart／CUBE）以「當天切到對應方案」估算；指定通路以各銀行公告名單為準，實際認列看商店請款名稱與交易類別。海外消費未扣除國外交易手續費（約 1.5%）。分期、繳稅費、儲值等排除項目可能無回饋，刷大額前建議再確認銀行官網。</p>
+    <p>資料查證日：2026/12/29，以銀行官網公告為主。活動期間與條件可能隨時調整，本頁僅供選卡參考。</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/*CALC-START*/
+var CATEGORIES = [
+  {id:"dining",   label:"餐飲美食",       hint:"國內餐廳、小吃、咖啡廳（不含餐券）"},
+  {id:"delivery", label:"外送",           hint:"Uber Eats、foodpanda 等外送平台"},
+  {id:"online",   label:"網購（指定平台）",hint:"蝦皮、momo、酷澎、PChome、淘寶、Amazon 等指定網購平台"},
+  {id:"convenience",label:"超商量販",     hint:"7-ELEVEN、全家、家樂福、大買家等"},
+  {id:"pxmart",   label:"全聯",           hint:"全聯／大全聯實體門市"},
+  {id:"dept",     label:"百貨服飾",       hint:"指定百貨、Outlet、UNIQLO／GU／NET 等服飾"},
+  {id:"transport",label:"交通高鐵計程車", hint:"高鐵、台鐵、Uber、台灣大車隊等"},
+  {id:"gas",      label:"加油",           hint:"一般加油站（Costco 自助加油另見富邦卡說明）"},
+  {id:"charging", label:"電動車充電",     hint:"特斯拉官方充電、EVALUE、EVOASIS 等充電平台"},
+  {id:"digital",  label:"影音串流／AI工具",hint:"Netflix、Spotify、YouTube Premium、ChatGPT 等"},
+  {id:"overseas", label:"海外實體",       hint:"出國在實體店面刷卡（未扣國外交易手續費）"},
+  {id:"overseasOnline",label:"海外網購",  hint:"國外網站購物、海外線上消費"},
+  {id:"travel",   label:"旅遊訂房機票",   hint:"航空公司、Agoda／Booking／Klook 等訂房與旅遊平台"},
+  {id:"costcoIn", label:"Costco 店內",    hint:"台灣 Costco 賣場內僅接受富邦 Costco 聯名卡與現金"},
+  {id:"costcoOnline",label:"Costco 線上", hint:"Costco 線上購物僅接受富邦 Costco 聯名卡"},
+  {id:"insurance",label:"保費",           hint:"保險費一次付清"},
+  {id:"bills",    label:"水電電信停車繳費",hint:"水電瓦斯、電信費、路邊停車等代扣繳"},
+  {id:"generalStore",label:"一般實體店面",hint:"不屬於任何指定通路的實體店面"},
+  {id:"generalOnline",label:"一般網購",   hint:"非指定平台的網路購物"},
+  {id:"fitness",  label:"健身運動",       hint:"健身房、運動中心、運動用品等指定通路"},
+  {id:"drugstore",label:"藥妝",           hint:"康是美、屈臣氏、藥局等"}
+];
+var PAYMENTS = [
+  {id:"physical", label:"實體卡"},
+  {id:"fourpay",  label:"Apple Pay 等四大 Pay"},
+  {id:"linepay",  label:"LINE Pay"},
+  {id:"taishinpay",label:"台新 Pay"},
+  {id:"pxpay",    label:"全支付／PXPay"}
+];
+var CARDS = {
+  sport:  {name:"永豐 SPORT 卡", color:"var(--sport)"},
+  richart:{name:"台新 Richart 卡", color:"var(--richart)"},
+  cube:   {name:"國泰 CUBE 卡", color:"var(--cube)"},
+  green:  {name:"聯邦綠卡", color:"var(--green)"},
+  costco: {name:"富邦 Costco 聯名卡", color:"var(--costco)"},
+  luxgen: {name:"玉山 Luxgen 卡", color:"var(--luxgen)"}
+};
+/* reward = base% uncapped + each bonus% capped at cap dollars */
+function calc(amount, baseRate, bonuses){
+  var reward = amount * baseRate / 100, capped = false, nominal = baseRate;
+  (bonuses || []).forEach(function(b){
+    nominal += b.rate;
+    var v = amount * b.rate / 100;
+    if (b.cap != null && v > b.cap){ v = b.cap; capped = true; }
+    reward += v;
+  });
+  return {reward: reward, nominal: nominal, capped: capped};
+}
+function flat(amount, rate){ return calc(amount, rate, []); }
+function result(card, r, plan, note){
+  return {card: card, reward: r.reward, nominal: r.nominal, capped: r.capped,
+          plan: plan || "", note: note || "", na: false, unknown: false};
+}
+function naResult(card, note){
+  return {card: card, reward: -1, nominal: 0, capped: false, plan: "", note: note, na: true, unknown: false};
+}
+function unknownResult(card, note){
+  return {card: card, reward: -2, nominal: 0, capped: false, plan: "", note: note, na: false, unknown: true};
+}
+var COSTCO_ONLY = {costcoIn:1, costcoOnline:1};
+
+function evalSport(amount, cat, pay, s){
+  if (COSTCO_ONLY[cat]) return naResult("sport", "Costco 僅接受富邦聯名卡");
+  if (cat === "bills" || cat === "insurance")
+    return result("sport", flat(amount,1), "", "保費／代繳不適用運動與指定通路加碼，僅一般 1%");
+  var bonuses = [], notes = [];
+  if (s.sportQualified){
+    bonuses.push({rate:1, cap:50});
+    if (pay === "fourpay"){ bonuses.push({rate:3, cap:300}); notes.push("四大 Pay 加碼 +3%（月上限 300 點）"); }
+    else if (cat === "fitness"){ bonuses.push({rate:3, cap:300}); notes.push("指定運動通路加碼 +3%（月上限 300 點）"); }
+    notes.push("運動達標＋自扣：一般 1%＋運動加碼 1%（月上限 50 點）");
+  } else {
+    notes.push("本月未達運動條件：僅一般 1%，四大 Pay 無加碼");
+  }
+  return result("sport", calc(amount, 1, bonuses), s.sportQualified ? "運動達標" : "", notes.join("；"));
+}
+
+var RICHART_PLAN = {
+  dining:["好饗刷",3.3], delivery:["好饗刷",3.3],
+  online:["數趣刷",3.3], digital:["數趣刷",3.3],
+  convenience:["天天刷",3.3], transport:["天天刷",3.3],
+  gas:["天天刷",3.3], charging:["天天刷",3.3], drugstore:["天天刷",3.3],
+  dept:["大筆刷",3.3],
+  overseas:["玩旅刷",3.3], overseasOnline:["玩旅刷",3.3], travel:["玩旅刷",3.3]
+};
+function evalRichart(amount, cat, pay, s){
+  if (COSTCO_ONLY[cat]) return naResult("richart", "Costco 僅接受富邦聯名卡");
+  var capRate = s.richartL2 ? 99 : 1.3;
+  var l2note = s.richartL2 ? "" : "未設台新帳戶自扣，加碼上限 1.3%";
+  if (cat === "insurance"){
+    var ir = Math.min(1.3, capRate);
+    if (s.holiday && s.richartL2) return result("richart", flat(amount,2), "假日刷", "假日切假日刷，保費也享 2%");
+    return result("richart", flat(amount,ir), "免切換", "保費免切換 1.3%" + (l2note ? "；"+l2note : ""));
+  }
+  if (pay === "taishinpay" && cat !== "bills"){
+    return result("richart", flat(amount, Math.min(3.8, capRate)), "Pay著刷",
+      "台新 Pay／台新 Pay+ 綁定支付 3.8% 無上限" + (l2note ? "；"+l2note : ""));
+  }
+  if (pay === "linepay" && cat !== "convenience" && cat !== "bills"){
+    return result("richart", flat(amount, Math.min(2.3, capRate)), "Pay著刷",
+      "LINE Pay 綁定支付 2.3%（不含超商與繳費）" + (l2note ? "；"+l2note : ""));
+  }
+  var p = RICHART_PLAN[cat];
+  if (p){
+    var note = "當天切「" + p[0] + "」指定通路 " + p[1] + "% 無上限";
+    if (cat === "convenience") note += "；超商限台新 Pay 綁定支付";
+    if (l2note) note += "；" + l2note;
+    return result("richart", flat(amount, Math.min(p[1], capRate)), p[0], note);
+  }
+  if (s.holiday && cat !== "bills"){
+    return result("richart", flat(amount, Math.min(2, capRate)), "假日刷",
+      "假日不限通路 2%" + (l2note ? "；"+l2note : ""));
+  }
+  return result("richart", flat(amount, 0.3), "", "非指定通路一般 0.3%" + (s.holiday ? "" : "；假日切假日刷可享 2%"));
+}
+
+var CUBE_PLAN = {
+  dining:"樂饗購", delivery:"樂饗購", dept:"樂饗購", drugstore:"樂饗購",
+  online:"玩數位", digital:"玩數位", overseasOnline:"玩數位",
+  overseas:"趣旅行", transport:"趣旅行", travel:"趣旅行"
+};
+function evalCube(amount, cat, pay, s){
+  if (COSTCO_ONLY[cat]) return naResult("cube", "Costco 僅接受富邦聯名卡");
+  var L = [0,2,3,3.3][s.cubeLevel];
+  var thirdParty = (pay === "linepay" || pay === "taishinpay");
+  if (s.cubeMode === "fixed"){
+    if (cat === "overseas") return result("cube", flat(amount,2.5), "固定回饋", "固定回饋海外實體 2.5%（鎖定至 2027/6/30）");
+    if (cat === "convenience" || cat === "pxmart" || cat === "bills" || cat === "insurance")
+      return result("cube", flat(amount, cat === "insurance" ? 0.3 : 0), "固定回饋", "超商／全聯／繳費屬排除項目，無回饋");
+    return result("cube", flat(amount,1.2), "固定回饋", "固定回饋一般消費 1.2%（鎖定至 2027/6/30）");
+  }
+  if (cat === "pxmart"){
+    if (pay === "pxpay") return result("cube", flat(amount,2), "全支付", "切「全支付」方案，全聯以全支付／PXPay 綁卡享 2%");
+    return result("cube", flat(amount,0), "", "全聯須切「全支付」方案並以全支付／PXPay 付款才有 2%，否則 0%");
+  }
+  if (cat === "convenience")
+    return result("cube", flat(amount, thirdParty ? 0 : 2), "集精選／台塑家",
+      thirdParty ? "第三方支付不算指定消費，超商為排除項目 0%" : "切「集精選」（全家）或「台塑家」（7-ELEVEN）享 2%");
+  if (cat === "gas")
+    return result("cube", flat(amount, thirdParty ? 0.3 : 2), "集精選／台塑家",
+      thirdParty ? "第三方支付不算指定消費，僅一般 0.3%" : "中油直營切「集精選」、台塑加油站切「台塑家」享 2%");
+  if (cat === "charging")
+    return result("cube", flat(amount, thirdParty ? 0.3 : 2), "集精選",
+      thirdParty ? "第三方支付不算指定消費，僅一般 0.3%" : "切「集精選」，指定充電站（U-POWER、EVOASIS 等）享 2%");
+  if (cat === "bills") return result("cube", flat(amount,0), "", "繳費屬排除項目，無回饋");
+  if (cat === "insurance") return result("cube", flat(amount,0.3), "", "保費僅一般 0.3%");
+  var plan = CUBE_PLAN[cat];
+  if (plan){
+    if (thirdParty)
+      return result("cube", flat(amount,0.3), "", "LINE Pay 等第三方支付不算指定消費，僅一般 0.3%（改實體卡／四大 Pay 切「"+plan+"」可享 "+L+"%）");
+    return result("cube", flat(amount,L), plan,
+      "當天切「"+plan+"」指定通路 " + L + "%（Level " + s.cubeLevel + "）無上限");
+  }
+  return result("cube", flat(amount,0.3), "", "非指定通路一般 0.3%（超商／全聯／繳費為 0%）");
+}
+
+function evalGreen(amount, cat, pay, s){
+  if (COSTCO_ONLY[cat]) return naResult("green", "Costco 僅接受富邦聯名卡");
+  if (cat === "charging")
+    return result("green", calc(amount, 1, [{rate:5, cap:300}]), "綠色消費",
+      "指定充電（特斯拉官方充電、EVALUE、EVOASIS 等）6%，加碼 5% 月上限 300 元；權益至 2026/12/31");
+  if (cat === "bills")
+    return result("green", calc(amount, 0, [{rate:1, cap:100}]), "生活代扣繳",
+      "水電瓦斯／電信／路邊停車代扣繳 1%，月上限 100 元（須電子化帳單＋自動代扣繳）");
+  if (cat === "overseas" || cat === "overseasOnline")
+    return result("green", flat(amount,2), "", "國外消費 2% 無上限（須電子化帳單）");
+  if (cat === "travel")
+    return result("green", flat(amount,2), "", "海外平台／國外消費 2% 無上限；國內旅遊為 1%");
+  var note = "國內一般 1% 無上限（須電子化帳單）";
+  if (cat === "dining") note += "；指定蔬食餐廳屬綠色消費 6%（月上限 300 元）";
+  if (cat === "transport") note += "；iRent、GoShare 等共享交通屬綠色消費 6%；一卡通大眾運輸另有綠點";
+  return result("green", flat(amount,1), "", note);
+}
+
+function evalCostco(amount, cat, pay, s){
+  if (cat === "costcoIn") return result("costco", flat(amount,2), "", "Costco 店內 2% 好多金無上限");
+  if (cat === "costcoOnline") return result("costco", flat(amount,3), "", "Costco 線上購物 3% 好多金無上限");
+  if (cat === "insurance") return result("costco", flat(amount,0.5), "", "保費 0.5% 好多金無上限");
+  if (cat === "convenience" || cat === "pxmart" || cat === "bills")
+    return result("costco", flat(amount,0), "", "超商／全聯／繳費屬店外排除項目，無回饋");
+  var note = "店外一般消費 1% 好多金無上限";
+  if (cat === "gas") note = "一般加油站 1%；Costco 自助加油最高 3%（加碼 1% 每期上限 200 元）";
+  if (cat === "overseas") note += "；海外加碼活動需登錄最高 5%（2026 年活動，2027 年尚未查證，未計入）";
+  return result("costco", flat(amount,1), "", note);
+}
+
+function evalLuxgen(amount, cat, pay, s){
+  if (COSTCO_ONLY[cat]) return naResult("luxgen", "Costco 僅接受富邦聯名卡");
+  if (s.luxgenType === "easycard"){
+    if (cat === "gas"){
+      var r = Math.min(amount*0.01, 100) + Math.min(amount*0.03, 200);
+      return {card:"luxgen", reward:r, nominal:4, capped: r < amount*0.04, plan:"悠遊御璽卡",
+        note:"加油最高 4% 現金：加碼 1% 上限 100＋滿額再 +3% 上限 200，每期最高 300（須達一般消費門檻）",
+        na:false, unknown:false};
+    }
+    return unknownResult("luxgen", "悠遊御璽卡（已停發）一般回饋率尚未查證，僅加油權益可估算");
+  }
+  if (cat === "charging")
+    return result("luxgen", calc(amount, 0.5, [{rate:14.5, cap:500}]), "LuxClub 充電",
+      "LuxClub 指定充電 15% LuxPoint，加碼月上限 500 點（須歸戶納智捷會員）");
+  if (cat === "travel")
+    return result("luxgen", calc(amount, 0.5, [{rate:1.5, cap:500}]), "精選通路",
+      "精選旅遊（Agoda、Booking.com 等）2% LuxPoint，加碼月上限 500 點");
+  var note = "一般消費 0.5% LuxPoint（1 點＝1 元，須歸戶）";
+  if (cat === "gas") note = "加油僅一般 0.5%（亮點聯名卡無加油加碼）";
+  if (cat === "dept" || cat === "generalStore") note += "；LUXSHOP 5%、LUXLIFE 保養 2.375%、車麗屋等精選 2%";
+  return result("luxgen", flat(amount,0.5), "", note);
+}
+
+function evaluate(amount, cat, pay, s){
+  var list = [
+    evalSport(amount, cat, pay, s),
+    evalRichart(amount, cat, pay, s),
+    evalCube(amount, cat, pay, s),
+    evalGreen(amount, cat, pay, s),
+    evalCostco(amount, cat, pay, s),
+    evalLuxgen(amount, cat, pay, s)
+  ];
+  list.sort(function(a,b){ return b.reward - a.reward; });
+  return list;
+}
+/*CALC-END*/
+
+var state = {
+  amount: 1000, cat: "dining", pay: "physical",
+  sportQualified: true, richartL2: true, cubeLevel: 2, cubeMode: "switch",
+  luxgenType: "bright", holiday: false
+};
+function $(id){ return document.getElementById(id); }
+function fmt(n){ return Math.round(n).toLocaleString("zh-TW"); }
+function pct(n){ return (Math.round(n*100)/100).toString(); }
+
+function renderChips(el, items, current, onPick){
+  el.innerHTML = "";
+  items.forEach(function(it){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (it.id === current ? " on" : "");
+    b.textContent = it.label; b.setAttribute("aria-pressed", it.id === current ? "true" : "false");
+    b.addEventListener("click", function(){ onPick(it.id); });
+    el.appendChild(b);
+  });
+}
+function renderToggles(){
+  var rows = [
+    {label:"永豐 SPORT 本月運動達標＋自動扣繳", sub:"達標才有運動加碼 1% 與四大 Pay 加碼 3%",
+     type:"switch", key:"sportQualified"},
+    {label:"台新 Richart 已設台新帳戶自動扣繳（Level 2）", sub:"未設時切換方案加碼上限 1.3%",
+     type:"switch", key:"richartL2"},
+    {label:"國泰 CUBE 等級", sub:"Level 1／2／3 對應指定通路 2%／3%／3.3%",
+     type:"seg", key:"cubeLevel", options:[{v:1,t:"Level 1"},{v:2,t:"Level 2"},{v:3,t:"Level 3"}]},
+    {label:"國泰 CUBE 模式", sub:"固定回饋：一般 1.2%、海外實體 2.5%，鎖定至 2027/6/30",
+     type:"seg", key:"cubeMode", options:[{v:"switch",t:"每日切換"},{v:"fixed",t:"固定回饋"}]},
+    {label:"玉山 Luxgen 卡別", sub:"亮點聯名卡／悠遊御璽卡（已停發，加油最高 4%）",
+     type:"seg", key:"luxgenType", options:[{v:"bright",t:"亮點聯名卡"},{v:"easycard",t:"悠遊御璽卡"}]},
+    {label:"今天是假日", sub:"Richart 假日刷：假日不限通路 2%（含保費）",
+     type:"switch", key:"holiday"}
+  ];
+  var box = $("toggles"); box.innerHTML = "";
+  rows.forEach(function(r){
+    var row = document.createElement("div"); row.className = "toggle-row";
+    var lab = document.createElement("div");
+    lab.innerHTML = '<div class="t-label"></div><div class="t-sub"></div>';
+    lab.querySelector(".t-label").textContent = r.label;
+    lab.querySelector(".t-sub").textContent = r.sub;
+    row.appendChild(lab);
+    if (r.type === "switch"){
+      var sw = document.createElement("button");
+      sw.type = "button"; sw.className = "switch"; sw.setAttribute("role","switch");
+      sw.setAttribute("aria-checked", state[r.key] ? "true" : "false");
+      sw.setAttribute("aria-label", r.label);
+      sw.addEventListener("click", function(){ state[r.key] = !state[r.key]; render(); });
+      row.appendChild(sw);
+    } else {
+      var seg = document.createElement("div"); seg.className = "mini-seg";
+      r.options.forEach(function(o){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "chip" + (state[r.key] === o.v ? " on" : "");
+        b.textContent = o.t;
+        b.addEventListener("click", function(){ state[r.key] = o.v; render(); });
+        seg.appendChild(b);
+      });
+      row.appendChild(seg);
+    }
+    box.appendChild(row);
+  });
+}
+function renderRank(){
+  var amount = Math.max(0, state.amount || 0);
+  var list = evaluate(amount, state.cat, state.pay, state);
+  var catLabel = CATEGORIES.filter(function(c){return c.id===state.cat;})[0].label;
+  var payLabel = PAYMENTS.filter(function(p){return p.id===state.pay;})[0].label;
+  $("rankCtx").textContent = catLabel + "・" + payLabel + "・NT$" + fmt(amount);
+  var maxReward = Math.max.apply(null, list.map(function(r){ return Math.max(r.reward,0); }).concat([1]));
+  var box = $("rankList"); box.innerHTML = "";
+  list.forEach(function(r, i){
+    var item = document.createElement("div");
+    item.className = "rank-item" + (i === 0 && !r.na && !r.unknown ? " best" : "") + (r.na || r.unknown ? " na" : "");
+    item.style.animationDelay = (i * 45) + "ms";
+    var eff = amount > 0 ? r.reward / amount * 100 : 0;
+    var rateHtml, rewardHtml;
+    if (r.na){ rateHtml = "不適用"; rewardHtml = "—"; }
+    else if (r.unknown){ rateHtml = "未查證"; rewardHtml = "—"; }
+    else {
+      rateHtml = pct(r.nominal) + "%";
+      rewardHtml = "約 <b>NT$" + fmt(r.reward) + "</b>";
+      if (r.capped) rewardHtml += '<br><span class="eff">已封頂，有效 ' + pct(eff) + "%</span>";
+    }
+    item.innerHTML =
+      '<div class="rank-no">' + (i+1) + '</div>' +
+      '<div class="rank-main"><div class="rank-name"><span class="dot"></span><span class="nm"></span>' +
+      (i === 0 && !r.na && !r.unknown ? '<span class="best-tag">最划算</span>' : "") +
+      (r.plan ? '<span class="plan-tag"></span>' : "") +
+      '</div><div class="rank-note"></div>' +
+      '<div class="bar"><i></i></div></div>' +
+      '<div class="rank-num"><div class="rank-rate"></div><div class="rank-reward"></div></div>';
+    item.querySelector(".dot").style.background = CARDS[r.card].color;
+    item.querySelector(".nm").textContent = CARDS[r.card].name;
+    if (r.plan) item.querySelector(".plan-tag").textContent = "切「" + r.plan + "」";
+    item.querySelector(".rank-note").textContent = r.note;
+    var bar = item.querySelector(".bar i");
+    bar.style.background = CARDS[r.card].color;
+    bar.style.width = (r.na || r.unknown ? 0 : Math.max(2, r.reward / maxReward * 100)) + "%";
+    item.querySelector(".rank-rate").textContent = rateHtml;
+    item.querySelector(".rank-reward").innerHTML = rewardHtml;
+    box.appendChild(item);
+  });
+}
+function render(){
+  renderChips($("cats"), CATEGORIES, state.cat, function(id){ state.cat = id; render(); });
+  renderChips($("pays"), PAYMENTS, state.pay, function(id){ state.pay = id; render(); });
+  $("catHint").textContent = CATEGORIES.filter(function(c){return c.id===state.cat;})[0].hint;
+  renderToggles();
+  renderRank();
+}
+[300,1000,3000,10000,30000].forEach(function(v){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = fmt(v);
+  b.addEventListener("click", function(){ state.amount = v; $("amount").value = v; renderRank(); });
+  $("quick").appendChild(b);
+});
+$("amount").addEventListener("input", function(e){
+  state.amount = parseFloat(e.target.value) || 0; renderRank();
+});
+
+var DETAILS = [
+ {card:"sport", hl:"四大 Pay 最高 5%", rows:[
+   ["回饋形式","豐點，1 點＝NT$1（需開啟豐點自動折抵）"],
+   ["一般消費","1%（基本 0.3%＋電子／行動帳單 0.7%）"],
+   ["運動加碼","當月消耗 10,000 大卡或 Apple Watch 圓滿畫圈 10 次＋永豐帳戶自動扣繳，再 +1%，月上限 50 點"],
+   ["指定加碼","符合運動條件後，Apple／Google／Samsung／Garmin Pay 或指定運動、保健、娛樂通路再 +3%，月上限 300 點，合計最高 5%"],
+   ["活動期間","權益至 2027/6/30"],
+   ["年費","正卡 NT$3,000，首年免；電子帳單免年費"]],
+  src:"https://re-news.tw/creditcard/250559", srcLabel:"永豐 SPORT 卡權益整理"},
+ {card:"richart", hl:"切換方案最高 3.8%", rows:[
+   ["回饋形式","台新 Point（信用卡），1 點＝NT$1"],
+   ["一般消費","0.3%；假日切「假日刷」不限通路 2%（含保費、LINE Pay）"],
+   ["切換方案","Pay著刷：台新 Pay 3.8%、LINE Pay／全盈+Pay 2.3%；天天刷 3.3%（超商量販／交通／加油充電／藥妝）；大筆刷 3.3%（百貨／Outlet／居家／時尚）；好饗刷 3.3%（全臺餐飲／外送／娛樂／飯店／KTV）；數趣刷 3.3%（指定網購／影音遊戲／AI 工具）；玩旅刷 3.3%（海外／航空／訂房平台／旅行社）。皆無上限"],
+   ["條件","須設台新帳戶自動扣繳才享完整加碼（Level 2）；未設加碼上限 1.3%。每日於 Richart Life App 切換一次"],
+   ["保費","免切換 1.3%"],
+   ["活動期間","2026/7/1–2027/12/31"],
+   ["年費","首年免；電子帳單免年費"]],
+  src:"https://mkp.taishinbank.com.tw/TsCms/marketing/expose/WM_20260120140220935/index.html?utm_source=facebook&utm_medium=social&utm_campaign=cc_20260120140220935&utm_content=Andii", srcLabel:"台新銀行 Richart 卡官方頁"},
+ {card:"cube", hl:"切換方案最高 3.3%", rows:[
+   ["回饋形式","小樹點（信用卡），1 點＝NT$1"],
+   ["一般消費","0.3%（超商／全聯／繳費等排除項目為 0%）"],
+   ["切換方案","玩數位（AI 工具／串流／指定網購）、樂饗購（國內餐飲／外送／指定百貨／藥妝）、趣旅行（海外實體／高鐵／計程車／航空／訂房平台／旅行社）：Level 1／2／3 為 2%／3%／3.3%；集精選 2%（全家／LOPIA／中油直營／指定充電站）；台塑家 2%（7-ELEVEN／全家／萊爾富／台塑加油站）；全支付 2%（全聯須全支付或 PXPay 綁卡）"],
+   ["固定回饋","一般消費 1.2%、海外實體 2.5%，切換後鎖定至 2027/6/30"],
+   ["條件","Level 2 須以國泰世華帳戶繳卡費；LINE Pay 等第三方支付不算指定消費（全支付方案除外）；每日於 CUBE App 切換一次"],
+   ["活動期間","2027/1/1–6/30 版權益"],
+   ["年費","正卡 NT$1,800，首年免；電子帳單等條件免年費"]],
+  src:"https://re-news.tw/creditcard/269295", srcLabel:"國泰 CUBE 卡 2027 權益整理"},
+ {card:"green", hl:"綠色消費 6%", rows:[
+   ["回饋形式","回饋（形式以銀行公告為準）"],
+   ["一般消費","國內 1%、國外 2%，無上限（須申辦電子化帳單）"],
+   ["綠色消費","6%（含一般 1%），加碼 5% 月上限 300 元：指定蔬食餐廳、電動車充電（特斯拉官方充電、EVALUE、EVOASIS 等）、共享交通（iRent、GoShare、WeMo）、生機選品、綠色公益"],
+   ["生活代扣繳","水電瓦斯／電信／路邊停車 1%，月上限 100 元"],
+   ["其他","一卡通大眾運輸綠點"],
+   ["活動期間","權益至 2026/12/31，2027 年尚未查證"],
+   ["年費","首年免；電子帳單等條件免年費"]],
+  src:"https://re-news.tw/creditcard/272145", srcLabel:"聯邦綠卡權益整理"},
+ {card:"costco", hl:"Costco 線上 3%", rows:[
+   ["回饋形式","好多金，1 元＝NT$1，折抵 Costco 會費或店內消費（店內折抵每年 1–2 月底，效期至 3/31）"],
+   ["Costco 通路","店內 2% 無上限、線上購物 3% 無上限、自助加油最高 3%（加碼 1% 每期上限 200 元）"],
+   ["店外消費","一般 1% 無上限（超商／全聯／繳費／保費等排除）；保費 0.5%"],
+   ["海外活動","登錄後國外實體最高 5%（2026 年活動，2027 年尚未查證）"],
+   ["活動期間","基本權益至 2027/12/31"],
+   ["年費","鈦金卡 NT$1,800，首年免；具 Costco 會員／電子帳單等條件免年費"]],
+  src:"https://creditcards.com.tw/creditcard/fubon-costco-credit-card/", srcLabel:"富邦 Costco 聯名卡權益整理"},
+ {card:"luxgen", hl:"LuxClub 充電 15%", rows:[
+   ["回饋形式","LuxPoint 亮點，1 點＝NT$1，須歸戶納智捷會員帳戶"],
+   ["一般消費","0.5%"],
+   ["精選加碼","旅遊（Agoda、Booking.com 等）／汽車（車麗屋）／租車 2%；LUXLIFE 保養 2.375%；LUXSHOP 5%；LuxClub 指定充電 15%。加碼月上限 500 點"],
+   ["加油","亮點聯名卡僅 0.5%；悠遊御璽卡（已停發）加油最高 4% 現金（加碼 1% 上限 100＋滿額 +3% 上限 200，每期最高 300），一般回饋率尚未查證"],
+   ["年費","亮點聯名卡正卡 NT$3,000，首年免；電子帳單／自動扣繳／任刷免年費"]],
+  src:"https://www.esunbank.com/zh-tw//zh-tw/-/media/ESUNBANK/Files/Credit-Card/2_more-Files/LuxCard.pdf", srcLabel:"玉山銀行 LUXGEN 亮點聯名卡說明（官方 PDF）"}
+];
+(function renderDetails(){
+  var box = $("details");
+  DETAILS.forEach(function(d){
+    var det = document.createElement("details"); det.className = "card-detail";
+    var sum = document.createElement("summary");
+    sum.innerHTML = '<span class="dot"></span><span class="nm"></span><span class="hl"></span><span class="arr">▾</span>';
+    sum.querySelector(".dot").style.background = CARDS[d.card].color;
+    sum.querySelector(".nm").textContent = CARDS[d.card].name;
+    sum.querySelector(".hl").textContent = d.hl;
+    det.appendChild(sum);
+    var body = document.createElement("div"); body.className = "detail-body";
+    var table = document.createElement("table");
+    d.rows.forEach(function(r){
+      var tr = document.createElement("tr");
+      var th = document.createElement("th"); th.textContent = r[0];
+      var td = document.createElement("td"); td.textContent = r[1];
+      tr.appendChild(th); tr.appendChild(td); table.appendChild(tr);
+    });
+    body.appendChild(table);
+    var a = document.createElement("a");
+    a.className = "src-link"; a.href = d.src; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "來源：" + d.srcLabel + " ↗";
+    body.appendChild(a);
+    det.appendChild(body);
+    box.appendChild(det);
+  });
+})();
+render();
+</script>
+</body>
+</html>
