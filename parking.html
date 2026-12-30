@@ -424,7 +424,18 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
   color:var(--muted);font-weight:800;font-size:14px;
   transition:transform .16s cubic-bezier(.34,1.8,.5,1),color .2s,background .2s,box-shadow .2s}
 .subtabs button:active{transform:scale(.94)}
-.subtabs button[aria-selected="true"]{background:var(--grad);color:#fff;box-shadow:0 0 16px rgba(139,92,246,.55)}
+.subtabs button[aria-selected="true"],.subtabs button[aria-pressed="true"]{background:var(--grad);color:#fff;box-shadow:0 0 16px rgba(139,92,246,.55)}
+.foodMode{margin:0 0 10px}
+.foodModeHint{margin:8px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.6}
+.foodModeHint b{color:#fdba74}
+.keywordBar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;
+  background:rgba(251,146,60,.13);border:1px solid rgba(251,146,60,.55);border-radius:12px;
+  padding:8px 8px 8px 13px;font-size:13.5px;line-height:1.55}
+.keywordBar span{flex:1 1 180px;min-width:0;word-break:break-word}
+.keywordBar b{color:#fdba74}
+.keywordBar button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:10px;
+  border:1.5px solid rgba(251,146,60,.7);background:rgba(251,146,60,.16);color:#ffedd5;font-weight:800}
+.keywordBar button:active{transform:scale(.94)}
 .randomBtn{width:100%;min-height:52px;font-size:16.5px;border-radius:14px;margin-top:12px}
 .randomBox{margin-top:12px}
 .randomBox .flipName{text-align:center;font-size:20px;font-weight:800;padding:22px 14px;
@@ -594,7 +605,11 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <div class="panelHead">搜尋美食
         <button class="infoBtn" type="button" data-info-target="foodExplain" aria-expanded="false" aria-controls="foodExplain" aria-label="美食搜尋說明">!</button>
       </div>
-      <p class="note explain" id="foodExplain" hidden style="margin:0 0 10px">沿用停車的定位、縣市（含「全台」）與地點搜尋：按右上「定位找美食」用目前位置查，或選縣市、輸入地點（打第一個字就會出現建議：歷史、收藏、目前店家、常用地名與火鍋／拉麵等美食詞，點一下直接搜尋）。店家資料來自 OpenStreetMap，有標分類、營業時間、電話的就顯示，沒標的會寫「未標示」。「看評論」預設免費跳到 Google Maps 該店頁面；若在「設定」填了自己的 Google Places 金鑰，點「看評論」會直接在這裡顯示 Google 評分、評論數與最多 5 則評論（只在點開時查詢、快取 30 天、每月上限 800 次擋在官方 1,000 次免費額度內）。收藏、想吃與打卡評分只存在這台裝置。</p>
+      <p class="note explain" id="foodExplain" hidden style="margin:0 0 10px">兩種搜尋模式可切換：「找地點」輸入夜市、車站、地址，查該地附近美食（沿用停車的定位與縣市，含「全台」）；「找店名／料理」在目前定位／搜尋中心附近以店名或料理關鍵字篩選，如打「壽司」只出現附近有賣壽司的店（比對店名、OpenStreetMap cuisine 標籤與分類，含中英料理詞對照），附近沒有符合會自動放大範圍（最高 5 公里）並提示，清除關鍵字回到附近全部。在「找地點」打到壽司、拉麵等料理詞或已載入的店名，也會自動切到店名／料理搜尋。打第一個字就會出現建議（歷史、收藏、目前店家、常用地名與料理詞，點一下直接搜尋）。店家資料來自 OpenStreetMap，有標分類、營業時間、電話的就顯示，沒標的會寫「未標示」。「看評論」預設免費跳到 Google Maps 該店頁面；若在「設定」填了自己的 Google Places 金鑰，點「看評論」會直接在這裡顯示 Google 評分、評論數與最多 5 則評論（只在點開時查詢、快取 30 天、每月上限 800 次擋在官方 1,000 次免費額度內）。收藏、想吃與打卡評分只存在這台裝置。</p>
+      <div class="subtabs foodMode" role="group" aria-label="美食搜尋模式">
+        <button type="button" data-foodmode="place" aria-pressed="true">找地點</button>
+        <button type="button" data-foodmode="keyword" aria-pressed="false">找店名／料理</button>
+      </div>
       <div class="searchrow">
         <select id="foodCitySel" aria-label="選擇縣市（美食）"></select>
         <div class="ac-wrap">
@@ -620,6 +635,11 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
           </select>
         </label>
         <button class="btn ghost small" id="foodRefreshBtn" type="button">重新整理</button>
+      </div>
+      <p class="foodModeHint" id="foodModeHint"><b>目前：找地點</b>——輸入夜市、車站、地址，查該地附近美食；打「壽司」這類料理詞會自動改用店名／料理搜尋。</p>
+      <div class="keywordBar" id="foodKeywordBar" hidden>
+        <span id="foodKeywordText"></span>
+        <button type="button" id="foodClearKeywordBtn">清除關鍵字</button>
       </div>
       <div class="acc">
         <button class="accHead" type="button" data-acc-target="foodFilterBody" aria-expanded="false" aria-controls="foodFilterBody">美食分類篩選<span class="sum" id="foodFilterSummary">全部分類</span><span class="chev" aria-hidden="true">▾</span></button>
@@ -692,6 +712,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <div class="accBody clog" id="changelogBody" hidden>
         <h3>2026/12/30（本次更新）</h3>
         <ul>
+          <li><b>美食新增店名／料理關鍵字搜尋</b>：美食搜尋上方新增「找地點／找店名・料理」模式切換（畫面會標示目前模式）。切到「找店名／料理」打「壽司」就只出現目前定位／搜尋中心附近有賣壽司的店，打店名（如鼎泰豐）找同名店；比對店名、OpenStreetMap cuisine 標籤與分類，內建中英料理詞對照（壽司 sushi、拉麵 ramen、火鍋、燒烤、早餐、咖啡、珍奶／手搖、素食、牛排、披薩、漢堡、炸雞、麵、飯、粥、冰、甜點等）。結果依距離排序、每家顯示距離；附近沒有符合會自動放大範圍（最高 5 公里）並在狀態列提示放大到多少，清除關鍵字回到附近全部並回到原範圍。可與分類篩選、只看營業中疊加，「今天吃什麼」也依關鍵字抽。搜尋建議下拉含料理關鍵字（打「壽」或注音ㄕ就出現「壽司」），點料理／店名建議直接以關鍵字搜尋、點地名建議維持地點搜尋；在「找地點」模式打到料理詞或已載入店名會自動切換模式並提示。地點搜尋原功能保留。</li>
           <li><b>共用快取同步（A 查到的 B 直接用，不重打 API）</b>：沿用「兩人共用額度」的同一組代碼，A 手機查到的 TDX 費率（縣市別、30 天）、TDX 即時空位（縣市別、3 分鐘帶查詢時間）、Google 評論（店家別、30 天；查無此店 7 天）會 AES-GCM 加密同步給 B；B 有未過期的共用快取就直接用、不打 API、不扣額度，兩人額度消耗接近一人份。分縣市／分店家小訊息、只同步有變更的項目，合併以查詢時間新者勝、過期丟棄（即時空位過 3 分鐘不裝即時）；開啟程式會先接收對方快取再決定要不要自動更新費率／查即時空位，避免重複查詢。設定頁「兩人共用額度與快取同步」顯示共用快取的縣市／店家數、待同步項數與最近同步時間，共用來的資料在清單與設定標示「對方同步」。金鑰與 Token 絕不同步；未設定代碼行為不變；手動清除快取只清本機、舊共用快取不會再灌回來。</li>
           <li><b>修復定位找美食／找車位不是附近結果</b>：定位改為不用舊座標（舊版接受 60 秒內的舊定位，移動後會查到舊地點附近），並檢查定位精度與座標是否在台灣附近，精度偏差大會提示；上一個地點查無結果自動放大到的搜尋範圍（最高 5 公里）不再沿用到定位後的新中心，回到 1 公里（自己選的範圍保留）；開放資料回傳上限由 500 筆提高到 1,200 筆，密集區不再任意截斷漏掉附近店家／停車場，仍達上限會提示縮小範圍；定位成功後縣市選單同步到定位所在縣市，狀態列顯示目前搜尋範圍、最近一家距離與定位精度，清單依距離由近到遠、每家顯示距離；定位失敗明確說明原因（權限被拒／逾時／位置不可用），舊清單保留但標示「不是你的目前位置」，並引導手動選縣市或輸入地點。停車定位一併修復。</li>
           <li><b>兩人共用額度（共用計數同步）</b>：兩人共用同一把 TDX／Google Places 金鑰時，在「設定」新增的「兩人共用額度」兩台手機輸入同一組自選代碼（4–24 字），用量就會合併計算、守門用兩人總量判斷（上限不變：TDX 2,500／月、80／日、4／分；Places 800／月、30／日、4／分），不會因為不同裝置各算各的而超額。同步方式同雙人行事曆：MQTT 多 relay＋代碼衍生金鑰 AES-GCM 加密，<b>只同步用量數字，絕不同步金鑰</b>（金鑰仍只存各自手機）。每台裝置分項計數再加總，離線用量先記本機、連線後自動合併不重複計；設定頁顯示連線狀態、對方裝置數與「自己＋對方＝總計」明細。未設定代碼維持原本單機計數。</li>
@@ -1037,7 +1058,7 @@ var SRC_NOTE =
  "資料太舊時會標示逾時、不拿舊數字裝即時。"+
  "其他縣市的即時空位多半要透過交通部 TDX（需申請金鑰）或各縣市平台；沒填金鑰時那些縣市只顯示位置與已知費率，空位一律標「無即時空位資料」。"+
  "另外可選擇在「設定」填入自己的 TDX 金鑰，只用免費額度查停車場基本資料／費率（快取 30 天、每月自動更新一次全台）與目前縣市的即時剩餘車位（只在開啟程式／搜尋附近／切換縣市／手動重新整理時查目前縣市一次、全台模式只查定位所在縣市，快取 3 分鐘，不背景輪詢，可在設定關閉）。依官網基礎會員每月 3 點（約 3,000 次）標準，費率＋即時合計程式強制上限 2,500 次／月、80 次／日、4 次／分，留安全 buffer，達上限停查並提示；失敗冷卻 1 分鐘。卡片會標示費率來源與空位資料時間，查不到的標「無即時空位資料」，來源太舊標逾時。"+
- "美食分頁的店家（餐廳／小吃／咖啡／飲料／速食／酒吧等）同樣來自 OpenStreetMap，分類依 cuisine 標籤對應，營業狀態只在有標營業時間時判定、沒標的標未標示；評分與評論不在開放資料裡，「看評論」預設免費跳 Google Maps 該店頁查看；若在設定填入自己的 Google Places 金鑰（選填、只存本機），點「看評論」會直接顯示 Google 評分、評論數與最多 5 則評論，只在點開時查詢、快取 30 天，含評論查詢官方每月 1,000 次免費、程式上限每月 800／每日 30／每分鐘 4 次，達上限停查改跳 Google Maps，失敗冷卻 1 分鐘。收藏、想吃與打卡評分只存在這台裝置。"+
+ "美食分頁的店家（餐廳／小吃／咖啡／飲料／速食／酒吧等）同樣來自 OpenStreetMap，分類依 cuisine 標籤對應，店名／料理關鍵字搜尋在本機比對已載入店家的店名、cuisine 標籤與分類（不另外打 API，附近無符合時才放大範圍重查），營業狀態只在有標營業時間時判定、沒標的標未標示；評分與評論不在開放資料裡，「看評論」預設免費跳 Google Maps 該店頁查看；若在設定填入自己的 Google Places 金鑰（選填、只存本機），點「看評論」會直接顯示 Google 評分、評論數與最多 5 則評論，只在點開時查詢、快取 30 天，含評論查詢官方每月 1,000 次免費、程式上限每月 800／每日 30／每分鐘 4 次，達上限停查改跳 Google Maps，失敗冷卻 1 分鐘。收藏、想吃與打卡評分只存在這台裝置。"+
  "出發前請以現場公告為準。";
 $("srcNote").textContent = SRC_NOTE;
 $("footerSrc").innerHTML =
@@ -3949,7 +3970,7 @@ function setCenter(lat,lng,label,fromUser,reason){
   /* 上一個中心查無結果自動放大到的範圍（最高 5 公里）不要沿用到新中心，
      否則定位後查的是大範圍、看起來不像附近；用戶自己選的範圍則保留。 */
   if(parkingAutoRadius&&parseInt($("radiusSel").value,10)>1000) $("radiusSel").value="1000";
-  if(foodAutoRadius&&parseInt($("foodRadiusSel").value,10)>1000) $("foodRadiusSel").value="1000";
+  if(foodAutoRadius&&parseInt($("foodRadiusSel").value,10)>1000){ $("foodRadiusSel").value="1000"; foodKeywordPrevRadius=null; }
   parkingAutoRadius=false; foodAutoRadius=false;
   if(map) map.setView([lat,lng],15);
   if(currentView==="food"){
@@ -4028,6 +4049,15 @@ $("locateBtn").addEventListener("click",function(){
 });
 function doSearch(kwId,city){
   var kw=$(kwId).value.trim(); if(!kw){ toast("先輸入地點或地址"); return; }
+  if(currentView==="food"&&foodKeyword){
+    /* 改找地點就清除關鍵字，顯示該地附近全部；想吃特定料理再打關鍵字疊加 */
+    foodKeyword="";
+    if(foodKeywordPrevRadius!=null){
+      $("foodRadiusSel").value=String(foodKeywordPrevRadius);
+      foodKeywordPrevRadius=null; foodAutoRadius=false;
+    }
+    updateFoodKeywordBar();
+  }
   $("kw").value=kw; $("foodKw").value=kw;
   if(currentView!=="food") showRadar();
   var searching='<span class="spin"></span>搜尋「'+esc(kw)+'」…';
@@ -4053,7 +4083,7 @@ function doSearch(kwId,city){
   });
 }
 $("searchBtn").addEventListener("click",function(){ closeAllAc(); doSearch("kw",$("citySel").value); });
-$("foodSearchBtn").addEventListener("click",function(){ closeAllAc(); doSearch("foodKw",$("foodCitySel").value); });
+$("foodSearchBtn").addEventListener("click",function(){ closeAllAc(); submitFoodSearch(); });
 /* ============ 搜尋自動完成建議（全部本機，不打外部 API、不耗 TDX／Google 額度） ============
    來源：搜尋歷史（localStorage、成功搜尋才記錄、最多 20 筆、可清除）／收藏／
    目前已載入停車場與美食店名及地址／內建常用地名與美食分類詞。 */
@@ -4078,10 +4108,10 @@ var AC_PLACES=("信義區 大安區 中山區 士林區 北投區 內湖區 南�
 "馬公市 湖西鄉 白沙鄉 西嶼鄉 澎湖跨海大橋 馬公港 篤行十村 二崁聚落 "+
 "金城鎮 金湖鎮 金沙鎮 金寧鄉 金門機場 水頭碼頭 莒光樓 翟山坑道 "+
 "南竿鄉 北竿鄉 莒光鄉 東引鄉 馬祖 芹壁聚落").split(" ");
-var AC_FOODS=("火鍋 麻辣鍋 酸菜白肉鍋 壽喜燒 羊肉爐 薑母鴨 拉麵 牛肉麵 麵店 早餐 早午餐 宵夜 咖啡 下午茶 "+
-"飲料 手搖飲 珍珠奶茶 燒烤 烤肉 壽司 日式料理 韓式料理 泰式料理 義大利麵 披薩 漢堡 牛排 小吃 滷肉飯 雞肉飯 "+
-"鴨肉飯 便當 自助餐 素食 甜點 冰品 剉冰 豆花 烘焙 麵包 酒吧 海鮮 熱炒 水餃 鍋貼 包子 粥 湯包 小籠包 "+
-"鹽酥雞 雞排 臭豆腐 蚵仔煎 肉圓 碗粿 米糕 鵝肉 丼飯 咖哩飯 吃到飽").split(" ");
+var AC_FOODS=("火鍋 麻辣鍋 麻辣火鍋 酸菜白肉鍋 壽喜燒 羊肉爐 薑母鴨 拉麵 牛肉麵 麵店 烏龍麵 蕎麥麵 早餐 早午餐 宵夜 咖啡 咖啡廳 下午茶 "+
+"飲料 手搖飲 珍珠奶茶 珍奶 奶茶 茶飲 燒烤 燒肉 烤肉 串燒 壽司 生魚片 刺身 居酒屋 日式 日式料理 韓式 韓式料理 泰式 泰式料理 越式 河粉 港式 飲茶 茶餐廳 印度料理 墨西哥料理 義式 義大利麵 披薩 漢堡 牛排 炸雞 速食 小吃 滷肉飯 雞肉飯 "+
+"鴨肉飯 便當 自助餐 素食 蔬食 甜點 蛋糕 冰品 冰淇淋 雪花冰 剉冰 豆花 烘焙 麵包 酒吧 餐酒館 海鮮 熱炒 水餃 鍋貼 包子 粥 湯包 小籠包 "+
+"鹽酥雞 雞排 臭豆腐 蚵仔煎 肉圓 碗粿 米糕 刈包 潤餅 蛋餅 蔥油餅 三明治 沙拉 健康餐 鵝肉 丼飯 咖哩 咖哩飯 吃到飽 餐廳 台式 中式 西式 美食").split(" ");
 /* 常見路名與通用地標詞：打第一個字（如博愛路的「博」、明誠路的「明」）也要有建議 */
 var AC_ROADS=("中山路 中正路 中華路 民生路 民權路 民族路 博愛路 自由路 明誠路 裕誠路 建國路 復興路 和平路 成功路 光復路 文化路 公園路 忠孝路 仁愛路 信義路 三民路 五福路 六合路 七賢路 八德路 九如路 十全路 大同路 大順路 大昌路 青年路 新生路 海安路 軍校路 左營大路 高楠公路 高鐵路 車站 夜市 商圈 百貨 醫院 大學 機場 碼頭 公園 市場 老街 溫泉 漁港 體育館 文化中心 圖書館 美術館 博物館 動物園 植物園 遊樂園 休息站 交流道 捷運站 火車站 轉運站 停車場 地下停車場 立體停車場 充電站").split(" ");
 /* 注音聲母 → 常見地名開頭字：注音還在組字（只打了ㄍ）就先給建議，不用等選完字 */
@@ -4102,7 +4132,7 @@ function acRank(entries,q,limit){
   entries.forEach(function(e){
     if(!e||!e.t) return;
     var k=acNormalize(e.t); if(!k||k.indexOf(nq)<0) return;
-    if(!byKey[k]||e.p<byKey[k].p) byKey[k]={t:e.t,tag:e.tag,cls:e.cls||"",p:e.p,k:k};
+    if(!byKey[k]||e.p<byKey[k].p) byKey[k]={t:e.t,tag:e.tag,cls:e.cls||"",p:e.p,k:k,kind:e.kind||"auto"};
   });
   return Object.keys(byKey).map(function(k){ return byKey[k]; }).sort(function(a,b){
     var as=a.k.indexOf(nq)===0?0:1, bs=b.k.indexOf(nq)===0?0:1;
@@ -4114,28 +4144,29 @@ function acRank(entries,q,limit){
     return a.t<b.t?-1:(a.t>b.t?1:0);
   }).slice(0,limit||8);
 }
-function acEntries(){
+function acEntries(kwId){
   var out=[];
-  acHistory().forEach(function(t){ out.push({t:t,tag:"歷史",cls:"hist",p:0}); });
-  (Array.isArray(favs)?favs:[]).forEach(function(f){ if(f&&f.name) out.push({t:f.name,tag:"收藏",cls:"fav",p:1}); });
+  var kwMode=(kwId==="foodKw"&&typeof foodSearchMode!=="undefined"&&foodSearchMode==="keyword");
+  acHistory().forEach(function(t){ out.push({t:t,tag:"歷史",cls:"hist",p:0,kind:"auto"}); });
+  (Array.isArray(favs)?favs:[]).forEach(function(f){ if(f&&f.name) out.push({t:f.name,tag:"收藏",cls:"fav",p:kwMode?6:1,kind:"place"}); });
   if(typeof foodSaved!=="undefined"&&foodSaved) Object.keys(foodSaved).forEach(function(k){
     var sh=foodSaved[k]&&foodSaved[k].shop;
-    if(sh&&sh.name) out.push({t:sh.name,tag:"收藏",cls:"fav",p:1});
+    if(sh&&sh.name) out.push({t:sh.name,tag:"收藏",cls:"fav",p:1,kind:"keyword"});
   });
   (Array.isArray(lots)?lots:[]).forEach(function(l){
-    if(l&&l.name) out.push({t:l.name,tag:"停車場",p:2});
-    if(l&&l.address) out.push({t:l.address,tag:"地址",p:3});
+    if(l&&l.name) out.push({t:l.name,tag:"停車場",p:kwMode?6:2,kind:"place"});
+    if(l&&l.address) out.push({t:l.address,tag:"地址",p:kwMode?7:3,kind:"place"});
   });
   if(typeof foodShops!=="undefined"&&Array.isArray(foodShops)) foodShops.forEach(function(sh){
-    if(sh&&sh.name&&!sh.unnamed) out.push({t:sh.name,tag:"店家",p:2});
-    if(sh&&sh.address) out.push({t:sh.address,tag:"地址",p:3});
+    if(sh&&sh.name&&!sh.unnamed) out.push({t:sh.name,tag:"店家",p:kwMode?1:2,kind:"keyword"});
+    if(sh&&sh.address) out.push({t:sh.address,tag:"地址",p:kwMode?7:3,kind:"place"});
   });
   var cityEl=$("citySel"), stem=cityEl&&cityEl.value!=="全台"?acNormalize(cityEl.value.replace(/[市縣]$/,"")):"";
-  function placeP(t){ return stem&&acNormalize(t).indexOf(stem)>=0?3:4; }  /* 目前縣市相關地名優先 */
-  CITIES.forEach(function(c){ out.push({t:c[0],tag:"縣市",p:placeP(c[0])}); });
-  AC_PLACES.forEach(function(t){ out.push({t:t,tag:"地名",p:placeP(t)}); });
-  AC_ROADS.forEach(function(t){ out.push({t:t,tag:"路名",p:4}); });
-  AC_FOODS.forEach(function(t){ out.push({t:t,tag:"美食",cls:"food",p:5}); });
+  function placeP(t){ var base=stem&&acNormalize(t).indexOf(stem)>=0?3:4; return kwMode?base+3:base; }  /* 目前縣市相關地名優先；關鍵字模式地名退後 */
+  CITIES.forEach(function(c){ out.push({t:c[0],tag:"縣市",p:placeP(c[0]),kind:"place"}); });
+  AC_PLACES.forEach(function(t){ out.push({t:t,tag:"地名",p:placeP(t),kind:"place"}); });
+  AC_ROADS.forEach(function(t){ out.push({t:t,tag:"路名",p:kwMode?7:4,kind:"place"}); });
+  AC_FOODS.forEach(function(t){ out.push({t:t,tag:"料理",cls:"food",p:kwMode?1:5,kind:"keyword"}); });
   return out;
 }
 function acHighlight(text,q){
@@ -4191,11 +4222,11 @@ function acFallbackItems(entries){
   entries.slice().sort(function(a,b){ return a.p-b.p; }).forEach(function(e){
     if(out.length>=8||!e||!e.t) return;
     if(e.p>4) return;
-    if(e.p>=3&&stem&&acNormalize(e.t).indexOf(stem)<0&&e.tag!=="縣市") return;
+    if(e.p>=3&&e.kind!=="keyword"&&stem&&acNormalize(e.t).indexOf(stem)<0&&e.tag!=="縣市") return;
     var k=acNormalize(e.t);
     if(seen[k]) return;
     seen[k]=1;
-    out.push({t:e.t,tag:e.p===0?"歷史":"熱門",cls:e.p===0?"hist":"",p:e.p,k:k});
+    out.push({t:e.t,tag:e.p===0?"歷史":(e.kind==="keyword"?"料理":"熱門"),cls:e.p===0?"hist":(e.cls||""),p:e.p,k:k,kind:e.kind||"auto"});
   });
   return out;
 }
@@ -4205,7 +4236,7 @@ function renderAc(kwId){
   var q=parsed.q;
   if(!q&&!parsed.bopomofo){ closeAc(kwId); return; }
   var entries;
-  try{ entries=acEntries(); }catch(err){ entries=[]; }
+  try{ entries=acEntries(kwId); }catch(err){ entries=[]; }
   var items,head="";
   if(q){
     items=acRank(entries,q,8);
@@ -4216,7 +4247,7 @@ function renderAc(kwId){
   }else{
     items=acBopomofoItems(entries,parsed.bopomofo.charAt(0));
     if(!items.length){ closeAc(kwId); return; }
-    head="注音「"+esc(parsed.bopomofo)+"」開頭的地名，選完字會再縮小範圍：";
+    head="注音「"+esc(parsed.bopomofo)+"」開頭的"+(kwId==="foodKw"&&typeof foodSearchMode!=="undefined"&&foodSearchMode==="keyword"?"店名／料理":"地名")+"，選完字會再縮小範圍：";
   }
   if(!items.length){ closeAc(kwId); return; }
   st.items=items; st.active=-1; st.open=true;
@@ -4247,10 +4278,15 @@ function setAcActive(kwId,i){
 }
 function pickAc(kwId,i){
   var st=acState[kwId]; if(!st||!st.items[i]) return;
-  var text=st.items[i].t;
-  $("kw").value=text; $("foodKw").value=text;
+  var item=st.items[i], text=item.t;
   closeAllAc();
   if(st.input.blur) st.input.blur();   /* 收鍵盤、結束注音組字，避免組字內容蓋回輸入框 */
+  if(kwId==="foodKw"){
+    if(item.kind==="keyword"){ setFoodSearchMode("keyword"); $("foodKw").value=text; applyFoodKeyword(text); return; }
+    if(item.kind==="place"){ setFoodSearchMode("place"); $("kw").value=text; $("foodKw").value=text; doSearch(kwId,$(st.cityId).value); return; }
+    $("foodKw").value=text; submitFoodSearch(); return;   /* 歷史等未定類：智慧判斷 */
+  }
+  $("kw").value=text; $("foodKw").value=text;
   doSearch(kwId,$(st.cityId).value);
 }
 function setupAc(kwId,cityId){
@@ -4289,7 +4325,7 @@ function setupAc(kwId,cityId){
     }else if(e.key==="Enter"){
       e.preventDefault();
       if(st.open&&st.active>=0) pickAc(kwId,st.active);
-      else { closeAllAc(); doSearch(kwId,$(cityId).value); }
+      else { closeAllAc(); if(kwId==="foodKw") submitFoodSearch(); else doSearch(kwId,$(cityId).value); }
     }else if(e.key==="Escape"){
       if(st.open){ e.preventDefault(); closeAc(kwId); }
     }else if(e.key==="Tab"){
@@ -4396,6 +4432,7 @@ $("rateChips").querySelectorAll("[data-rate]").forEach(function(b){
 /* ============ 美食分頁 ============ */
 var foodLoaded=false, foodShops=[], foodSeq=0;
 var foodCat="all", foodOpenOnly=false, foodSub="near";
+var foodSearchMode="place", foodKeyword="", foodKeywordPrevRadius=null;
 var foodWarning="", foodAutoNote="", foodSuppressExpand=false, foodTruncNote="";
 var foodSaved=store("ztcw:food:saved")||{};
 var randomShopId=null, randomTimer=null;
@@ -4463,6 +4500,274 @@ function isLateNightHours(hours){
     if(en<=st||en>=23*60) return true;
   }
   return false;
+}
+/* ============ 美食關鍵字搜尋（店名／料理，全部本機比對） ============
+   比對店名、cuisine 標籤、分類（cats）與 amenity；料理詞彙中英對照。
+   特定料理（壽司、拉麵…）只對應專屬 cuisine／店名詞，不用大分類灌水：
+   打「壽司」不會出現只有拉麵的日式店。 */
+/* food-keyword-logic-start */
+function fkNorm(t){
+  return String(t==null?"":t).toLowerCase().replace(/臺/g,"台")
+    .replace(/[\s\-_\/・·,，.。()（）]/g,"");
+}
+function fkDef(terms,cuisine,name,amenity,cats,stripName){
+  return {terms:terms,cuisine:cuisine||[],name:name||terms,amenity:amenity||[],
+    cats:cats||[],stripName:stripName||[]};
+}
+var FOOD_KEYWORD_DEFS=[
+ fkDef(["壽司","sushi"],["sushi"],["壽司","sushi"]),
+ fkDef(["生魚片","刺身","sashimi"],["sushi"],["生魚片","刺身","sashimi"]),
+ fkDef(["拉麵","ramen"],["ramen"],["拉麵","ramen"]),
+ fkDef(["烏龍麵","udon"],["udon"],["烏龍麵","udon"]),
+ fkDef(["蕎麥麵","soba"],["soba"],["蕎麥麵","soba"]),
+ fkDef(["丼飯","丼","donburi"],["donburi"],["丼","donburi"]),
+ fkDef(["居酒屋","izakaya"],["izakaya","yakitori"],["居酒屋","izakaya"]),
+ fkDef(["串燒","串烤","yakitori"],["yakitori"],["串燒","串烤","yakitori"]),
+ fkDef(["日式","日式料理","日本料理","japanese"],["japanese","sushi","ramen","udon","soba","donburi","yakitori","okonomiyaki","takoyaki","tempura","yakiniku","shabu_shabu","sukiyaki","izakaya"],["日式","日本料理","壽司","拉麵","居酒屋","丼","烏龍麵"],[],["japanese"]),
+ fkDef(["韓式","韓式料理","韓國料理","korean"],["korean","korean_bbq"],["韓式","韓國","korean"],[],["korean"]),
+ fkDef(["泰式","泰式料理","泰國料理","thai"],["thai"],["泰式","泰國","thai"]),
+ fkDef(["越式","越南料理","vietnamese"],["vietnamese"],["越式","越南","河粉","vietnamese"]),
+ fkDef(["河粉"],["vietnamese"],["河粉"]),
+ fkDef(["港式","茶餐廳","飲茶","cantonese"],["cantonese","dim_sum"],["港式","茶餐廳","飲茶","cantonese"]),
+ fkDef(["印度料理","印度","indian"],["indian"],["印度","indian"]),
+ fkDef(["墨西哥料理","墨西哥","mexican","taco"],["mexican"],["墨西哥","taco","mexican"]),
+ fkDef(["義式","義大利料理","italian"],["italian","pizza","pasta"],["義式","義大利","italian"]),
+ fkDef(["義大利麵","pasta","spaghetti"],["pasta"],["義大利麵","pasta","spaghetti"]),
+ fkDef(["披薩","比薩","pizza"],["pizza"],["披薩","比薩","pizza"]),
+ fkDef(["西式","western"],["western","american","italian","pizza","pasta","french","spanish","mexican","burger","steak","steak_house","sandwich","european","german"],["西式","western"],[],["western"]),
+ fkDef(["中式","chinese"],["chinese","cantonese","dim_sum","dumpling","sichuan","hunan","shanghai","noodle"],["中式","chinese"],[],["chinese"]),
+ fkDef(["台式","台灣料理","taiwanese"],["taiwanese"],["台式","台灣","臺灣","taiwanese"],[],["taiwanese"]),
+ fkDef(["火鍋","鍋物","涮涮鍋","hotpot","hot pot"],["hot_pot","hotpot","shabu_shabu","sukiyaki"],["火鍋","鍋物","涮涮鍋","麻辣鍋","酸菜白肉鍋","羊肉爐","薑母鴨","hotpot"],[],["hotpot"]),
+ fkDef(["麻辣鍋","麻辣火鍋"],["hot_pot","hotpot"],["麻辣鍋","麻辣火鍋"]),
+ fkDef(["壽喜燒","sukiyaki"],["sukiyaki"],["壽喜燒","sukiyaki"]),
+ fkDef(["酸菜白肉鍋"],[],["酸菜白肉鍋"]),
+ fkDef(["羊肉爐"],[],["羊肉爐"]),
+ fkDef(["薑母鴨"],[],["薑母鴨"]),
+ fkDef(["燒烤","燒肉","烤肉","bbq","barbecue"],["barbecue","bbq","grill","korean_bbq","yakiniku","yakitori"],["燒烤","燒肉","烤肉","串燒","bbq","barbecue"],[],["bbq"]),
+ fkDef(["早餐","breakfast"],["breakfast"],["早餐","breakfast"],[],["breakfast"]),
+ fkDef(["早午餐","brunch"],["brunch","breakfast"],["早午餐","brunch"],[],["breakfast"]),
+ fkDef(["宵夜"],[],["宵夜"],[],["latenight"]),
+ fkDef(["咖啡","coffee"],["coffee","coffee_shop"],["咖啡","coffee"], ["cafe","coffee"]),
+ fkDef(["咖啡廳","cafe","café"],["coffee","coffee_shop"],["咖啡","coffee","cafe"], ["cafe","coffee"]),
+ fkDef(["下午茶"],["coffee","coffee_shop","dessert","cake"],["下午茶","咖啡","甜點"], ["cafe"]),
+ fkDef(["珍珠奶茶","珍奶","bubble tea","boba"],["bubble_tea"],["珍珠奶茶","珍奶","奶茶","bubble tea","boba"]),
+ fkDef(["奶茶"],["bubble_tea","tea"],["奶茶"]),
+ fkDef(["手搖飲","手搖","飲料","茶飲"],["bubble_tea","tea","juice","smoothie"],["手搖","飲料","茶飲","珍珠奶茶","奶茶"], ["tea"]),
+ fkDef(["素食","蔬食","vegetarian","vegan"],["vegetarian","vegan"],["素食","蔬食","vegetarian","vegan"],[],["vegetarian"]),
+ fkDef(["牛排","steak"],["steak","steak_house"],["牛排","steak"]),
+ fkDef(["漢堡","burger"],["burger"],["漢堡","burger"]),
+ fkDef(["炸雞","fried chicken"],["fried_chicken"],["炸雞","fried chicken"]),
+ fkDef(["雞排"],[],["雞排"]),
+ fkDef(["鹽酥雞","鹹酥雞"],[],["鹽酥雞","鹹酥雞"]),
+ fkDef(["速食","fast food"],["burger","pizza","fried_chicken","sandwich"],["速食","fast food"], ["fast_food"], ["fastfood"]),
+ fkDef(["牛肉麵"],[],["牛肉麵"]),
+ fkDef(["麵店","麵","noodle","noodles"],["noodle","ramen","udon","soba","pasta"],["麵","noodle"],[],[],["麵包"]),
+ fkDef(["飯","rice"],["donburi"],["飯","丼","便當","rice"]),
+ fkDef(["便當"],[],["便當"]),
+ fkDef(["自助餐"],[],["自助餐"]),
+ fkDef(["吃到飽","buffet"],["buffet"],["吃到飽","buffet"]),
+ fkDef(["粥","congee","porridge"],["congee","porridge"],["粥","congee","porridge"]),
+ fkDef(["冰品","冰","ice cream"],["ice_cream"],["冰品","剉冰","冰淇淋","雪花冰","冰店","ice cream"], ["ice_cream"]),
+ fkDef(["剉冰","雪花冰"],[],["剉冰","雪花冰"]),
+ fkDef(["冰淇淋"], ["ice_cream"],["冰淇淋","ice cream"], ["ice_cream"]),
+ fkDef(["甜點","dessert"],["dessert","cake","ice_cream"],["甜點","dessert"], ["confectionery"], ["dessert"]),
+ fkDef(["蛋糕","cake"],["cake"],["蛋糕","cake"]),
+ fkDef(["麵包","烘焙","bakery"],["bakery"],["麵包","烘焙","bakery"], ["bakery","pastry"]),
+ fkDef(["豆花"],[],["豆花"]),
+ fkDef(["海鮮","seafood"],["seafood","fish"],["海鮮","seafood"]),
+ fkDef(["熱炒","快炒"],[],["熱炒","快炒"]),
+ fkDef(["小吃"],[],["小吃"]),
+ fkDef(["滷肉飯","魯肉飯"],[],["滷肉飯","魯肉飯"]),
+ fkDef(["雞肉飯"],[],["雞肉飯"]),
+ fkDef(["鴨肉飯","鴨肉"],[],["鴨肉"]),
+ fkDef(["鵝肉"],[],["鵝肉"]),
+ fkDef(["水餃","餃子","dumpling"],["dumpling"],["水餃","餃子","dumpling"]),
+ fkDef(["鍋貼"],[],["鍋貼"]),
+ fkDef(["包子","饅頭"],[],["包子","饅頭"]),
+ fkDef(["湯包","小籠包"],[],["湯包","小籠包"]),
+ fkDef(["臭豆腐"],[],["臭豆腐"]),
+ fkDef(["蚵仔煎"],[],["蚵仔煎"]),
+ fkDef(["肉圓"],[],["肉圓"]),
+ fkDef(["碗粿"],[],["碗粿"]),
+ fkDef(["米糕"],[],["米糕"]),
+ fkDef(["刈包","割包"],[],["刈包","割包"]),
+ fkDef(["潤餅"],[],["潤餅"]),
+ fkDef(["蛋餅"],[],["蛋餅"]),
+ fkDef(["蔥油餅"],[],["蔥油餅"]),
+ fkDef(["三明治","sandwich"],["sandwich"],["三明治","sandwich"]),
+ fkDef(["吐司","toast"],[],["吐司","toast"]),
+ fkDef(["沙拉","salad"],["salad"],["沙拉","salad"]),
+ fkDef(["健康餐","水煮餐"],[],["健康餐","水煮餐","舒肥"]),
+ fkDef(["咖哩","咖哩飯","curry"],["curry"],["咖哩","curry"]),
+ fkDef(["酒吧","餐酒館","bar","pub"],["bar","pub"],["酒吧","餐酒館","bar","pub"], ["bar","pub"]),
+ fkDef(["餐廳","restaurant"],[],["餐廳","restaurant"], ["restaurant"]),
+ fkDef(["美食"],[],[], ["restaurant","fast_food","cafe","bar","pub","ice_cream","food_court","biergarten"])
+];
+var FK_AMENITY_LABEL={restaurant:"餐廳",fast_food:"速食",cafe:"咖啡廳",bar:"酒吧",
+  pub:"酒館",ice_cream:"冰品",food_court:"美食街",biergarten:"啤酒花園",
+  bakery:"烘焙",pastry:"糕點",confectionery:"甜點店",coffee:"咖啡",tea:"茶飲"};
+var FK_CAT_LABEL={taiwanese:"台式",japanese:"日式",korean:"韓式",chinese:"中式",
+  western:"西式",hotpot:"火鍋",bbq:"燒烤",breakfast:"早餐",latenight:"宵夜",
+  cafe:"咖啡飲料",vegetarian:"素食",dessert:"甜點冰品",fastfood:"速食"};
+/* 關鍵字解析：完全等於料理詞＝類別搜尋；包含料理詞（如壽司郎、壽司店、日式拉麵）
+   取最長的料理詞（同長度多個＝都要符合，如日式＋拉麵） */
+function foodKeywordInfo(qRaw){
+  var q=fkNorm(qRaw);
+  if(!q) return {q:"",defs:[],exact:false,term:""};
+  var exact=FOOD_KEYWORD_DEFS.filter(function(d){
+    return d.terms.some(function(t){ return fkNorm(t)===q; });
+  });
+  if(exact.length) return {q:q,defs:exact,exact:true,term:q};
+  var best=0,cands=[];
+  FOOD_KEYWORD_DEFS.forEach(function(d){
+    d.terms.forEach(function(t){
+      var nt=fkNorm(t);
+      if(nt&&q.indexOf(nt)>=0){
+        if(nt.length>best){ best=nt.length; cands=[d]; }
+        else if(nt.length===best&&cands.indexOf(d)<0) cands.push(d);
+      }
+    });
+  });
+  return {q:q,defs:cands,exact:false,term:best?q.slice(0,best):""};
+}
+function foodNameMatch(shop,qRaw){
+  var q=fkNorm(qRaw); if(!q||!shop) return false;
+  return fkNorm(shop.name).indexOf(q)>=0||fkNorm(shop.operator).indexOf(q)>=0;
+}
+function foodKeywordDefMatch(shop,def){
+  var cuis=(shop.cuisine||[]).map(fkNorm);
+  if(def.cuisine.some(function(c){ return cuis.indexOf(fkNorm(c))>=0; })) return true;
+  if(def.amenity.indexOf(shop.amenity)>=0) return true;
+  if(def.cats.some(function(c){ return (shop.cats||[]).indexOf(c)>=0; })) return true;
+  var nm=fkNorm(shop.name)+"|"+fkNorm(shop.operator);
+  def.stripName.forEach(function(w){ nm=nm.split(fkNorm(w)).join(""); });
+  return def.name.some(function(t){ return nm.indexOf(fkNorm(t))>=0; });
+}
+function foodKeywordMatch(shop,qRaw){
+  var info=foodKeywordInfo(qRaw);
+  if(!info.q) return true;
+  /* 店名直接符合，但先剔除易混淆詞（打「麵」不該中「麵包店」） */
+  var nmRaw=fkNorm(shop.name), opRaw=fkNorm(shop.operator);
+  info.defs.forEach(function(d){ d.stripName.forEach(function(w){
+    nmRaw=nmRaw.split(fkNorm(w)).join(""); opRaw=opRaw.split(fkNorm(w)).join(""); }); });
+  if(nmRaw.indexOf(info.q)>=0||opRaw.indexOf(info.q)>=0) return true;
+  if(info.defs.length)
+    return info.defs.every(function(d){ return foodKeywordDefMatch(shop,d); });
+  /* 未知詞：比對 cuisine 原文、分類名、店型名（如打英文標籤或「酒館」） */
+  var cuis=(shop.cuisine||[]).map(fkNorm).join("|");
+  if(cuis.indexOf(info.q)>=0) return true;
+  if((shop.cats||[]).some(function(c){ return fkNorm(FK_CAT_LABEL[c]||c).indexOf(info.q)>=0; })) return true;
+  return fkNorm(FK_AMENITY_LABEL[shop.amenity]||"").indexOf(info.q)>=0;
+}
+/* 目前清單是否還需要放大範圍找關鍵字：
+   類別詞找不到符合、或店名詞找不到同名店（即使有同類店也先放大找同名） */
+function foodKeywordNeedsExpand(shops,qRaw){
+  var info=foodKeywordInfo(qRaw);
+  if(!info.q) return false;
+  if(info.exact) return !shops.some(function(sh){ return foodKeywordMatch(sh,info.q); });
+  return !shops.some(function(sh){ return foodNameMatch(sh,info.q); });
+}
+/* food-keyword-logic-end */
+function setFoodSearchMode(mode){
+  foodSearchMode=(mode==="keyword")?"keyword":"place";
+  document.querySelectorAll("[data-foodmode]").forEach(function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-foodmode")===foodSearchMode));
+  });
+  var input=$("foodKw");
+  if(foodSearchMode==="keyword"){
+    input.placeholder="輸入店名或料理，如：壽司、拉麵、鼎泰豐";
+    input.setAttribute("aria-label","搜尋店名或料理（美食）");
+    $("foodModeHint").innerHTML="<b>目前：找店名／料理</b>——在目前中心附近篩選，如打「壽司」只出現賣壽司的店；附近沒有會自動放大範圍，可再疊加分類與營業中篩選。";
+  }else{
+    input.placeholder="輸入地點或地址，如：逢甲夜市、國華街";
+    input.setAttribute("aria-label","搜尋地點（美食）");
+    $("foodModeHint").innerHTML="<b>目前：找地點</b>——輸入夜市、車站、地址，查該地附近美食；打「壽司」這類料理詞會自動改用店名／料理搜尋。";
+  }
+}
+function updateFoodKeywordBar(){
+  var bar=$("foodKeywordBar"); if(!bar) return;
+  bar.hidden=!foodKeyword;
+  if(foodKeyword)
+    $("foodKeywordText").innerHTML="關鍵字「<b>"+esc(foodKeyword)+"</b>」・只看「"+
+      esc(center.label)+"」周邊 "+fmtDist(parseInt($("foodRadiusSel").value,10))+" 內符合的店";
+}
+function applyFoodKeyword(kw){
+  kw=String(kw||"").trim(); if(!kw) return;
+  foodKeyword=kw; foodSub="near"; foodSuppressExpand=false; foodAutoNote="";
+  $("foodKw").value=kw;
+  recordSearchHistory(kw);
+  updateFoodSummary();
+  var r=parseInt($("foodRadiusSel").value,10);
+  /* 清單是空的（可能抓取失敗）時先以目前範圍重查，確認真的無符合才放大，不誤報 */
+  if(foodLoaded&&!foodDirty&&foodShops.length&&foodKeywordNeedsExpand(foodShops,kw)){
+    var nr=nextRadius(r);
+    if(nr){
+      if(foodKeywordPrevRadius==null) foodKeywordPrevRadius=r;
+      foodAutoNote="「"+kw+"」在「"+center.label+"」周邊 "+fmtDist(r)+" 內"+
+        (foodKeywordInfo(kw).exact?"沒有符合的店":"找不到同名店家")+
+        "，已自動放大到 "+fmtDist(nr)+" 再查。";
+      $("foodRadiusSel").value=String(nr); foodAutoRadius=true;
+      updateFoodKeywordBar();
+      toast(foodAutoNote);
+      runFoodQuery("keyword");
+    }else renderFood();
+  }else if(!foodLoaded||foodDirty||!foodShops.length){
+    foodDirty=false; runFoodQuery("keyword");
+  }else renderFood();
+  setTimeout(function(){ $("foodStatus").scrollIntoView({behavior:"smooth",block:"start"}); },60);
+}
+function clearFoodKeyword(){
+  foodKeyword=""; foodAutoNote="";
+  if(foodSearchMode==="keyword") $("foodKw").value="";
+  updateFoodKeywordBar();
+  var restore=foodKeywordPrevRadius; foodKeywordPrevRadius=null;
+  if(restore!=null&&parseInt($("foodRadiusSel").value,10)!==restore){
+    $("foodRadiusSel").value=String(restore);
+    foodAutoRadius=false; foodSuppressExpand=true;
+    runFoodQuery("search");
+  }else renderFood();
+  toast("已清除關鍵字，顯示附近全部美食");
+}
+function isFoodKeywordQuery(kw){
+  var info=foodKeywordInfo(kw);
+  if(info.exact) return true;
+  if(foodShops.some(function(sh){ return foodNameMatch(sh,kw); })) return true;
+  if(Object.keys(foodSaved).some(function(k){
+    return foodSaved[k].shop&&foodNameMatch(foodSaved[k].shop,kw); })) return true;
+  /* 包含料理詞但以地名詞尾結尾（咖啡街、壽司路…）視為地點 */
+  if(/(街|路|巷|弄|區|夜市|市場|車站|商圈|公園)$/.test(kw.trim())) return false;
+  return info.defs.length>0;
+}
+function isFoodPlaceQuery(kw){
+  var q=kw.trim();
+  if(foodKeywordInfo(q).exact) return false;
+  if(foodShops.some(function(sh){ return foodNameMatch(sh,q); })) return false;
+  return AC_PLACES.indexOf(q)>=0||AC_ROADS.indexOf(q)>=0||
+    CITIES.some(function(c){ return c[0]===q; });
+}
+function submitFoodSearch(){
+  var kw=$("foodKw").value.trim();
+  if(!kw){
+    if(foodKeyword) clearFoodKeyword();
+    else toast(foodSearchMode==="keyword"?"先輸入店名或料理，如：壽司":"先輸入地點或地址");
+    return;
+  }
+  closeAllAc();
+  if(foodSearchMode==="keyword"){
+    if(isFoodPlaceQuery(kw)){
+      setFoodSearchMode("place");
+      toast("「"+kw+"」以地點搜尋，查該地附近美食");
+      $("kw").value=kw; doSearch("foodKw",$("foodCitySel").value);
+      return;
+    }
+    applyFoodKeyword(kw); return;
+  }
+  if(isFoodKeywordQuery(kw)){
+    setFoodSearchMode("keyword");
+    toast("「"+kw+"」以店名／料理搜尋附近的店；想找地點可切回「找地點」");
+    applyFoodKeyword(kw); return;
+  }
+  doSearch("foodKw",$("foodCitySel").value);
 }
 /* 營業狀態：只在 opening_hours 可解析時判定，否則 unknown（不猜） */
 function openState(hours,now){
@@ -4574,7 +4879,15 @@ function toggleFoodFlag(id,flag){
   renderFood(); refreshRandomCard();
 }
 function filteredFood(){
+  var kwInfo=foodKeyword?foodKeywordInfo(foodKeyword):null;
+  /* 店名詞（如壽司郎）附近有同名店時只顯示同名店；沒有同名店才退回同類料理店 */
+  var nameOnly=!!(kwInfo&&!kwInfo.exact&&
+    foodShops.some(function(sh){ return foodNameMatch(sh,foodKeyword); }));
   var list=foodShops.filter(function(shop){
+    if(foodKeyword){
+      if(nameOnly?!foodNameMatch(shop,foodKeyword)
+                 :!foodKeywordMatch(shop,foodKeyword)) return false;
+    }
     if(foodCat!=="all"&&(shop.cats||[]).indexOf(foodCat)<0) return false;
     if(foodOpenOnly&&openState(shop.hours)!=="open") return false;
     return true;
@@ -4592,7 +4905,9 @@ function filteredFood(){
 function updateFoodSummary(){
   var parts=[foodCat==="all"?"全部分類":FOOD_CAT_LABEL[foodCat]];
   if(foodOpenOnly) parts.push("只看營業中");
+  if(foodKeyword) parts.push("關鍵字「"+foodKeyword+"」");
   $("foodFilterSummary").textContent=parts.join("・");
+  updateFoodKeywordBar();
   var favN=0,wantN=0;
   Object.keys(foodSaved).forEach(function(k){
     if(foodSaved[k].fav) favN++;
@@ -4762,7 +5077,7 @@ function renderFood(){
   var when=new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"});
   var foodRadiusNow=parseInt($("foodRadiusSel").value,10);
   var nearestShop=null;
-  foodShops.forEach(function(s){ if(isFinite(s.dist)&&(nearestShop==null||s.dist<nearestShop)) nearestShop=s.dist; });
+  list.forEach(function(s){ if(isFinite(s.dist)&&(nearestShop==null||s.dist<nearestShop)) nearestShop=s.dist; });
   statusEl.innerHTML=(isAllTaiwan()?"<b>全台模式</b>：以「"+esc(center.label)+"」為中心跨縣市搜尋附近美食。"+
       (centerFromUser?"":"尚未定位或搜尋地點，目前先以此為中心；按「定位找美食」或輸入地點可換中心。")+"<br>":"")+
     (foodWarning?'<span class="err">'+esc(foodWarning)+"</span><br>":"")+
@@ -4774,15 +5089,47 @@ function renderFood(){
     (nearestShop!=null?"（最近 "+fmtDist(nearestShop)+"，"+
       ($("foodSortSel").value==="open"?"營業中優先、再依距離排序":"依距離由近到遠排序")+"）":"")+
     (list.length!==foodShops.length?"，篩選後 <b>"+list.length+"</b> 家":"")+
+    (foodKeyword?"<br>關鍵字「<b>"+esc(foodKeyword)+"</b>」："+
+      (list.length?"符合 <b>"+list.length+"</b> 家，依距離由近到遠（每家卡片顯示距離）。"
+                  :"目前範圍內沒有符合的店。")+
+      (foodKeywordPrevRadius!=null?"（已自動放大範圍尋找，清除關鍵字會回到 "+fmtDist(foodKeywordPrevRadius)+"）":""):"")+
     "・查詢時間 "+when+"<br>資料來源：OpenStreetMap（餐廳／小吃／咖啡飲料／速食／酒吧等）；評分與評論點「看評論」"+(gKey()?"直接顯示 Google 評分評論（快取 30 天）。":"到 Google Maps 查看（設定填 Google Places 金鑰可直接顯示）。");
   listEl.innerHTML=list.slice(0,80).map(function(shop,i){ return foodCardHTML(shop,i); }).join("");
   animateCounts(listEl);
   if(list.length){ emptyEl.innerHTML=""; }
   else if(foodShops.length){
-    emptyEl.innerHTML='<div class="empty"><b>篩選後沒有符合的店</b>'+
-      "附近共有 "+foodShops.length+" 家，但目前分類／營業中篩選把全部濾掉了。試著換分類、取消「只看營業中」，或放大搜尋範圍。"+
-      '<div class="btnrow"><button class="btn" type="button" id="foodClearFilterBtn">清除美食篩選</button></div></div>';
-    $("foodClearFilterBtn").addEventListener("click",clearFoodFilters);
+    var kwCount=foodKeyword?foodShops.filter(function(sh){
+      return foodKeywordMatch(sh,foodKeyword); }).length:0;
+    var rNow=parseInt($("foodRadiusSel").value,10), nrNow=nextRadius(rNow);
+    if(foodKeyword&&kwCount>0){
+      emptyEl.innerHTML='<div class="empty"><b>關鍵字有符合，但被分類／營業中濾掉了</b>'+
+        "「"+esc(center.label)+"」周邊 "+fmtDist(rNow)+" 內符合「"+esc(foodKeyword)+"」的有 "+kwCount+
+        " 家，但目前分類／只看營業中篩選後剩 0 家。清除分類篩選就能看到。"+
+        '<div class="btnrow"><button class="btn" type="button" id="foodClearCatBtn">清除分類／營業中篩選</button>'+
+        '<button class="btn ghost" type="button" id="foodClearKwBtn">清除關鍵字</button></div></div>';
+      $("foodClearCatBtn").addEventListener("click",clearFoodCatOpen);
+      $("foodClearKwBtn").addEventListener("click",clearFoodKeyword);
+    }else if(foodKeyword){
+      emptyEl.innerHTML='<div class="empty"><b>附近沒有符合「'+esc(foodKeyword)+'」的店</b>'+
+        "「"+esc(center.label)+"」周邊 "+fmtDist(rNow)+" 內查到 "+foodShops.length+" 家店，但沒有店名或料理符合「"+
+        esc(foodKeyword)+"」的。"+
+        (nrNow?"可以放大範圍再找，或換個關鍵字。":"已放大到最大範圍 5 公里，換個關鍵字、換地點，或清除關鍵字看附近全部。")+
+        '<div class="btnrow">'+
+        (nrNow?'<button class="btn" type="button" id="foodKwWidenBtn">放大到 '+fmtDist(nrNow)+' 再找</button>':"")+
+        '<button class="btn ghost" type="button" id="foodClearKwBtn">清除關鍵字</button></div></div>';
+      $("foodClearKwBtn").addEventListener("click",clearFoodKeyword);
+      var kwb=$("foodKwWidenBtn");
+      if(kwb) kwb.addEventListener("click",function(){
+        if(foodKeywordPrevRadius==null) foodKeywordPrevRadius=rNow;
+        $("foodRadiusSel").value=String(nrNow); foodAutoRadius=true;
+        foodSuppressExpand=false; foodAutoNote="";
+        runFoodQuery("keyword"); });
+    }else{
+      emptyEl.innerHTML='<div class="empty"><b>篩選後沒有符合的店</b>'+
+        "附近共有 "+foodShops.length+" 家，但目前分類／營業中篩選把全部濾掉了。試著換分類、取消「只看營業中」，或放大搜尋範圍。"+
+        '<div class="btnrow"><button class="btn" type="button" id="foodClearFilterBtn">清除美食篩選</button></div></div>';
+      $("foodClearFilterBtn").addEventListener("click",clearFoodFilters);
+    }
   }else{
     var r=parseInt($("foodRadiusSel").value,10), nr=nextRadius(r);
     emptyEl.innerHTML='<div class="empty"><b>附近查不到美食資料</b>'+
@@ -4797,13 +5144,21 @@ function renderFood(){
   }
   bindFoodButtons(listEl);
 }
-function clearFoodFilters(){
+function clearFoodCatOpen(){
   foodCat="all"; foodOpenOnly=false;
   $("foodCatChips").querySelectorAll("[data-foodcat]").forEach(function(x){
     x.setAttribute("aria-pressed",String(x.getAttribute("data-foodcat")==="all"));
   });
   $("foodOpenChip").setAttribute("aria-pressed","false");
   renderFood();
+}
+function clearFoodFilters(){
+  foodCat="all"; foodOpenOnly=false;
+  $("foodCatChips").querySelectorAll("[data-foodcat]").forEach(function(x){
+    x.setAttribute("aria-pressed",String(x.getAttribute("data-foodcat")==="all"));
+  });
+  $("foodOpenChip").setAttribute("aria-pressed","false");
+  if(foodKeyword) clearFoodKeyword(); else renderFood();
 }
 function runFoodQuery(reason){
   foodLoaded=true;
@@ -4817,10 +5172,18 @@ function runFoodQuery(reason){
     });
     shops.forEach(function(shop){ shop.dist=distM(center.lat,center.lng,shop.lat,shop.lng); });
     shops.sort(function(a,b){ return a.dist-b.dist; });
-    if(!shops.length&&!foodSuppressExpand){
+    var kwExpand=!!(foodKeyword&&!foodSuppressExpand&&foodKeywordNeedsExpand(shops,foodKeyword));
+    if((!shops.length&&!foodSuppressExpand)||kwExpand){
       var nr=nextRadius(r);
       if(nr){
-        foodAutoNote="「"+center.label+"」周邊 "+fmtDist(r)+" 內查無美食，已自動放大到 "+fmtDist(nr)+" 再查。";
+        if(kwExpand){
+          if(foodKeywordPrevRadius==null) foodKeywordPrevRadius=r;
+          foodAutoNote="「"+foodKeyword+"」在「"+center.label+"」周邊 "+fmtDist(r)+" 內"+
+            (foodKeywordInfo(foodKeyword).exact?"沒有符合的店":"找不到同名店家")+
+            "，已自動放大到 "+fmtDist(nr)+" 再查。";
+        }else{
+          foodAutoNote="「"+center.label+"」周邊 "+fmtDist(r)+" 內查無美食，已自動放大到 "+fmtDist(nr)+" 再查。";
+        }
         $("foodRadiusSel").value=String(nr); foodAutoRadius=true;
         toast(foodAutoNote);
         runFoodQuery("expand");
@@ -4841,6 +5204,7 @@ function runFoodQuery(reason){
     }else{
       foodWarning=errTxt;
       $("foodStatus").innerHTML='<span class="err">美食資料抓取失敗。</span>'+esc(errTxt)+
+        (foodKeyword?"關鍵字「"+esc(foodKeyword)+"」已保留，重新查詢成功後會以此篩選附近的店。":"")+
         "可以重新查詢、放大範圍，或先手動選縣市再查。";
       $("foodList").innerHTML="";
       var r2=parseInt($("foodRadiusSel").value,10), nr2=nextRadius(r2);
@@ -4881,7 +5245,7 @@ function pickRandomFood(){
   var named=pool.filter(function(x){ return !x.unnamed; });
   if(named.length) pool=named;
   if(!pool.length){
-    toast(foodShops.length?"目前篩選下沒有店可抽，先放寬分類或範圍":"附近還沒有美食資料，先查詢或放大範圍");
+    toast(foodShops.length?(foodKeyword?"關鍵字「"+foodKeyword+"」目前沒有符合的店可抽，先清除關鍵字或放大範圍":"目前篩選下沒有店可抽，先放寬分類或範圍"):"附近還沒有美食資料，先查詢或放大範圍");
     return;
   }
   var btn=$("foodRandomBtn"), box=$("foodRandomBox");
@@ -5236,9 +5600,41 @@ function initFood(){
     renderFood();
   });
   $("foodRadiusSel").addEventListener("change",function(){
-    foodSuppressExpand=true; foodAutoNote=""; foodAutoRadius=false;
+    foodSuppressExpand=true; foodAutoNote=""; foodAutoRadius=false; foodKeywordPrevRadius=null;
     runFoodQuery("search");
   });
+  document.querySelectorAll("[data-foodmode]").forEach(function(b){
+    b.addEventListener("click",function(){
+      setFoodSearchMode(b.getAttribute("data-foodmode"));
+      $("foodKw").focus();
+    });
+  });
+  $("foodClearKeywordBtn").addEventListener("click",clearFoodKeyword);
+  /* 關鍵字模式即時篩選（只用已載入資料，不打 API；放大範圍在按搜尋／點建議時才做）。
+     打到一半的單字（如「壽」）先不篩，等打完「壽司」或單字料理（麵／飯／冰／粥）才套用。 */
+  var foodLiveTimer=null;
+  function foodLiveFilter(){
+    if(foodSearchMode!=="keyword") return;
+    var v=$("foodKw").value.trim();
+    if(!v){
+      clearTimeout(foodLiveTimer);
+      foodLiveTimer=setTimeout(function(){
+        if(foodSearchMode==="keyword"&&!$("foodKw").value.trim()&&foodKeyword) clearFoodKeyword();
+      },600);
+      return;
+    }
+    if(isFoodPlaceQuery(v)) return;
+    var info=foodKeywordInfo(v);
+    if(!(info.exact||v.length>=2)) return;
+    if(v===foodKeyword) return;
+    foodKeyword=v; foodSub="near";
+    if(foodLoaded&&!foodDirty) renderFood(); else updateFoodKeywordBar();
+  }
+  $("foodKw").addEventListener("input",function(e){ if(!e.isComposing) foodLiveFilter(); });
+  $("foodKw").addEventListener("compositionend",function(){
+    setTimeout(foodLiveFilter,0); setTimeout(foodLiveFilter,90);
+  });
+  setFoodSearchMode("place");
   $("foodSortSel").addEventListener("change",renderFood);
   $("foodRefreshBtn").addEventListener("click",function(){ runFoodQuery("refresh"); });
   $("foodRandomBtn").addEventListener("click",pickRandomFood);
@@ -5277,7 +5673,7 @@ function initFood(){
 
 /* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
 /* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
-var CHANGELOG_VERSION="2026-12-30.3";
+var CHANGELOG_VERSION="2026-12-30.4";
 function markChangelogRead(){
   store("ztcw:changelogSeen",CHANGELOG_VERSION);
   var d1=$("changelogDot"), d2=$("setTabDot");
