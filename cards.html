@@ -148,11 +148,11 @@ footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
   <h1>刷之前，先比一下</h1>
   <p class="sub">你的 6 張卡：永豐 SPORT、台新 Richart、國泰 CUBE、聯邦綠卡、富邦 Costco、玉山 Luxgen。搜尋店家或選消費情境、輸入金額，即時排出哪張最划算。</p>
   <p style="margin:0 0 14px">
-    <span class="badge">資料查證日 2026/12/29</span>
+    <span class="badge">2027 版・資料查證日 2026/12/30</span>
     <span class="badge">假設本月加碼額度尚未使用</span>
     <span class="badge" id="storeCount"></span>
   </p>
-  <p class="warn">⏰ 到期提醒：聯邦綠卡權益至 <b>2026/12/31</b>（2027 年尚未查證）；國泰 CUBE 已用 2027/1/1–6/30 版權益計算；永豐 SPORT 至 2027/6/30。權益以各銀行公告為準。</p>
+  <p class="warn">🆕 2027 版重點：聯邦 Green <b>2027/1/1–6/30</b> 綠色消費 6% 續辦、新增運動生活 6%（加碼月上限 100 元），蔬食餐廳類別 2027 官網未出現、已移除 6%；國泰 CUBE 7-ELEVEN 改切「台塑家」、全聯限全支付／PXPay 綁卡、淘寶／天貓／Booking／Airbnb／IKEA 退出加碼；玉山 Luxgen <b>2027 權益尚未查證（官網只到 2026/12/31）</b>，數字保留僅供參考。權益以各銀行公告為準。</p>
 
   <section class="panel" aria-label="店家搜尋">
     <h2>以店家搜尋 <span class="hint">（打第一個字就有建議，中英文、別名都可以）</span></h2>
@@ -207,7 +207,7 @@ footer{color:var(--muted);font-size:13px;line-height:1.75;margin-top:22px}
 
   <footer>
     <p>計算說明：切換型卡片（Richart／CUBE）以「當天切到對應方案」估算；店家搜尋依各卡指定通路類別對應情境估算，指定通路以各銀行公告名單為準，實際認列看商店請款名稱與交易類別，找不到店家時請改選消費情境。海外消費未扣除國外交易手續費（約 1.5%）。分期、繳稅費、儲值等排除項目可能無回饋，刷大額前建議再確認銀行官網。</p>
-    <p>資料查證日：2026/12/29，以銀行官網公告為主。活動期間與條件可能隨時調整，本頁僅供選卡參考。</p>
+    <p>2027 版，資料查證日：2026/12/30，以銀行官網公告為主。玉山 Luxgen 2027 權益尚未查證（官網只到 2026/12/31）。活動期間與條件可能隨時調整，本頁僅供選卡參考。</p>
   </footer>
 </div>
 
@@ -219,7 +219,7 @@ var CATEGORIES = [
   {id:"delivery", label:"外送",           hint:"Uber Eats、foodpanda 等外送平台"},
   {id:"online",   label:"網購（指定平台）",hint:"蝦皮、momo、酷澎、PChome、淘寶、Amazon 等指定網購平台"},
   {id:"convenience",label:"超商量販",     hint:"7-ELEVEN、全家、家樂福、大買家等"},
-  {id:"pxmart",   label:"全聯",           hint:"全聯／大全聯實體門市"},
+  {id:"pxmart",   label:"全聯",           hint:"全聯／大全聯實體門市（CUBE 須切「全支付」並以全支付／PXPay 綁卡，實體卡不適用）"},
   {id:"dept",     label:"百貨服飾",       hint:"指定百貨、Outlet、UNIQLO／GU／NET 等服飾"},
   {id:"transport",label:"交通高鐵計程車", hint:"高鐵、台鐵、Uber、台灣大車隊等"},
   {id:"gas",      label:"加油",           hint:"一般加油站（Costco 自助加油另見富邦卡說明）"},
@@ -234,7 +234,7 @@ var CATEGORIES = [
   {id:"bills",    label:"水電電信停車繳費",hint:"水電瓦斯、電信費、路邊停車等代扣繳"},
   {id:"generalStore",label:"一般實體店面",hint:"不屬於任何指定通路的實體店面"},
   {id:"generalOnline",label:"一般網購",   hint:"非指定平台的網路購物"},
-  {id:"fitness",  label:"健身運動",       hint:"健身房、運動中心、運動用品等指定通路"},
+  {id:"fitness",  label:"健身運動",       hint:"聯邦 Green 2027 運動生活指定通路（World Gym、健身工廠、Curves、國民運動中心、迪卡儂、捷安特、美利達、城市綠洲）6%，加碼月上限 100 元；非指定健身房請以店家搜尋為準"},
   {id:"drugstore",label:"藥妝",           hint:"康是美、屈臣氏、藥局等"}
 ];
 var PAYMENTS = [
@@ -347,12 +347,12 @@ function evalCube(amount, cat, pay, s){
     return result("cube", flat(amount,1.2), "固定回饋", "固定回饋一般消費 1.2%（鎖定至 2027/6/30）");
   }
   if (cat === "pxmart"){
-    if (pay === "pxpay") return result("cube", flat(amount,2), "全支付", "切「全支付」方案，全聯以全支付／PXPay 綁卡享 2%");
-    return result("cube", flat(amount,0), "", "全聯須切「全支付」方案並以全支付／PXPay 付款才有 2%，否則 0%");
+    if (pay === "pxpay") return result("cube", flat(amount,2), "全支付", "切「全支付」方案，全聯／大全聯以全支付／PXPay 綁卡享 2%");
+    return result("cube", flat(amount,0), "", "全聯／大全聯須切「全支付」方案並以全支付／PXPay 綁卡才有 2%，實體卡不適用、為 0%");
   }
   if (cat === "convenience")
     return result("cube", flat(amount, thirdParty ? 0 : 2), "集精選／台塑家",
-      thirdParty ? "第三方支付不算指定消費，超商為排除項目 0%" : "切「集精選」（全家）或「台塑家」（7-ELEVEN）享 2%");
+      thirdParty ? "第三方支付不算指定消費，超商為排除項目 0%" : "2027 起 7-ELEVEN 切「台塑家」2%（「集精選」不適用）；全家切「集精選」或「台塑家」享 2%");
   if (cat === "gas")
     return result("cube", flat(amount, thirdParty ? 0.3 : 2), "集精選／台塑家",
       thirdParty ? "第三方支付不算指定消費，僅一般 0.3%" : "中油直營切「集精選」、台塑加油站切「台塑家」享 2%");
@@ -375,17 +375,20 @@ function evalGreen(amount, cat, pay, s){
   if (COSTCO_ONLY[cat]) return naResult("green", "Costco 僅接受富邦聯名卡");
   if (cat === "charging")
     return result("green", calc(amount, 1, [{rate:5, cap:300}]), "綠色消費",
-      "指定充電（特斯拉官方充電、EVALUE、EVOASIS 等）6%，加碼 5% 月上限 300 元；權益至 2026/12/31");
+      "2027/1/1–6/30 指定充電（特斯拉官方充電、EVALUE、EVOASIS 等）6%，加碼 5% 月上限 300 元");
+  if (cat === "fitness")
+    return result("green", calc(amount, 1, [{rate:5, cap:100}]), "運動生活",
+      "2027 新增運動生活 6%：World Gym、健身工廠、Curves、國民運動中心、迪卡儂、捷安特、美利達、城市綠洲，加碼 5% 月上限 100 元（2027/1/1–6/30）");
   if (cat === "bills")
     return result("green", calc(amount, 0, [{rate:1, cap:100}]), "生活代扣繳",
-      "水電瓦斯／電信／路邊停車代扣繳 1%，月上限 100 元（須電子化帳單＋自動代扣繳）");
+      "水電瓦斯／電信／路邊停車代扣繳 1%，月上限 100 元（須電子化帳單＋自動代扣繳），2027 續辦");
   if (cat === "overseas" || cat === "overseasOnline")
-    return result("green", flat(amount,2), "", "國外消費 2% 無上限（須電子化帳單）");
+    return result("green", flat(amount,2), "", "國外消費 2% 無上限（須電子化帳單），2027 續辦");
   if (cat === "travel")
     return result("green", flat(amount,2), "", "海外平台／國外消費 2% 無上限；國內旅遊為 1%");
-  var note = "國內一般 1% 無上限（須電子化帳單）";
-  if (cat === "dining") note += "；指定蔬食餐廳屬綠色消費 6%（月上限 300 元）";
-  if (cat === "transport") note += "；iRent、GoShare 等共享交通屬綠色消費 6%；一卡通大眾運輸另有綠點";
+  var note = "國內一般 1% 無上限（須電子化帳單），2027 續辦";
+  if (cat === "dining") note += "；蔬食餐廳類別 2027 官網未出現，已移除綠色消費 6%，改一般 1%";
+  if (cat === "transport") note += "；iRent、GoShare、WeMo 等共享交通屬綠色消費 6%（加碼月上限 300 元）；一卡通大眾運輸另有綠點";
   return result("green", flat(amount,1), "", note);
 }
 
@@ -401,27 +404,28 @@ function evalCostco(amount, cat, pay, s){
   return result("costco", flat(amount,1), "", note);
 }
 
+var LUXGEN_WARN = "⚠ 2027 權益尚未查證（官網只到 2026/12/31），數字僅供參考";
 function evalLuxgen(amount, cat, pay, s){
-  if (COSTCO_ONLY[cat]) return naResult("luxgen", "Costco 僅接受富邦聯名卡");
+  if (COSTCO_ONLY[cat]) return naResult("luxgen", "Costco 僅接受富邦聯名卡；" + LUXGEN_WARN);
   if (s.luxgenType === "easycard"){
     if (cat === "gas"){
       var r = Math.min(amount*0.01, 100) + Math.min(amount*0.03, 200);
       return {card:"luxgen", reward:r, nominal:4, capped: r < amount*0.04, plan:"悠遊御璽卡",
-        note:"加油最高 4% 現金：加碼 1% 上限 100＋滿額再 +3% 上限 200，每期最高 300（須達一般消費門檻）",
+        note:"加油最高 4% 現金：加碼 1% 上限 100＋滿額再 +3% 上限 200，每期最高 300（須達一般消費門檻）；" + LUXGEN_WARN,
         na:false, unknown:false};
     }
-    return unknownResult("luxgen", "悠遊御璽卡（已停發）一般回饋率尚未查證，僅加油權益可估算");
+    return unknownResult("luxgen", "悠遊御璽卡（已停發）一般回饋率尚未查證，僅加油權益可估算；" + LUXGEN_WARN);
   }
   if (cat === "charging")
     return result("luxgen", calc(amount, 0.5, [{rate:14.5, cap:500}]), "LuxClub 充電",
-      "LuxClub 指定充電 15% LuxPoint，加碼月上限 500 點（須歸戶納智捷會員）");
+      "LuxClub 指定充電 15% LuxPoint，加碼月上限 500 點（須歸戶納智捷會員）；" + LUXGEN_WARN);
   if (cat === "travel")
     return result("luxgen", calc(amount, 0.5, [{rate:1.5, cap:500}]), "精選通路",
-      "精選旅遊（Agoda、Booking.com 等）2% LuxPoint，加碼月上限 500 點");
+      "精選旅遊（Agoda、Booking.com 等）2% LuxPoint，加碼月上限 500 點；" + LUXGEN_WARN);
   var note = "一般消費 0.5% LuxPoint（1 點＝1 元，須歸戶）";
   if (cat === "gas") note = "加油僅一般 0.5%（亮點聯名卡無加油加碼）";
   if (cat === "dept" || cat === "generalStore") note += "；LUXSHOP 5%、LUXLIFE 保養 2.375%、車麗屋等精選 2%";
-  return result("luxgen", flat(amount,0.5), "", note);
+  return result("luxgen", flat(amount,0.5), "", note + "；" + LUXGEN_WARN);
 }
 
 function evaluate(amount, cat, pay, s){
@@ -442,7 +446,7 @@ var STORE_GROUPS = [
  ["pxmart", ["全聯福利中心|全聯,PX Mart,pxmart","大全聯|大潤發"]],
  ["costcoIn", ["Costco 好市多店內|Costco,好市多,costco店內"]],
  ["costcoOnline", ["Costco 線上購物|好市多線上,costco線上"]],
- ["online", ["蝦皮購物|蝦皮,Shopee","momo購物網|momo,富邦momo","PChome 24h購物|PChome,pchome24h","酷澎|Coupang","淘寶|Taobao","Amazon|亞馬遜","Yahoo購物中心|Yahoo,雅虎購物","東森購物|東森,ETMall","樂天市場|Rakuten","露天拍賣|露天","生活市集","松果購物","friDay購物","博客來|博客來網路書店,books.com.tw"]],
+ ["online", ["蝦皮購物|蝦皮,Shopee","momo購物網|momo,富邦momo","PChome 24h購物|PChome,pchome24h","酷澎|Coupang","淘寶|Taobao","天貓|Tmall,天貓商城","Amazon|亞馬遜","Yahoo購物中心|Yahoo,雅虎購物","東森購物|東森,ETMall","樂天市場|Rakuten","露天拍賣|露天","生活市集","松果購物","friDay購物","博客來|博客來網路書店,books.com.tw"]],
  ["generalOnline", ["Pinkoi","旋轉拍賣|Carousell","lativ","Apple官網|Apple Store線上","Gogoro電池資費|Gogoro,睿能","小米台灣官網|小米商城"]],
  ["overseasOnline", ["iHerb","SHEIN","ASOS","Farfetch","日本樂天市場|樂天日本","日本Amazon|Amazon Japan","eBay","全球速賣通|AliExpress"]],
  ["digital", ["Netflix|網飛","Spotify","YouTube Premium|YouTube,YT Premium","Disney+|迪士尼","Max|HBO Max","Apple Music","iCloud+|iCloud","Google One","ChatGPT|OpenAI","Claude|Anthropic","Gemini Advanced|Gemini","Midjourney","Notion","Microsoft 365|Office 365","Adobe Creative Cloud|Adobe","Steam","PlayStation Store|PS Store,PSN","Nintendo eShop|任天堂,eShop","Xbox Game Pass|Xbox","KKBOX","愛奇藝|iQIYI","friDay影音","Hami Video","MyVideo","Twitch"]],
@@ -454,31 +458,31 @@ var STORE_GROUPS = [
  ["dept", ["新光三越|SKM","SOGO百貨|SOGO","遠東百貨|FEDS","大遠百|Top City","微風廣場|微風,Breeze","台北101購物中心|台北101","漢神百貨|漢神","漢神巨蛋","LaLaport","統一時代百貨|統一時代","誠品生活|eslite","京站時尚廣場|京站,Qsquare","宏匯廣場|宏匯","環球購物中心|Global Mall","義大世界購物廣場|義大世界","華泰名品城|GLORIA OUTLETS","三井Outlet|MITSUI OUTLET PARK","麗寶Outlet|麗寶","SKM Park","IKEA|宜家家居","特力屋|B&Q","HOLA|特力和樂","宜得利家居|宜得利,Nitori","無印良品|MUJI","UNIQLO|優衣庫","GU","ZARA","NET","H&M","GAP","NIKE|耐吉","adidas|愛迪達","New Balance|NB","ABC-MART","摩曼頓","尚智運動世界|尚智運動"]],
  ["drugstore", ["康是美|COSMED","屈臣氏|Watsons","寶雅|POYA","松本清","日藥本舖","大樹藥局|大樹","杏一醫療|杏一","丁丁藥局|丁丁","Tomod's","札幌藥妝","歐舒丹|L'OCCITANE"]],
  ["travel", ["Agoda","Booking.com|Booking","Klook|客路","KKday","Trip.com|攜程","Airbnb|愛彼迎","Expedia|智遊網","Hotels.com","雄獅旅遊|雄獅","可樂旅遊|可樂","東南旅遊|東南","易遊網|ezTravel","燦星旅遊|燦星","五福旅遊|五福","長榮航空|長榮,EVA Air","中華航空|華航,China Airlines","星宇航空|星宇,STARLUX","台灣虎航|虎航,Tigerair","樂桃航空|樂桃,Peach","國泰航空|Cathay Pacific","日本航空|日航,JAL","全日空|ANA","大韓航空|韓航,Korean Air"]],
- ["fitness", ["World Gym|世界健身","健身工廠|Fitness Factory","Anytime Fitness","Curves可爾姿|Curves,可爾姿","全真瑜珈|True Yoga","迪卡儂|Decathlon","統一健身俱樂部|BEING sport"]],
+ ["fitness", ["World Gym|世界健身","健身工廠|Fitness Factory","Anytime Fitness","Curves可爾姿|Curves,可爾姿","全真瑜珈|True Yoga","迪卡儂|Decathlon","統一健身俱樂部|BEING sport","國民運動中心|運動中心","捷安特|Giant,捷安特自行車","美利達|Merida,美利達自行車","城市綠洲|城市綠洲戶外"]],
  ["bills", ["中華電信|中華電","台灣大哥大|台哥大","遠傳電信|遠傳","台灣電力公司|台電","台灣自來水公司|自來水","欣欣天然氣|天然氣","ETC遠通電收|ETC,遠通","路邊停車費|停車費"]],
  ["insurance", ["國泰人壽","富邦人壽","南山人壽","新光人壽","台灣人壽","富邦產險","國泰產險","明台產險"]],
- ["generalStore", ["誠品書店|誠品","金石堂","墊腳石書店|墊腳石","九乘九文具|九乘九","光南大批發|光南","小北百貨|小北","振宇五金|振宇","燦坤3C|燦坤","全國電子","順發3C|順發","Apple直營店|Apple Store,蘋果直營","小米之家|小米","車麗屋","金弘笙","LUXSHOP","LUXLIFE保養|LUXLIFE","里仁","聖德科斯","棉花田","馬可先生","鮮乳坊","Aesop|伊索","茶籽堂","特斯拉服務中心|特斯拉維修"]]
+ ["generalStore", ["誠品書店|誠品","金石堂","墊腳石書店|墊腳石","九乘九文具|九乘九","光南大批發|光南","小北百貨|小北","振宇五金|振宇","燦坤3C|燦坤","全國電子","順發3C|順發","Apple直營店|Apple Store,蘋果直營","小米之家|小米","車麗屋","金弘笙","LUXSHOP","LUXLIFE保養|LUXLIFE","里仁","聖德科斯","棉花田","馬可先生","鮮乳坊","Aesop|伊索,AESOP","10/10 HOPE|1010 HOPE,10/10,HOPE","茶籽堂","特斯拉服務中心|特斯拉維修"]]
 ];
 var GROUP_TIP = {
   dining:"餐飲：Richart 切「好饗刷」3.3%、CUBE 切「樂饗購」；SPORT 綁四大 Pay 最高 5%（月上限 300 點）。",
   delivery:"外送：Richart 切「好饗刷」3.3%、CUBE 切「樂饗購」；以平台請款名稱認列。",
-  online:"指定網購：Richart 切「數趣刷」3.3%、CUBE 切「玩數位」；是否屬指定平台以銀行公告名單為準。",
+  online:"指定網購：Richart 切「數趣刷」3.3%、CUBE 切「玩數位」；淘寶／天貓 2027 起退出 CUBE 加碼（Richart 數趣刷仍適用），是否屬指定平台以銀行公告名單為準。",
   generalOnline:"一般網購非指定平台：多為一般回饋；LINE Pay 綁 Richart 切「Pay著刷」享 2.3%。",
   overseasOnline:"海外網購：Richart 切「玩旅刷」3.3%、CUBE 切「玩數位」、聯邦綠卡國外 2%；未扣國外交易手續費約 1.5%。",
-  convenience:"超商量販：Richart「天天刷」3.3%（超商限台新 Pay 綁定，Pay著刷 3.8%）；CUBE 指定通路切「集精選／台塑家」2%。",
-  pxmart:"全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%；SPORT 綁四大 Pay 最高 5%；Richart 非天天刷指定通路。",
+  convenience:"超商量販：Richart「天天刷」3.3%（超商限台新 Pay 綁定，Pay著刷 3.8%）；CUBE 7-ELEVEN 切「台塑家」2%（「集精選」不適用）、全家切「集精選／台塑家」2%。",
+  pxmart:"全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%（實體卡不適用）；SPORT 綁四大 Pay 最高 5%；Richart 非天天刷指定通路。",
   dept:"百貨服飾：Richart 切「大筆刷」3.3%、CUBE 切「樂饗購」（指定百貨）；在百貨內消費以百貨請款名稱為準。",
   transport:"交通：Richart 切「天天刷」3.3%、CUBE 切「趣旅行」；共享交通另看聯邦綠卡綠色消費 6%。",
   gas:"加油：Richart 切「天天刷」3.3%；CUBE 中油直營切「集精選」、台塑切「台塑家」2%；玉山悠遊御璽卡最高 4%。",
-  charging:"充電：聯邦綠卡指定充電 6%（加碼月上限 300 元）、Richart 切「天天刷」3.3%、CUBE「集精選」指定充電站 2%；LuxClub 充電玉山 15%。",
+  charging:"充電：聯邦 Green 指定充電 6%（2027/1/1–6/30，加碼月上限 300 元）、Richart 切「天天刷」3.3%、CUBE「集精選」指定充電站 2%；LuxClub 充電玉山 15%（2027 未查證）。",
   digital:"串流／AI 工具：Richart 切「數趣刷」3.3%、CUBE 切「玩數位」；以訂閱請款名稱認列。",
-  travel:"旅遊：Richart 切「玩旅刷」3.3%、CUBE 切「趣旅行」；Agoda／Booking.com 玉山精選 2%。",
+  travel:"旅遊：Richart 切「玩旅刷」3.3%、CUBE 切「趣旅行」；Booking／Airbnb 2027 起退出 CUBE 加碼（Richart 玩旅刷仍適用）；Agoda／Booking.com 玉山精選 2%（2027 未查證）。",
   costcoIn:"Costco 店內僅接受富邦 Costco 聯名卡（2% 好多金）與現金。",
   costcoOnline:"Costco 線上購物僅接受富邦 Costco 聯名卡，3% 好多金無上限。",
   insurance:"保費：Richart 免切換 1.3%（假日切「假日刷」2%）、富邦 Costco 卡 0.5%。",
   bills:"代扣繳：聯邦綠卡 1% 月上限 100 元（須電子化帳單＋自動代扣繳）；CUBE／富邦多為排除項目 0%。",
   generalStore:"一般實體店面：SPORT 綁四大 Pay 最高 5%、台新 Pay 綁 Richart 3.8%、LINE Pay 綁 Richart 2.3%。",
-  fitness:"健身運動：SPORT 指定通路加碼最高 5%；台新 Pay／LINE Pay 綁 Richart 另計。",
+  fitness:"健身運動：聯邦 Green 2027 運動生活指定通路 6%（加碼月上限 100 元）；SPORT 指定通路加碼最高 5%（月上限 300 點）；台新 Pay／LINE Pay 綁 Richart 另計。非 Green 指定健身房以店家搜尋為準。",
   drugstore:"藥妝：Richart 切「天天刷」3.3%、CUBE 切「樂饗購」。",
   overseas:"海外實體未扣除國外交易手續費約 1.5%。"
 };
@@ -488,12 +492,14 @@ var DESC_RICHART_CONV = {rate:0.3, linepayToo:true, note:"超商限台新 Pay �
 var DESC_LUXGEN_05 = {rate:0.5, note:"非玉山精選通路，僅一般 0.5% LuxPoint"};
 var DESC_LUXGEN_NOTCLUB = {rate:0.5, note:"非 LuxClub 指定充電，僅一般 0.5% LuxPoint（15% 僅限 LuxClub）"};
 var DESC_GREEN_1 = {rate:1, note:"國內一般消費 1% 無上限（須電子化帳單）"};
-var DESC_GREEN6 = {green6:true, note:"聯邦綠色消費指定通路 6%，加碼 5% 月上限 300 元（以銀行公告名單為準）"};
+var DESC_GREEN6 = {green6:true, note:"聯邦 Green 綠色消費指定通路 6%，加碼 5% 月上限 300 元（2027/1/1–6/30，以銀行公告名單為準）"};
+var DESC_GREEN_SPORT = {greenSport:true, note:"聯邦 Green 2027 運動生活指定通路 6%，加碼 5% 月上限 100 元（2027/1/1–6/30）"};
+var DESC_CUBE_EXIT = {rate:0.3, note:"2027 起退出國泰 CUBE 加碼，僅一般 0.3%"};
 var DESC_SPORT_ENT = {sportDesig:true, note:"若屬永豐指定娛樂通路加碼 +3%（月上限 300 點，以銀行公告名單為準）"};
 var DESC_LUXGEN_SEL2 = {calc:[0.5,1.5,500], plan:"精選通路", note:"玉山精選通路 2% LuxPoint，加碼月上限 500 點"};
 var STORE_SPECIAL = {
-  "全聯福利中心":{tip:"全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%；SPORT 綁四大 Pay 最高 5%（月上限 300 點）；Richart 非天天刷指定通路。"},
-  "大全聯":{tip:"大全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%；SPORT 綁四大 Pay 最高 5%（月上限 300 點）；Richart 非天天刷指定通路。"},
+  "全聯福利中心":{tip:"全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%，實體卡不適用；SPORT 綁四大 Pay 最高 5%（月上限 300 點）；Richart 非天天刷指定通路。"},
+  "大全聯":{tip:"大全聯：CUBE 切「全支付」並以全支付／PXPay 綁卡享 2%，實體卡不適用；SPORT 綁四大 Pay 最高 5%（月上限 300 點）；Richart 非天天刷指定通路。"},
   "Costco 好市多店內":{tip:"Costco 店內僅接受富邦 Costco 聯名卡（2% 好多金無上限）與現金，其他卡不能刷。"},
   "Costco 線上購物":{tip:"Costco 線上購物僅接受富邦 Costco 聯名卡，3% 好多金無上限。"},
   "Costco自助加油":{tip:"Costco 自助加油僅接受富邦 Costco 聯名卡，最高 3% 好多金（加碼 1% 每期上限 200 元）。",
@@ -505,15 +511,25 @@ var STORE_SPECIAL = {
   "台灣中油":{tip:"中油：Richart 切「天天刷」3.3%；CUBE 切「集精選」2% 限中油直營站，加盟站請款名稱可能不同。"},
   "特斯拉超級充電":{tip:"特斯拉官方充電：聯邦綠卡綠色消費 6%（加碼月上限 300 元）；Richart 切「天天刷」3.3%；玉山 15% 僅限 LuxClub 指定充電。"},
   "LuxClub充電":{tip:"LuxClub 指定充電：玉山亮點卡 15% LuxPoint（加碼月上限 500 點，須歸戶納智捷會員）。"},
-  "7-ELEVEN":{tip:"7-ELEVEN：CUBE 切「台塑家」2%；Richart 超商限台新 Pay 綁定（Pay著刷 3.8%）；SPORT 綁四大 Pay 最高 5%。"},
+  "7-ELEVEN":{tip:"7-ELEVEN：2027 起 CUBE 切「台塑家」2%（「集精選」不適用）；Richart 超商限台新 Pay 綁定（Pay著刷 3.8%）；SPORT 綁四大 Pay 最高 5%。"},
   "全家便利商店":{tip:"全家：CUBE 切「集精選」或「台塑家」2%；Richart 超商限台新 Pay 綁定（Pay著刷 3.8%）；SPORT 綁四大 Pay 最高 5%。"},
   "LUXSHOP":{tip:"LUXSHOP：玉山亮點卡 5% LuxPoint（加碼月上限 500 點，須歸戶納智捷會員）。",
     adj:{luxgen:{calc:[0.5,4.5,500], plan:"LUXSHOP", note:"LUXSHOP 5% LuxPoint，加碼月上限 500 點"}}},
   "LUXLIFE保養":{tip:"LUXLIFE 保養：玉山亮點卡 2.375% LuxPoint（加碼月上限 500 點，須歸戶）。",
     adj:{luxgen:{calc:[0.5,1.875,500], plan:"LUXLIFE", note:"LUXLIFE 保養 2.375% LuxPoint，加碼月上限 500 點"}}},
   "車麗屋":{tip:"車麗屋：玉山精選汽車通路 2% LuxPoint；SPORT 綁四大 Pay 最高 5%。"},
-  "里仁":{tip:"里仁：若屬聯邦綠卡指定生機選品通路享綠色消費 6%（加碼月上限 300 元），以銀行公告名單為準。"},
-  "小小樹食":{tip:"小小樹食：若屬聯邦綠卡指定蔬食餐廳享綠色消費 6%（加碼月上限 300 元），以銀行公告名單為準。"}
+  "里仁":{tip:"里仁：聯邦 Green 2027 生機選品指定通路，綠色消費 6%（加碼月上限 300 元，2027/1/1–6/30），以銀行公告名單為準。"},
+  "小小樹食":{tip:"小小樹食：蔬食餐廳類別 2027 官網未出現，聯邦 Green 已移除綠色消費 6%，改一般 1%。"},
+  "淘寶":{tip:"淘寶：2027 起退出國泰 CUBE 加碼（僅一般 0.3%）；Richart 切「數趣刷」仍享 3.3%。"},
+  "天貓":{tip:"天貓：2027 起退出國泰 CUBE 加碼（僅一般 0.3%）；Richart 切「數趣刷」仍享 3.3%。"},
+  "Booking.com":{tip:"Booking.com：2027 起退出國泰 CUBE 加碼（僅一般 0.3%）；Richart 切「玩旅刷」仍享 3.3%；玉山精選 2%（2027 未查證）。"},
+  "Airbnb":{tip:"Airbnb：2027 起退出國泰 CUBE 加碼（僅一般 0.3%）；Richart 切「玩旅刷」仍享 3.3%。"},
+  "IKEA":{tip:"IKEA：2027 起退出國泰 CUBE 加碼（僅一般 0.3%）；Richart 切「大筆刷」3.3%、SPORT 綁四大 Pay 最高 5%。"},
+  "World Gym":{tip:"World Gym：聯邦 Green 2027 運動生活 6%（加碼月上限 100 元）；SPORT 指定運動通路最高 5%（月上限 300 點），大額時 SPORT 可能反超。"},
+  "健身工廠":{tip:"健身工廠：聯邦 Green 2027 運動生活 6%（加碼月上限 100 元）；SPORT 指定運動通路最高 5%（月上限 300 點），大額時 SPORT 可能反超。"},
+  "迪卡儂":{tip:"迪卡儂：聯邦 Green 2027 運動生活 6%（加碼月上限 100 元）；SPORT 綁四大 Pay／指定通路最高 5%。"},
+  "Aesop":{tip:"AESOP：聯邦 Green 2027 生機選品指定通路，綠色消費 6%（加碼月上限 300 元，2027/1/1–6/30）。"},
+  "10/10 HOPE":{tip:"10/10 HOPE：聯邦 Green 2027 生機選品指定通路，綠色消費 6%（加碼月上限 300 元，2027/1/1–6/30）。"}
 };
 function addSpecial(name, spec){
   var cur = STORE_SPECIAL[name] || (STORE_SPECIAL[name] = {});
@@ -547,8 +563,17 @@ assignAdj(["全國加油站","山隆加油站","福懋加油站","西歐加油�
 assignAdj(["特斯拉超級充電","EVOASIS源點充電","EVALUE華城充電","U-POWER充電"], {luxgen: DESC_LUXGEN_NOTCLUB});
 assignAdj(["特斯拉超級充電"], {cube:{rate:0.3, note:"非 CUBE 集精選指定充電站，僅一般 0.3%"}});
 assignAdj(["LuxClub充電"], {green:{rate:1, note:"非聯邦指定充電通路，國內一般 1%"}, cube: DESC_CUBE_03});
-/* 綠色消費：蔬食／生機選品／共享交通 */
-assignAdj(["小小樹食","里仁","聖德科斯","棉花田","馬可先生","iRent","GoShare","WeMo"], {green: DESC_GREEN6});
+/* CUBE 2027 退出加碼：淘寶／天貓／Booking／Airbnb／IKEA（其他卡資格保留） */
+assignAdj(["淘寶","天貓","Booking.com","Airbnb","IKEA"], {cube: DESC_CUBE_EXIT});
+/* 綠色消費 2027：生機選品（里仁／聖德科斯／AESOP／10/10 HOPE）／共享交通；蔬食類別已移除 */
+assignAdj(["里仁","聖德科斯","Aesop","10/10 HOPE","iRent","GoShare","WeMo"], {green: DESC_GREEN6});
+assignAdj(["小小樹食"], {green:{rate:1, note:"蔬食餐廳類別 2027 官網未出現，已移除綠色消費 6%，國內一般 1%"}});
+assignAdj(["棉花田","馬可先生"], {green:{rate:1, note:"非聯邦 Green 2027 生機選品名單（里仁／聖德科斯／AESOP／10/10 HOPE），國內一般 1%"}});
+/* 運動生活 2027：指定通路 6% 加碼月上限 100；非指定健身房一般 1% */
+assignAdj(["World Gym","健身工廠","Curves可爾姿","國民運動中心","迪卡儂","捷安特","美利達","城市綠洲"],
+  {green: DESC_GREEN_SPORT});
+assignAdj(["Anytime Fitness","全真瑜珈","統一健身俱樂部"],
+  {green:{rate:1, note:"非聯邦 Green 2027 運動生活指定通路，國內一般 1%"}});
 /* KTV／影城：SPORT 指定娛樂、CUBE 非樂饗購 */
 assignAdj(["錢櫃KTV","好樂迪","威秀影城","秀泰影城","國賓影城","新光影城"],
   {sport: DESC_SPORT_ENT, cube: DESC_CUBE_03});
@@ -621,6 +646,8 @@ function applyAdj(r, desc, amount, pay, s){
   }
   if (desc.green6)
     return result(r.card, calc(amount, 1, [{rate:5, cap:300}]), "綠色消費", desc.note);
+  if (desc.greenSport)
+    return result(r.card, calc(amount, 1, [{rate:5, cap:100}]), "運動生活", desc.note);
   if (desc.sportDesig){
     if (s.sportQualified)
       return result(r.card, calc(amount, 1, [{rate:1, cap:50}, {rate:3, cap:300}]),
@@ -780,14 +807,17 @@ function renderRank(){
       '<div class="rank-no">' + (i+1) + '</div>' +
       '<div class="rank-main"><div class="rank-name"><span class="dot"></span><span class="nm"></span>' +
       (i === 0 && !r.na && !r.unknown ? '<span class="best-tag">最划算</span>' : "") +
-      (r.plan ? '<span class="plan-tag"></span>' : "") +
+      (r.card === "luxgen" ? '<span class="plan-tag">⚠ 2027 未查證</span>' : "") +
+      (r.plan ? '<span class="plan-tag plan-name"></span>' : "") +
       '</div><div class="rank-note"></div>' +
       '<div class="bar"><i></i></div></div>' +
       '<div class="rank-num"><div class="rank-rate"></div><div class="rank-reward"></div></div>';
     item.querySelector(".dot").style.background = CARDS[r.card].color;
     item.querySelector(".nm").textContent = CARDS[r.card].name;
-    if (r.plan) item.querySelector(".plan-tag").textContent = planLabel(r.plan);
-    item.querySelector(".rank-note").textContent = r.note;
+    if (r.plan) item.querySelector(".plan-name").textContent = planLabel(r.plan);
+    item.querySelector(".rank-note").textContent =
+      (r.card === "luxgen" && r.note.indexOf("2027 權益尚未查證") < 0)
+        ? r.note + "；⚠ 2027 權益尚未查證（官網只到 2026/12/31），數字僅供參考" : r.note;
     var bar = item.querySelector(".bar i");
     bar.style.background = CARDS[r.card].color;
     bar.style.width = (r.na || r.unknown ? 0 : Math.max(2, r.reward / maxReward * 100)) + "%";
@@ -997,19 +1027,21 @@ var DETAILS = [
  {card:"cube", hl:"切換方案最高 3.3%", rows:[
    ["回饋形式","小樹點（信用卡），1 點＝NT$1"],
    ["一般消費","0.3%（超商／全聯／繳費等排除項目為 0%）"],
-   ["切換方案","玩數位（AI 工具／串流／指定網購）、樂饗購（國內餐飲／外送／指定百貨／藥妝）、趣旅行（海外實體／高鐵／計程車／航空／訂房平台／旅行社）：Level 1／2／3 為 2%／3%／3.3%；集精選 2%（全家／LOPIA／中油直營／指定充電站）；台塑家 2%（7-ELEVEN／全家／萊爾富／台塑加油站）；全支付 2%（全聯須全支付或 PXPay 綁卡）"],
+   ["切換方案","玩數位（AI 工具／串流／指定網購）、樂饗購（國內餐飲／外送／指定百貨／藥妝）、趣旅行（海外實體／高鐵／計程車／航空／訂房平台／旅行社）：Level 1／2／3 為 2%／3%／3.3%；集精選 2%（全家／LOPIA／中油直營／指定充電站，7-ELEVEN 不適用）；台塑家 2%（7-ELEVEN／全家／萊爾富／台塑加油站）；全支付 2%（全聯／大全聯限全支付或 PXPay 綁卡，實體卡不適用）"],
+   ["2027 退出加碼","淘寶／天貓／Booking／Airbnb／IKEA 自 2027/1/1 退出 CUBE 加碼，僅一般 0.3%（其他卡資格不受影響）"],
    ["固定回饋","一般消費 1.2%、海外實體 2.5%，切換後鎖定至 2027/6/30"],
-   ["條件","Level 2 須以國泰世華帳戶繳卡費；LINE Pay 等第三方支付不算指定消費（全支付方案除外）；每日於 CUBE App 切換一次"],
-   ["活動期間","2027/1/1–6/30 版權益"],
+   ["條件","Level 2 須以國泰世華帳戶繳卡費；LINE Pay 等第三方支付不算指定消費（全支付方案除外）；每日於 CUBE App 切換一次；2027/3/1 起指定消費月上限額度 +20 萬"],
+   ["活動期間","2027/1/1–6/30 版權益（查證日 2026/12/30）"],
    ["年費","正卡 NT$1,800，首年免；電子帳單等條件免年費"]],
   src:"https://re-news.tw/creditcard/269295", srcLabel:"國泰 CUBE 卡 2027 權益整理"},
- {card:"green", hl:"綠色消費 6%", rows:[
+ {card:"green", hl:"綠色／運動生活 6%", rows:[
    ["回饋形式","回饋（形式以銀行公告為準）"],
-   ["一般消費","國內 1%、國外 2%，無上限（須申辦電子化帳單）"],
-   ["綠色消費","6%（含一般 1%），加碼 5% 月上限 300 元：指定蔬食餐廳、電動車充電（特斯拉官方充電、EVALUE、EVOASIS 等）、共享交通（iRent、GoShare、WeMo）、生機選品、綠色公益"],
-   ["生活代扣繳","水電瓦斯／電信／路邊停車 1%，月上限 100 元"],
+   ["一般消費","國內 1%、國外 2%，無上限（須申辦電子化帳單），2027 續辦"],
+   ["綠色消費","6%（含一般 1%），加碼 5% 月上限 300 元：電動車充電（特斯拉官方充電、EVALUE、EVOASIS 等）、共享交通（iRent、GoShare、WeMo）、生機選品（里仁、聖德科斯、AESOP、10/10 HOPE）、綠色捐贈。蔬食餐廳類別 2027 官網未出現，已移除"],
+   ["運動生活","2027 新增 6%（含一般 1%），加碼 5% 月上限 100 元：World Gym、健身工廠、Curves、國民運動中心、迪卡儂、捷安特、美利達、城市綠洲"],
+   ["生活代扣繳","水電瓦斯／電信／路邊停車 1%，月上限 100 元，2027 續辦"],
    ["其他","一卡通大眾運輸綠點"],
-   ["活動期間","權益至 2026/12/31，2027 年尚未查證"],
+   ["活動期間","2027/1/1–6/30（查證日 2026/12/30）"],
    ["年費","首年免；電子帳單等條件免年費"]],
   src:"https://re-news.tw/creditcard/272145", srcLabel:"聯邦綠卡權益整理"},
  {card:"costco", hl:"Costco 線上 3%", rows:[
@@ -1020,7 +1052,8 @@ var DETAILS = [
    ["活動期間","基本權益至 2027/12/31"],
    ["年費","鈦金卡 NT$1,800，首年免；具 Costco 會員／電子帳單等條件免年費"]],
   src:"https://creditcards.com.tw/creditcard/fubon-costco-credit-card/", srcLabel:"富邦 Costco 聯名卡權益整理"},
- {card:"luxgen", hl:"LuxClub 充電 15%", rows:[
+ {card:"luxgen", hl:"LuxClub 充電 15%（2027 未查證）", rows:[
+   ["⚠ 2027 權益","尚未查證（官網只到 2026/12/31），以下數字保留僅供參考，刷卡前請先確認玉山公告"],
    ["回饋形式","LuxPoint 亮點，1 點＝NT$1，須歸戶納智捷會員帳戶"],
    ["一般消費","0.5%"],
    ["精選加碼","旅遊（Agoda、Booking.com 等）／汽車（車麗屋）／租車 2%；LUXLIFE 保養 2.375%；LUXSHOP 5%；LuxClub 指定充電 15%。加碼月上限 500 點"],
