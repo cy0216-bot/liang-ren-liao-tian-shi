@@ -15,6 +15,7 @@
 <title>找停車位</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.10.1/mqtt.min.js"></script>
 <style>
 :root{
   color-scheme:dark;
@@ -310,6 +311,9 @@ form.tdx input{padding:8px 11px;width:100%}
 @media(max-width:480px){.quota{gap:6px}.quota b{font-size:14.5px}}
 ol.steps{margin:8px 0 0;padding-left:22px;font-size:13.5px;color:var(--muted);line-height:1.8}
 ol.steps a{color:#a5b4fc;font-weight:700}
+.sharedStatus{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.sharedDot{width:10px;height:10px;border-radius:50%;background:#64748b;flex:none}
+.sharedDot.on{background:var(--ok);box-shadow:0 0 10px rgba(52,211,153,.8)}
 .tdxmsg{font-size:13.5px;line-height:1.65;margin:10px 0 0;word-break:break-word}
 .tdxmsg.err{color:var(--bad);font-weight:700}
 .tdxmsg.ok{color:var(--ok);font-weight:700}
@@ -688,6 +692,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <div class="accBody clog" id="changelogBody" hidden>
         <h3>2026/12/30（本次更新）</h3>
         <ul>
+          <li><b>兩人共用額度（共用計數同步）</b>：兩人共用同一把 TDX／Google Places 金鑰時，在「設定」新增的「兩人共用額度」兩台手機輸入同一組自選代碼（4–24 字），用量就會合併計算、守門用兩人總量判斷（上限不變：TDX 2,500／月、80／日、4／分；Places 800／月、30／日、4／分），不會因為不同裝置各算各的而超額。同步方式同雙人行事曆：MQTT 多 relay＋代碼衍生金鑰 AES-GCM 加密，<b>只同步用量數字，絕不同步金鑰</b>（金鑰仍只存各自手機）。每台裝置分項計數再加總，離線用量先記本機、連線後自動合併不重複計；設定頁顯示連線狀態、對方裝置數與「自己＋對方＝總計」明細。未設定代碼維持原本單機計數。</li>
           <li><b>修復搜尋建議打第一個字沒出現</b>：停車與美食兩個搜尋框全面防呆——注音還在組字（只打了ㄍ、ㄍㄠ）就先依聲母顯示地名建議，選完字立即縮小範圍；已選定的字加組字中注音混排時照常比對；input、組字結束、放開按鍵、點回搜尋框都會重新顯示建議，不再被 iOS 注音輸入法的事件順序擋住。建議清單層級拉到最高、不被下方地圖遮住，高度可捲動不被鍵盤裁掉，手機點一下直接搜尋。</li>
           <li><b>建議詞庫擴充</b>：新增常見路名（博愛路、明誠路、裕誠路、自由路等）與通用地標詞（車站、夜市、百貨、醫院、停車場等），打路名第一個字也有建議；真的查無符合時改顯示歷史與目前縣市熱門搜尋，不再完全沒反應。建議仍全部在本機比對、不打外部 API、不耗額度。</li>
         </ul>
@@ -745,6 +750,35 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <p class="note explain" id="connIntro" hidden style="margin:0 0 4px">選你的車能用的充電接頭（可複選），會記在這台裝置。開「充電車位」篩選時，相容的排前面、接頭未標示的會老實標出來，已知不相容的會被濾掉。</p>
       <div class="conn-grid" id="connGrid"></div>
       <p class="note" id="connNote"></p>
+    </div>
+
+    <h2 class="sec">兩人共用額度（共用計數同步）<button class="infoBtn" type="button" data-info-target="sharedExplain" aria-expanded="false" aria-controls="sharedExplain" aria-label="共用額度說明">!</button></h2>
+    <div class="panel">
+      <div class="explain" id="sharedExplain" hidden>
+      <p class="note" style="margin:0">
+        兩人共用同一把金鑰（TDX 與 Google Places）時，官方額度本來就合併計算，但原本每台手機的守門計數器各算各的，
+        兩邊都覺得沒超、加起來卻可能超過免費額度。設定共用代碼後，兩台手機的用量會<b>合併計算</b>：
+        守門改用兩人總量判斷，上限不變（TDX 每月 2,500／每日 80／每分鐘 4 次；Google Places 每月 800／每日 30／每分鐘 4 次）。
+      </p>
+      <p class="note">
+        用法：兩台手機在下方輸入<b>同一組自選代碼</b>（4–24 字，自己想一組別人猜不到的），各自把同一把金鑰貼進下面 TDX／Google Places 欄位即可。
+        同步方式同雙人行事曆：透過 MQTT 公開 relay 傳送，內容以代碼衍生的金鑰 <b>AES-GCM 加密</b>，
+        <b>只同步用量數字（本月／今日／本分鐘次數），絕不同步金鑰本身</b>——金鑰仍只存在各自手機的瀏覽器，不會傳輸。
+        每台裝置的用量分項記錄再加總，不會互相覆寫；離線時先記在本機，連線後自動合併、不重複計。
+        代碼不同就看不到對方（明細會顯示對方 0 台）；清除代碼即回到單機計數。
+      </p>
+      </div>
+      <form class="tdx" id="sharedForm">
+        <label>共用額度代碼（兩台手機輸入同一組，4–24 字）
+          <input id="sharedCode" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="例如：我們兩個才知道的一組字">
+        </label>
+        <div class="btnrow">
+          <button class="btn small" type="submit">儲存代碼並連線</button>
+          <button class="btn ghost small" type="button" id="sharedClear">清除代碼</button>
+        </div>
+      </form>
+      <div class="sharedStatus"><span class="sharedDot" id="sharedDot" aria-hidden="true"></span><p class="note" id="sharedState" style="margin:0" aria-live="polite"></p></div>
+      <p class="note" id="sharedDetail"></p>
     </div>
 
     <h2 class="sec">TDX 費率＋即時空位（只用免費額度）<button class="infoBtn" type="button" data-info-target="tdxExplain" aria-expanded="false" aria-controls="tdxExplain" aria-label="TDX 說明">!</button></h2>
@@ -845,7 +879,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
         <li>在「API 和服務 → 憑證」建立 API 金鑰，並限制它：API 限制選 Places API (New)；網站限制填你開啟這個 App 的網域（例如 cy0216-bot.github.io/*；若也在其他網址開啟要一併加入，否則會被 Google 擋下）。</li>
         <li>把金鑰貼到下方儲存，回美食分頁點任一家「看評論」即可。</li>
       </ol>
-      <p class="note"><b>金鑰不要給別人</b>，也不要貼到公開的地方。金鑰只存在這台裝置的瀏覽器（localStorage），不會寫進程式碼、不會上傳到任何伺服器；呼叫時由你的瀏覽器直接送到 Google。公用裝置請勿儲存，用完按「清除金鑰」。</p>
+      <p class="note"><b>金鑰不要貼到公開的地方</b>；兩人共用時只私下給對方，並在上方「兩人共用額度」設同一組代碼，讓用量合併計算不超額。金鑰只存在這台裝置的瀏覽器（localStorage），不會寫進程式碼、不會上傳到任何伺服器；呼叫時由你的瀏覽器直接送到 Google。公用裝置請勿儲存，用完按「清除金鑰」。</p>
       </div>
       <form class="tdx" id="gPlacesForm">
         <label>Google Places API 金鑰（選填）
@@ -1872,6 +1906,401 @@ function renderConns(){
   $("chargeChipSub").textContent=myConns.length?"（"+labels.join("・")+"）":"";
 }
 
+/* ============ 兩人共用額度（共用計數同步） ============
+   兩人共用同一把 TDX／Google Places 金鑰時，官方額度合併計算，
+   但各裝置原本的守門計數器互不知道。本模組同雙人行事曆做法：
+   MQTT over secure WebSocket 多個公開 relay、payload 以代碼衍生
+   金鑰 AES-GCM 加密、topic 由代碼 hash、retained 狀態重建。
+   只同步用量計數，絕不同步金鑰（金鑰仍只存各自手機 localStorage）。
+   計數模型：每台裝置一筆分項快照（deviceId -> snapshot，含 seq），
+   合併時各裝置取 seq 最新的一筆再加總，不互相覆寫；離線用量先記
+   本機（既有 usage store），連線後發佈分項、合併不重複計。
+   守門判斷（tdxCheck／gQuotaMerged）用合併後總量，上限不變。
+   未設定代碼時完全不連線，維持單機計數。 */
+/* SHARED-QUOTA-BEGIN */
+function sqDayKey(now){ var d=new Date(now);
+  return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function sqMonthKey(now){ var d=new Date(now);
+  return d.getFullYear()+"-"+(d.getMonth()+1); }
+function sqCanon(obj){
+  if(obj===null||typeof obj!=="object") return JSON.stringify(obj);
+  if(Array.isArray(obj)) return "["+obj.map(sqCanon).join(",")+"]";
+  return "{"+Object.keys(obj).sort().map(function(k){
+    return JSON.stringify(k)+":"+sqCanon(obj[k]); }).join(",")+"}";
+}
+function sqNum(v){ v=Number(v); return isFinite(v)&&v>0?Math.floor(v):0; }
+function sqStamps(arr,cap){
+  if(!Array.isArray(arr)) return [];
+  return arr.filter(function(t){ return typeof t==="number"&&isFinite(t)&&t>0; })
+            .slice(-(cap||2000));
+}
+/* 清理一筆裝置快照：只留數字欄位，遠端資料不可信、也確保不夾帶其他內容 */
+function sqCleanSnapshot(s){
+  if(!s||typeof s!=="object") return null;
+  var t=(s.tdx&&typeof s.tdx==="object")?s.tdx:{};
+  var g=(s.g&&typeof s.g==="object")?s.g:{};
+  return {seq:sqNum(s.seq), updatedAt:sqNum(s.updatedAt),
+    tdx:{monthKey:String(t.monthKey||""), month:sqNum(t.month),
+         dayKey:String(t.dayKey||""), day:sqNum(t.day),
+         minute:sqStamps(t.minute,100), cooldownUntil:sqNum(t.cooldownUntil)},
+    g:{stamps:sqStamps(g.stamps,2000)}};
+}
+/* 合併兩份裝置分項表：同裝置取 seq 較新者（同 seq 取 updatedAt 較新、
+   再同取內容較大者，兩邊算出同結果不會來回覆蓋）。聯集，不遺失裝置。 */
+function sqMergeDevices(a,b){
+  var out={};
+  [a||{},b||{}].forEach(function(map){
+    Object.keys(map).forEach(function(id){
+      var snap=sqCleanSnapshot(map[id]);
+      if(!snap) return;
+      var cur=out[id];
+      if(!cur||snap.seq>cur.seq
+         ||(snap.seq===cur.seq&&snap.updatedAt>cur.updatedAt)
+         ||(snap.seq===cur.seq&&snap.updatedAt===cur.updatedAt
+            &&sqCanon(snap)>sqCanon(cur))) out[id]=snap;
+    });
+  });
+  return out;
+}
+/* 超過 40 天沒更新的分項丟掉（其計數必屬舊月份，不影響本月總量） */
+function sqPruneDevices(map,now){
+  var out={};
+  Object.keys(map||{}).forEach(function(id){
+    var s=map[id];
+    if(s&&(now-(s.updatedAt||0))<40*24*3600*1000) out[id]=s;
+  });
+  return out;
+}
+/* 合併總量：各裝置分項加總；月份／日期不符的分項自動歸零（不計入）。
+   ownId 的分項另外拆出自己／對方，供設定頁明細顯示。 */
+function sqTotals(map,now,ownId){
+  var mk=sqMonthKey(now), dk=sqDayKey(now);
+  var d=new Date(now);
+  var monthStart=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+  var dayStart=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+  var tdx={minute:0,day:0,month:0,ownMonth:0,otherMonth:0,ownDay:0,otherDay:0,
+           cooldownUntil:0,minuteStamps:[]};
+  var g={minute:0,day:0,month:0,ownMonth:0,otherMonth:0,ownDay:0,otherDay:0,stamps:[]};
+  var otherCount=0;
+  Object.keys(map||{}).forEach(function(id){
+    var s=sqCleanSnapshot(map[id]); if(!s) return;
+    var own=(id===ownId);
+    if(!own) otherCount++;
+    if(s.tdx.monthKey===mk){
+      tdx.month+=s.tdx.month;
+      if(own) tdx.ownMonth+=s.tdx.month; else tdx.otherMonth+=s.tdx.month;
+    }
+    if(s.tdx.dayKey===dk){
+      tdx.day+=s.tdx.day;
+      if(own) tdx.ownDay+=s.tdx.day; else tdx.otherDay+=s.tdx.day;
+    }
+    s.tdx.minute.forEach(function(t){
+      if(now-t<60000) tdx.minuteStamps.push(t); });
+    if(s.tdx.cooldownUntil>tdx.cooldownUntil)
+      tdx.cooldownUntil=s.tdx.cooldownUntil;
+    s.g.stamps.forEach(function(t){
+      if(t<monthStart) return;
+      g.stamps.push(t); g.month++;
+      if(own) g.ownMonth++; else g.otherMonth++;
+      if(t>=dayStart){ g.day++; if(own) g.ownDay++; else g.otherDay++; }
+      if(now-t<60000) g.minute++;
+    });
+  });
+  tdx.minuteStamps.sort(function(x,y){return x-y;});
+  tdx.minute=tdx.minuteStamps.length;
+  g.stamps.sort(function(x,y){return x-y;});
+  return {tdx:tdx,g:g,otherCount:otherCount,
+          deviceCount:otherCount+(map&&map[ownId]?1:0)};
+}
+/* SHARED-QUOTA-END */
+
+var SQ_RELAYS=[
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt"
+];
+var sqCode="", sqDeviceId="", sqSeq=0, sqOwnUpdatedAt=0;
+var sqDevices={};            /* 對方裝置分項（本機快取，離線守門用最後已知值） */
+var sqClients=[], sqPeers={}, sqSession=Math.random().toString(36).slice(2,12);
+var sqCryptoKey=null, sqTopic="", sqGeneration=0, sqCryptoOk=true;
+var sqInitialDone=false, sqDirty=false;
+var sqPublishTimer=null, sqSettleTimer=null, sqPresenceTimer=null;
+
+function sqEnabled(){ return !!sqCode; }
+function sqFingerprint(code){
+  var h1=0xdeadbeef,h2=0x41c6ce57;
+  for(var i=0;i<code.length;i++){ var c=code.charCodeAt(i);
+    h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16)+(h1>>>0).toString(16);
+}
+/* 自己這台的分項快照：即時由本機 usage store 產生（離線增量立即計入） */
+function sqOwnSnapshot(now){
+  var u=tdxUsageLoad(now);
+  return {seq:sqSeq, updatedAt:sqOwnUpdatedAt||now,
+    tdx:{monthKey:u.monthKey,month:u.month,dayKey:u.dayKey,day:u.day,
+         minute:u.minute.slice(),cooldownUntil:u.cooldownUntil||0},
+    g:{stamps:gPruneStamps(gUsageStamps(),now)}};
+}
+function sqCurrentDevices(now){
+  var map=sqMergeDevices(sqDevices,{});
+  map[sqDeviceId]=sqOwnSnapshot(now);
+  return sqPruneDevices(map,now);
+}
+function sqMergedTotals(now){
+  if(!sqEnabled()) return null;
+  return sqTotals(sqCurrentDevices(now),now,sqDeviceId);
+}
+function sqSaveCache(){
+  if(!sqEnabled()) return;
+  store("ztcw:shared:cache",{fp:sqFingerprint(sqCode),devices:sqDevices});
+}
+function sqLoadCache(){
+  sqDevices={};
+  var c=store("ztcw:shared:cache");
+  if(c&&c.fp===sqFingerprint(sqCode)&&c.devices){
+    sqDevices=sqPruneDevices(sqMergeDevices(c.devices,{}),Date.now());
+    delete sqDevices[sqDeviceId];   /* 自己一律用即時快照 */
+  }
+}
+/* 本機用量有增減（扣額度／冷卻）時呼叫：seq 前進、存快取、排程發佈 */
+function sharedQuotaChanged(){
+  if(!sqEnabled()) return;
+  sqSeq++; sqOwnUpdatedAt=Date.now();
+  store("ztcw:shared:seq",{seq:sqSeq,at:sqOwnUpdatedAt});
+  sqSaveCache();
+  sqDirty=true;
+  sqSchedulePublish();
+  renderSharedPanel();
+}
+/* ---- 加密（代碼衍生金鑰 AES-GCM，同雙人行事曆） ---- */
+function sqBufToB64(buf){
+  var bytes=new Uint8Array(buf),str="";
+  for(var i=0;i<bytes.length;i+=8192)
+    str+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  return btoa(str);
+}
+function sqB64ToBuf(b64){
+  var str=atob(b64),bytes=new Uint8Array(str.length);
+  for(var i=0;i<str.length;i++) bytes[i]=str.charCodeAt(i);
+  return bytes.buffer;
+}
+function sqDeriveRoom(code){
+  if(window.crypto&&crypto.subtle){
+    var enc=new TextEncoder();
+    return crypto.subtle.digest("SHA-256",enc.encode("ztcw-quota-v1:"+code))
+    .then(function(h){
+      var hex=Array.from(new Uint8Array(h)).map(function(b){
+        return b.toString(16).padStart(2,"0"); }).join("");
+      sqTopic="ztcw-quota-v1/"+hex.slice(0,40);
+      return crypto.subtle.importKey("raw",enc.encode(code),"PBKDF2",false,["deriveKey"]);
+    }).then(function(base){
+      return crypto.subtle.deriveKey(
+        {name:"PBKDF2",salt:enc.encode("ztcw-quota-salt"),iterations:60000,hash:"SHA-256"},
+        base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    }).then(function(k){ sqCryptoKey=k; });
+  }
+  /* 無 WebCrypto（非安全內容）就不降級明文傳送：停用同步並提示 */
+  sqCryptoOk=false; sqTopic=""; sqCryptoKey=null;
+  return Promise.resolve();
+}
+function sqEncrypt(text){
+  if(!sqCryptoKey) return Promise.reject(new Error("crypto unavailable"));
+  var iv=crypto.getRandomValues(new Uint8Array(12));
+  return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},sqCryptoKey,
+    new TextEncoder().encode(text))
+    .then(function(ct){ return "enc:"+sqBufToB64(iv.buffer)+"."+sqBufToB64(ct); });
+}
+function sqDecrypt(payload){
+  if(payload.indexOf("enc:")!==0||!sqCryptoKey)
+    return Promise.reject(new Error("bad payload"));
+  var parts=payload.slice(4).split(".");
+  return crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(sqB64ToBuf(parts[0]))},
+    sqCryptoKey,sqB64ToBuf(parts[1]))
+    .then(function(pt){ return new TextDecoder().decode(pt); });
+}
+/* ---- 同步（MQTT 多 relay + retained） ---- */
+function sqSchedulePublish(){
+  clearTimeout(sqPublishTimer);
+  sqPublishTimer=setTimeout(sqPublish,350);
+}
+function sqPublish(){
+  if(!sqEnabled()) return;
+  if(!sqInitialDone){ sqSchedulePublish(); return; } /* 先拉 retained 合併完再發，避免覆蓋對方分項 */
+  var any=sqClients.some(function(c){return c.connected;});
+  if(!any) return;                                   /* 離線：保留 dirty，連上再送 */
+  var devices=sqCurrentDevices(Date.now());
+  var payloadObj={v:1,sender:sqDeviceId,session:sqSession,ts:Date.now(),devices:devices};
+  sqEncrypt(JSON.stringify(payloadObj)).then(function(payload){
+    var sent=false;
+    sqClients.forEach(function(c){
+      if(c.connected){ c.client.publish(sqTopic+"/state",payload,{qos:1,retain:true}); sent=true; }
+    });
+    if(sent){ sqDirty=false; renderSharedPanel(); }
+  }).catch(function(){});
+}
+function sqFinishInitial(){
+  if(sqInitialDone) return;
+  sqInitialDone=true;
+  if(sqDirty) sqSchedulePublish();
+  renderSharedPanel();
+}
+function sqOnRemote(remoteDevices){
+  var now=Date.now();
+  var merged=sqPruneDevices(sqMergeDevices(sqCurrentDevices(now),remoteDevices),now);
+  sqDevices=merged; delete sqDevices[sqDeviceId];
+  sqSaveCache();
+  renderSharedPanel(); renderTdxPanel(); renderGPlacesState();
+  /* 合併結果比對方那份完整（對方是舊的或 retained 曾被覆蓋）→ 回送完整版自癒 */
+  if(sqCanon(sqMergeDevices(remoteDevices,{}))!==sqCanon(merged)){
+    sqDirty=true; sqSchedulePublish();
+  }else if(sqDirty) sqSchedulePublish();
+}
+function sqSendPresence(){
+  if(!sqEnabled()||!sqTopic) return;
+  sqEncrypt(JSON.stringify({deviceId:sqDeviceId,ts:Date.now()})).then(function(p){
+    sqClients.forEach(function(c){
+      if(c.connected) c.client.publish(sqTopic+"/presence",p,{qos:0,retain:false});
+    });
+  }).catch(function(){});
+}
+function sqConnect(){
+  var gen=++sqGeneration;
+  sqInitialDone=false; sqDirty=true; sqPeers={};
+  if(typeof mqtt==="undefined"){ sqFinishInitial(); renderSharedPanel(); return; }
+  var firstConnect=true;
+  SQ_RELAYS.forEach(function(url){
+    var entry={client:null,connected:false};
+    try{
+      var client=mqtt.connect(url,{
+        clientId:"ztcw-quota-"+Math.random().toString(36).slice(2,12),
+        clean:true,connectTimeout:8000,reconnectPeriod:4000,keepalive:30});
+      entry.client=client; sqClients.push(entry);
+      client.on("connect",function(){
+        if(gen!==sqGeneration) return;
+        entry.connected=true; renderSharedPanel();
+        client.subscribe([sqTopic+"/state",sqTopic+"/presence"],{qos:1});
+        sqSendPresence();
+        if(firstConnect){
+          firstConnect=false;
+          clearTimeout(sqSettleTimer);
+          sqSettleTimer=setTimeout(sqFinishInitial,4000);
+        }
+        if(sqDirty) setTimeout(sqSchedulePublish,1600);
+      });
+      client.on("reconnect",function(){ entry.connected=false; renderSharedPanel(); });
+      client.on("close",function(){ entry.connected=false; renderSharedPanel(); });
+      client.on("offline",function(){ entry.connected=false; renderSharedPanel(); });
+      client.on("error",function(){});
+      client.on("message",function(topic,message){
+        if(gen!==sqGeneration) return;
+        sqDecrypt(message.toString()).then(function(text){
+          var obj=JSON.parse(text);
+          if(topic===sqTopic+"/state"&&obj.devices){
+            if(obj.session&&obj.session===sqSession) return; /* 自己這次開啟的回音 */
+            sqOnRemote(obj.devices);
+            if(!sqInitialDone){
+              clearTimeout(sqSettleTimer);
+              sqSettleTimer=setTimeout(sqFinishInitial,1200);
+            }
+          }else if(topic===sqTopic+"/presence"&&obj.deviceId&&obj.deviceId!==sqDeviceId){
+            sqPeers[obj.deviceId]=Date.now();
+            renderSharedPanel();
+          }
+        }).catch(function(){});
+      });
+    }catch(e){}
+  });
+  setTimeout(function(){ if(gen===sqGeneration) sqFinishInitial(); },12000);
+  clearInterval(sqPresenceTimer);
+  sqPresenceTimer=setInterval(function(){ sqSendPresence(); renderSharedPanel(); },20000);
+}
+function sqDisconnect(){
+  sqGeneration++;
+  clearTimeout(sqPublishTimer); clearTimeout(sqSettleTimer);
+  clearInterval(sqPresenceTimer);
+  sqClients.forEach(function(c){ try{ c.client.end(true); }catch(e){} });
+  sqClients=[]; sqPeers={}; sqInitialDone=false; sqDirty=false;
+}
+function sqStartWithCode(code){
+  sqDisconnect();
+  sqCode=code;
+  if(!sqDeviceId){
+    sqDeviceId="d"+Math.random().toString(36).slice(2,10)+
+               Math.random().toString(36).slice(2,10);
+    store("ztcw:shared:deviceId",sqDeviceId);
+  }
+  sqLoadCache();
+  sqSeq++; sqOwnUpdatedAt=Date.now();
+  store("ztcw:shared:seq",{seq:sqSeq,at:sqOwnUpdatedAt});
+  renderSharedPanel();
+  sqDeriveRoom(code).then(function(){ if(sqCode!==code) return;
+    if(sqCryptoOk) sqConnect(); else renderSharedPanel(); });
+}
+function renderSharedPanel(){
+  var state=$("sharedState"),detail=$("sharedDetail"),dot=$("sharedDot");
+  if(!state||!detail) return;
+  if(!sqEnabled()){
+    if(dot) dot.classList.remove("on");
+    state.textContent="尚未設定共用代碼：目前是單機計數（兩台手機各算各的）。";
+    detail.textContent="";
+    return;
+  }
+  var now=Date.now(),tot=sqMergedTotals(now);
+  var online=Object.keys(sqPeers).filter(function(id){
+    return now-sqPeers[id]<45000; }).length;
+  var connected=sqClients.some(function(c){return c.connected;});
+  if(dot) dot.classList.toggle("on",connected);
+  state.textContent=(!sqCryptoOk
+      ?"此環境無法加密（需 HTTPS 安全連線），共用同步已停用、用量只記本機"
+      :(connected
+      ?(sqDirty?"已連線，同步中…":"已連線，共用計數同步中")
+      :(typeof mqtt==="undefined"?"本機模式（同步元件未載入，用量先記本機）"
+                                 :"離線（用量先記本機，連上後自動合併）"))
+    +"・對方裝置 "+tot.otherCount+" 台（目前在線 "+online+" 台）"
+    +(tot.otherCount===0?"，還沒看到對方：請確認兩台手機代碼完全相同、且對方也已儲存代碼":""));
+  detail.innerHTML=
+    "本月合併用量：TDX 自己 "+tot.tdx.ownMonth+"＋對方 "+tot.tdx.otherMonth+
+    "＝<b>"+tot.tdx.month+"／"+TDX_LIMITS.perMonth+"</b> 次（今日 "+tot.tdx.day+
+    "／"+TDX_LIMITS.perDay+"）；Google Places 自己 "+tot.g.ownMonth+"＋對方 "+
+    tot.g.otherMonth+"＝<b>"+tot.g.month+"／"+GPLACES_LIMITS.month+
+    "</b> 次（今日 "+tot.g.day+"／"+GPLACES_LIMITS.day+"）。"+
+    "守門用合併總量判斷；只同步數字，金鑰不傳輸。";
+}
+function initSharedQuota(){
+  sqDeviceId=store("ztcw:shared:deviceId")||"";
+  var sq=store("ztcw:shared:seq");
+  if(sq){ sqSeq=sq.seq||0; sqOwnUpdatedAt=sq.at||0; }
+  var saved=store("ztcw:shared:code")||"";
+  if(saved) $("sharedCode").value=saved;
+  $("sharedForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var code=$("sharedCode").value.trim();
+    if(code.length<4||code.length>24){
+      toast("共用代碼要 4–24 字，兩台手機輸入同一組"); return; }
+    store("ztcw:shared:code",code);
+    sqStartWithCode(code);
+    toast("共用代碼已儲存，正在連線同步用量（只同步數字、不傳金鑰）");
+  });
+  $("sharedClear").addEventListener("click",function(){
+    sqDisconnect();
+    sqCode=""; sqDevices={};
+    store("ztcw:shared:code",null);
+    store("ztcw:shared:cache",null);
+    $("sharedCode").value="";
+    renderSharedPanel(); renderTdxPanel(); renderGPlacesState();
+    toast("共用代碼已清除，回到單機計數");
+  });
+  document.addEventListener("visibilitychange",function(){
+    if(!sqEnabled()) return;
+    if(document.hidden){ if(sqDirty&&sqInitialDone) sqPublish(); }
+    else sqSendPresence();
+  });
+  if(saved&&saved.length>=4&&saved.length<=24) sqStartWithCode(saved);
+  else renderSharedPanel();
+}
+
 /* ============ TDX 費率＋即時空位（只用免費額度） ============
    設計原則：
    - 費率：呼叫路外停車場基本資料 CarPark（靜態，含費率文字），快取 30 天。
@@ -1929,17 +2358,24 @@ function tdxCheck(now,need){
   need=need||1;
   var u=tdxUsageLoad(now);
   var snap={minute:u.minute.length,day:u.day,month:u.month,cooldownUntil:u.cooldownUntil};
-  if(u.cooldownUntil>now)
+  var minuteStamps=u.minute;
+  if(typeof sqEnabled==="function"&&sqEnabled()){
+    var tot=sqMergedTotals(now);   /* 兩人共用：守門用合併總量 */
+    snap={minute:tot.tdx.minute,day:tot.tdx.day,month:tot.tdx.month,
+          cooldownUntil:tot.tdx.cooldownUntil};
+    minuteStamps=tot.tdx.minuteStamps;
+  }
+  if(snap.cooldownUntil>now)
     return {ok:false,reason:"冷卻中（上次查詢失敗後至少等 1 分鐘，避免重試轟炸）",
-      nextAt:u.cooldownUntil,usage:snap};
-  if(u.minute.length+need>TDX_LIMITS.perMinute)
+      nextAt:snap.cooldownUntil,usage:snap};
+  if(snap.minute+need>TDX_LIMITS.perMinute)
     return {ok:false,reason:"已達本程式每分鐘上限 "+TDX_LIMITS.perMinute+" 次（TDX 免費上限 5 次／分）",
-      nextAt:(u.minute[0]||now)+60000,usage:snap};
-  if(u.day+need>TDX_LIMITS.perDay)
+      nextAt:(minuteStamps[0]||now)+60000,usage:snap};
+  if(snap.day+need>TDX_LIMITS.perDay)
     return {ok:false,reason:"已達本程式每日上限 "+TDX_LIMITS.perDay+" 次",
       nextAt:new Date(new Date(now).getFullYear(),new Date(now).getMonth(),new Date(now).getDate()+1).getTime(),
       usage:snap};
-  if(u.month+need>TDX_LIMITS.perMonth)
+  if(snap.month+need>TDX_LIMITS.perMonth)
     return {ok:false,reason:"已達本程式每月上限 "+TDX_LIMITS.perMonth+" 次（官網基礎會員每月 3 點、約 3,000 次）",
       nextAt:new Date(new Date(now).getFullYear(),new Date(now).getMonth()+1,1).getTime(),
       usage:snap};
@@ -1952,10 +2388,12 @@ function tdxReserve(now){
   var u=tdxUsageLoad(now);
   u.minute.push(now); u.day++; u.month++;
   tdxUsageSave(u);
-  return {ok:true,usage:{minute:u.minute.length,day:u.day,month:u.month,cooldownUntil:u.cooldownUntil}};
+  if(typeof sharedQuotaChanged==="function") sharedQuotaChanged();
+  return {ok:true,usage:tdxCheck(now,1).usage};
 }
 function tdxSetCooldown(until){ var u=tdxUsageLoad(Date.now());
-  u.cooldownUntil=Math.max(u.cooldownUntil||0,until); tdxUsageSave(u); }
+  u.cooldownUntil=Math.max(u.cooldownUntil||0,until); tdxUsageSave(u);
+  if(typeof sharedQuotaChanged==="function") sharedQuotaChanged(); }
 function tdxCacheFresh(entry,now){
   return !!(entry&&entry.at&&(now-entry.at)<TDX_CACHE_TTL);
 }
@@ -2368,7 +2806,10 @@ function renderTdxPanel(){
   $("tdxQuotaNote").textContent=
     "剩餘：本日 "+Math.max(0,TDX_LIMITS.perDay-u.day)+" 次、本月 "+Math.max(0,TDX_LIMITS.perMonth-u.month)+" 次。"+
     (chk.ok?"目前可以查詢。":"目前不可查詢："+chk.reason+"，下次可查時間 "+fmtDateTime(chk.nextAt)+"。")+
-    "（費率＋即時空位合計守門，換 Token 也計次。）";
+    "（費率＋即時空位合計守門，換 Token 也計次。）"+
+    (sqEnabled()?(function(){ var t=sqMergedTotals(now).tdx;
+      return "兩人共用合併計算：本月自己 "+t.ownMonth+"＋對方 "+t.otherMonth+
+             "＝"+t.month+" 次。"; })():"");
   $("tdxKeyState").textContent=keys&&keys.id?
     "金鑰狀態：已儲存（Client Id 開頭 "+String(keys.id).slice(0,4)+"…，只存在這台裝置）。費率快取 30 天；即時空位搜尋時查目前縣市一次、快取 3 分鐘。":
     "金鑰狀態：尚未設定。沒填也能正常用現有資料；填了之後可補全台費率與目前縣市即時空位。";
@@ -3882,6 +4323,19 @@ function gKey(){ var k=store("ztcw:google:placesKey");
   return k?String(k).trim():""; }
 function gUsageStamps(){ var u=store("ztcw:google:usage");
   return u&&Array.isArray(u.stamps)?u.stamps:[]; }
+/* 守門用量：設了共用代碼就用兩人合併總量，否則單機計數 */
+function gQuotaMerged(now){
+  if(typeof sqEnabled==="function"&&sqEnabled()){
+    var tot=sqMergedTotals(now),g=tot.g;
+    var reason=g.month>=GPLACES_LIMITS.month?"month"
+      :g.day>=GPLACES_LIMITS.day?"day"
+      :g.minute>=GPLACES_LIMITS.minute?"minute":null;
+    return {month:g.month,day:g.day,minute:g.minute,ok:!reason,reason:reason,
+      monthLeft:Math.max(0,GPLACES_LIMITS.month-g.month),
+      ownMonth:g.ownMonth,otherMonth:g.otherMonth,shared:true};
+  }
+  return gQuotaState(gUsageStamps(),now);
+}
 function gSaveCache(){
   var now=Date.now();
   Object.keys(gPlacesCache).forEach(function(k){
@@ -3910,7 +4364,7 @@ function gMsgHTML(shop,msg){
   return '<p class="gMsg">'+msg+"</p>"+gFootHTML(shop,"",null);
 }
 function gPanelHTML(shop,entry,fromCache){
-  var d=entry.data||{}, q=gQuotaState(gUsageStamps(),Date.now());
+  var d=entry.data||{}, q=gQuotaMerged(Date.now());
   var openBadge=d.openNow===true?'<span class="badge ok"><i class="dot"></i>營業中</span>'
     :d.openNow===false?'<span class="badge bad">休息中</span>':"";
   var html='<div class="gHead">'+
@@ -4059,7 +4513,7 @@ function onFoodReview(shop,btn){
     bindGPanel(panel,btn); togglePanel(panel,true);
     return false;
   }
-  var q=gQuotaState(gUsageStamps(),now);
+  var q=gQuotaMerged(now);
   if(!q.ok){
     panel.innerHTML=gMsgHTML(shop,gQuotaMsg(q));
     bindGPanel(panel,btn); togglePanel(panel,true);
@@ -4079,13 +4533,14 @@ function onFoodReview(shop,btn){
     }
     /* Place Details 前再檢查一次守門，通過才計次（失敗也計，保守不超額） */
     var now2=Date.now(), stamps=gPruneStamps(gUsageStamps(),now2);
-    var q2=gQuotaState(stamps,now2);
+    var q2=gQuotaMerged(now2);
     if(!q2.ok){
       panel.innerHTML=gMsgHTML(shop,gQuotaMsg(q2));
       return null;
     }
     stamps.push(now2);
     store("ztcw:google:usage",{stamps:stamps});
+    if(typeof sharedQuotaChanged==="function") sharedQuotaChanged();
     renderGPlacesState();
     return gPlaceDetails(key,placeId).then(function(j){
       var en={at:Date.now(),data:gNormalize(j,placeId)};
@@ -4112,7 +4567,7 @@ function onFoodReview(shop,btn){
 }
 function renderGPlacesState(){
   var el=$("gPlacesState"); if(!el) return;
-  var key=gKey(), q=gQuotaState(gUsageStamps(),Date.now());
+  var key=gKey(), q=gQuotaMerged(Date.now());
   el.innerHTML=key
     ? "已儲存金鑰（只存這台裝置）：美食卡片點「看評論」會直接顯示 Google 評分與最多 5 則評論，快取 30 天。"
     : "尚未填金鑰：美食評論用免費方式跳 Google Maps 查看，功能不受影響。";
@@ -4123,6 +4578,8 @@ function renderGPlacesState(){
   if(note) note.textContent="本月已用 "+q.month+" 次、還剩 "+q.monthLeft+
     " 次（程式上限 "+GPLACES_LIMITS.month+"，官方免費額度每月 1,000 次）；"+
     "只計 Place Details 評論查詢，Text Search 找店與快取命中不計。"+
+    (q.shared?"兩人共用合併計算：本月自己 "+q.ownMonth+"＋對方 "+q.otherMonth+
+              "＝"+q.month+" 次。":"")+
     "目前快取 "+Object.keys(gPlacesCache).length+" 家店（30 天有效）。";
 }
 function initFood(){
@@ -4185,7 +4642,7 @@ function initFood(){
 
 /* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
 /* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
-var CHANGELOG_VERSION="2026-12-30.1";
+var CHANGELOG_VERSION="2026-12-30.2";
 function markChangelogRead(){
   store("ztcw:changelogSeen",CHANGELOG_VERSION);
   var d1=$("changelogDot"), d2=$("setTabDot");
@@ -4254,7 +4711,7 @@ function switchView(name){
   updateHeader();
   if(name==="fav") renderFavs();
   if(name==="spot") renderSpot();
-  if(name==="set"){ renderTdxPanel(); renderGPlacesState(); }
+  if(name==="set"){ renderSharedPanel(); renderTdxPanel(); renderGPlacesState(); }
   if(name==="food"){
     if(!foodLoaded){ foodLoaded=true; runFoodQuery("open"); }
     else if(foodDirty){ foodDirty=false; runFoodQuery("search"); }
@@ -4291,8 +4748,9 @@ document.querySelectorAll("nav.tabs button").forEach(function(b){
   renderSpot();
   var tk=tdxKeys();
   if(tk){ $("tdxId").value=tk.id||""; $("tdxSecret").value=tk.secret||""; }
+  initSharedQuota();
   renderTdxPanel();
-  setInterval(function(){ renderTdxPanel(); },30000); /* 只刷新額度顯示，不打 API */
+  setInterval(function(){ renderSharedPanel(); renderTdxPanel(); },30000); /* 只刷新額度顯示，不打 API */
   runQuery("open");
   /* 費率超過 30 天（或從未更新）且已填金鑰：背景自動更新全台一次。
      延後 2 秒先讓附近查詢跑，更新排隊節流、不打擾操作。 */
