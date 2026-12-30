@@ -692,6 +692,8 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <div class="accBody clog" id="changelogBody" hidden>
         <h3>2026/12/30（本次更新）</h3>
         <ul>
+          <li><b>共用快取同步（A 查到的 B 直接用，不重打 API）</b>：沿用「兩人共用額度」的同一組代碼，A 手機查到的 TDX 費率（縣市別、30 天）、TDX 即時空位（縣市別、3 分鐘帶查詢時間）、Google 評論（店家別、30 天；查無此店 7 天）會 AES-GCM 加密同步給 B；B 有未過期的共用快取就直接用、不打 API、不扣額度，兩人額度消耗接近一人份。分縣市／分店家小訊息、只同步有變更的項目，合併以查詢時間新者勝、過期丟棄（即時空位過 3 分鐘不裝即時）；開啟程式會先接收對方快取再決定要不要自動更新費率／查即時空位，避免重複查詢。設定頁「兩人共用額度與快取同步」顯示共用快取的縣市／店家數、待同步項數與最近同步時間，共用來的資料在清單與設定標示「對方同步」。金鑰與 Token 絕不同步；未設定代碼行為不變；手動清除快取只清本機、舊共用快取不會再灌回來。</li>
+          <li><b>修復定位找美食／找車位不是附近結果</b>：定位改為不用舊座標（舊版接受 60 秒內的舊定位，移動後會查到舊地點附近），並檢查定位精度與座標是否在台灣附近，精度偏差大會提示；上一個地點查無結果自動放大到的搜尋範圍（最高 5 公里）不再沿用到定位後的新中心，回到 1 公里（自己選的範圍保留）；開放資料回傳上限由 500 筆提高到 1,200 筆，密集區不再任意截斷漏掉附近店家／停車場，仍達上限會提示縮小範圍；定位成功後縣市選單同步到定位所在縣市，狀態列顯示目前搜尋範圍、最近一家距離與定位精度，清單依距離由近到遠、每家顯示距離；定位失敗明確說明原因（權限被拒／逾時／位置不可用），舊清單保留但標示「不是你的目前位置」，並引導手動選縣市或輸入地點。停車定位一併修復。</li>
           <li><b>兩人共用額度（共用計數同步）</b>：兩人共用同一把 TDX／Google Places 金鑰時，在「設定」新增的「兩人共用額度」兩台手機輸入同一組自選代碼（4–24 字），用量就會合併計算、守門用兩人總量判斷（上限不變：TDX 2,500／月、80／日、4／分；Places 800／月、30／日、4／分），不會因為不同裝置各算各的而超額。同步方式同雙人行事曆：MQTT 多 relay＋代碼衍生金鑰 AES-GCM 加密，<b>只同步用量數字，絕不同步金鑰</b>（金鑰仍只存各自手機）。每台裝置分項計數再加總，離線用量先記本機、連線後自動合併不重複計；設定頁顯示連線狀態、對方裝置數與「自己＋對方＝總計」明細。未設定代碼維持原本單機計數。</li>
           <li><b>修復搜尋建議打第一個字沒出現</b>：停車與美食兩個搜尋框全面防呆——注音還在組字（只打了ㄍ、ㄍㄠ）就先依聲母顯示地名建議，選完字立即縮小範圍；已選定的字加組字中注音混排時照常比對；input、組字結束、放開按鍵、點回搜尋框都會重新顯示建議，不再被 iOS 注音輸入法的事件順序擋住。建議清單層級拉到最高、不被下方地圖遮住，高度可捲動不被鍵盤裁掉，手機點一下直接搜尋。</li>
           <li><b>建議詞庫擴充</b>：新增常見路名（博愛路、明誠路、裕誠路、自由路等）與通用地標詞（車站、夜市、百貨、醫院、停車場等），打路名第一個字也有建議；真的查無符合時改顯示歷史與目前縣市熱門搜尋，不再完全沒反應。建議仍全部在本機比對、不打外部 API、不耗額度。</li>
@@ -752,7 +754,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <p class="note" id="connNote"></p>
     </div>
 
-    <h2 class="sec">兩人共用額度（共用計數同步）<button class="infoBtn" type="button" data-info-target="sharedExplain" aria-expanded="false" aria-controls="sharedExplain" aria-label="共用額度說明">!</button></h2>
+    <h2 class="sec">兩人共用額度與快取同步<button class="infoBtn" type="button" data-info-target="sharedExplain" aria-expanded="false" aria-controls="sharedExplain" aria-label="共用額度與快取說明">!</button></h2>
     <div class="panel">
       <div class="explain" id="sharedExplain" hidden>
       <p class="note" style="margin:0">
@@ -763,9 +765,16 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       <p class="note">
         用法：兩台手機在下方輸入<b>同一組自選代碼</b>（4–24 字，自己想一組別人猜不到的），各自把同一把金鑰貼進下面 TDX／Google Places 欄位即可。
         同步方式同雙人行事曆：透過 MQTT 公開 relay 傳送，內容以代碼衍生的金鑰 <b>AES-GCM 加密</b>，
-        <b>只同步用量數字（本月／今日／本分鐘次數），絕不同步金鑰本身</b>——金鑰仍只存在各自手機的瀏覽器，不會傳輸。
+        同步的是<b>用量數字（本月／今日／本分鐘次數）與查詢快取，絕不同步金鑰本身</b>——金鑰仍只存在各自手機的瀏覽器，不會傳輸。
         每台裝置的用量分項記錄再加總，不會互相覆寫；離線時先記在本機，連線後自動合併、不重複計。
-        代碼不同就看不到對方（明細會顯示對方 0 台）；清除代碼即回到單機計數。
+        代碼不同就看不到對方（明細會顯示對方 0 台）；清除代碼即回到單機計數與本機快取。
+      </p>
+      <p class="note">
+        <b>共用快取同步</b>：A 手機查到的資料會加密同步給 B，B 有未過期的共用快取就直接用、<b>不打 API、不扣額度</b>——
+        包含 TDX 費率（縣市別、30 天）、TDX 即時空位（縣市別、3 分鐘，帶查詢時間）、Google 評論（店家別、30 天；查無此店 7 天）。
+        只同步有變更的縣市／店家，合併以查詢時間新者勝，過期快取直接丟棄、照常查詢（即時空位過 3 分鐘不裝即時）。
+        共用來的資料會標示「對方同步」；下方會顯示目前共用快取的縣市／店家數與最近同步時間。
+        手動清除快取只清這台手機、舊共用快取不會再灌回來，也不影響對方那台。未設定代碼時快取維持各存各的、行為不變。
       </p>
       </div>
       <form class="tdx" id="sharedForm">
@@ -779,6 +788,7 @@ nav.tabs button[aria-selected="true"] .ic{opacity:1;
       </form>
       <div class="sharedStatus"><span class="sharedDot" id="sharedDot" aria-hidden="true"></span><p class="note" id="sharedState" style="margin:0" aria-live="polite"></p></div>
       <p class="note" id="sharedDetail"></p>
+      <p class="note" id="sharedCacheDetail"></p>
     </div>
 
     <h2 class="sec">TDX 費率＋即時空位（只用免費額度）<button class="infoBtn" type="button" data-info-target="tdxExplain" aria-expanded="false" aria-controls="tdxExplain" aria-label="TDX 說明">!</button></h2>
@@ -1054,6 +1064,9 @@ var queryWarning = "";          /* 本次查詢的警告（OSM 失敗用快取�
 var autoExpandNote = "";        /* 查無結果自動放大範圍的說明 */
 var suppressAutoExpand = false; /* 用戶手動選範圍時不自動放大 */
 var centerFromUser = false;     /* 中心來自定位／搜尋地點（全台模式提示用） */
+var centerLocateAcc = null;     /* 中心來自定位時的精度（公尺），顯示在狀態列；換中心就清掉 */
+var parkingAutoRadius = false;  /* 目前半徑是查無自動放大的（換中心時回到 1 公里，不沿用舊中心的大範圍） */
+var foodAutoRadius = false;
 var currentView = "near";
 var parkingDirty = false, foodDirty = false;  /* 中心在另一分頁被改過，切回來才重查 */
 function isAllTaiwan(){ var el=$("citySel"); return !!el && el.value==="全台"; }
@@ -1118,7 +1131,7 @@ function overpassQuery(lat,lng,r){
     'nwr["amenity"="parking"](around:'+r+','+lat+','+lng+');'+
     'nwr["amenity"="charging_station"](around:'+r+','+lat+','+lng+');'+
     'node["amenity"="parking_space"](around:'+r+','+lat+','+lng+');'+
-    ');out center tags 500;';
+    ');out center tags 1200;';
 }
 /* Overpass 主站忙碌時常要等很久；舊版逐一試備援、每站等 32 秒逾時，
    最久要等約 96 秒，看起來就像搜不到。改成錯開並行：主站先查，
@@ -1428,7 +1441,7 @@ function runQuery(reason){
      （快取 3 分鐘、守門合計、不輪詢）；自動放大範圍等內部重查不觸發。
      與主查詢並行，晚到就補合併重渲染，不擋清單先顯示。 */
   var livePromise=null;
-  if(reason==="open"||reason==="search"||reason==="city"||reason==="refresh"){
+  if(reason==="open"||reason==="search"||reason==="city"||reason==="refresh"||reason==="locate"){
     livePromise=ensureTdxLive(reason);
     livePromise.then(function(stats){
       if(!stats||seq!==querySeq||queryMainDoneSeq!==seq) return;
@@ -1440,7 +1453,8 @@ function runQuery(reason){
   setStatus('<span class="spin"></span>查詢「'+esc(center.label)+'」周邊 '+fmtDist(r)+' 的停車位…');
   $("listEmpty").innerHTML="";
   var jobs=[fetchOSM(center.lat,center.lng,r).then(function(d){
-      return {osm:osmToLots(d), osmTime:d.osm3s&&d.osm3s.timestamp_osm_base};
+      return {osm:osmToLots(d), osmTime:d.osm3s&&d.osm3s.timestamp_osm_base,
+        truncated:(d.elements||[]).length>=1200};
     },function(e){ return {osmError:e}; })];
   if(inTaipei(center.lat,center.lng)){
     jobs.push(fetchTaipei().then(function(t){ return {taipei:t}; },
@@ -1529,13 +1543,15 @@ function runQuery(reason){
     }
     if(!osmRes.osm){
       queryWarning="OpenStreetMap 查詢失敗，本次清單只有臺北市官方資料與 TDX 快取，可能不完整。";
+    }else if(osmRes.truncated){
+      queryWarning="這一帶停車資料很多，開放資料一次回傳筆數已達上限，清單可能不完整（已依距離由近到遠排序）；縮小搜尋範圍可看到更完整的附近停車場。";
     }
     /* 查無任何停車場：自動放大範圍再查，不讓用戶對著空清單 */
     if(!lots.length && !suppressAutoExpand){
       var nr=nextRadius(r);
       if(nr){
         autoExpandNote="「"+center.label+"」周邊 "+fmtDist(r)+" 內查無停車場，已自動放大到 "+fmtDist(nr)+" 再查。";
-        $("radiusSel").value=String(nr);
+        $("radiusSel").value=String(nr); parkingAutoRadius=true;
         toast(autoExpandNote);
         runQuery("expand");   /* 內部重查不重打即時空位（同縣市快取 3 分鐘） */
         return;
@@ -1717,11 +1733,17 @@ function renderList(){
     hiddenLabel="無費率資料";
   }
   var withHourly=lots.filter(hasHourly).length;
+  var radiusNow=parseInt($("radiusSel").value,10);
+  var nearestDist=null;
+  lots.forEach(function(l){ if(isFinite(l.dist)&&(nearestDist==null||l.dist<nearestDist)) nearestDist=l.dist; });
   setStatus((isAllTaiwan()?"<b>全台模式</b>：以「"+esc(center.label)+"」為中心跨縣市搜尋附近停車場，TDX 費率合併全部已快取縣市。"+
       (centerFromUser?"":"尚未定位或搜尋地點，目前先以此為中心；按「定位找車位」或輸入地點可換中心。")+"<br>":"")+
     (queryWarning?'<span class="err">'+esc(queryWarning)+"</span><br>":"")+
     (autoExpandNote?esc(autoExpandNote)+"<br>":"")+
-    "「<b>"+esc(center.label)+"</b>」周邊找到 <b>"+lots.length+"</b> 處"+
+    (centerLocateAcc!=null?"已用你的目前位置為中心（定位精度約 "+Math.round(centerLocateAcc)+" 公尺"+
+      (centerLocateAcc>300?"，精度偏差較大、結果可能偏離實際位置，可再按一次定位或手動選地點":"")+"）。<br>":"")+
+    "「<b>"+esc(center.label)+"</b>」周邊 "+fmtDist(radiusNow)+" 內找到 <b>"+lots.length+"</b> 處"+
+    (nearestDist!=null?"（最近 "+fmtDist(nearestDist)+"）":"")+
     (list.length!==lots.length?"，篩選後 <b>"+list.length+"</b> 處":"")+
     (hiddenNoRate?"（另有 <b>"+hiddenNoRate+"</b> 處"+hiddenLabel+"，已隱藏）":"")+
     (includedNoRate?"（含 <b>"+includedNoRate+"</b> 處無每小時費率資料，未依價格篩選）":"")+
@@ -1731,6 +1753,7 @@ function renderList(){
     "資料來源："+lastSources.join("；")+
     (lastTdxStats&&lastTdxStats.cached?
       "<br>TDX 費率快取（已快取 "+lastTdxStats.cachedCities+" 縣市"+
+      (lastTdxStats.sharedCities?"，含對方同步的共用快取 "+lastTdxStats.sharedCities+" 縣市":"")+
       (lastTdxStats.at?"，目前縣市更新於 "+fmtDate(lastTdxStats.at):"")+
       (lastTdxStats.fresh?"，30 天內直接用快取、不打 API":"，已超過 30 天，將自動更新或可在設定手動更新")+
       "）：補上 "+lastTdxStats.filled+" 處費率"+
@@ -1911,7 +1934,8 @@ function renderConns(){
    但各裝置原本的守門計數器互不知道。本模組同雙人行事曆做法：
    MQTT over secure WebSocket 多個公開 relay、payload 以代碼衍生
    金鑰 AES-GCM 加密、topic 由代碼 hash、retained 狀態重建。
-   只同步用量計數，絕不同步金鑰（金鑰仍只存各自手機 localStorage）。
+   本模組同步用量計數、下一模組同步查詢快取，絕不同步金鑰
+   （金鑰仍只存各自手機 localStorage）。
    計數模型：每台裝置一筆分項快照（deviceId -> snapshot，含 seq），
    合併時各裝置取 seq 最新的一筆再加總，不互相覆寫；離線用量先記
    本機（既有 usage store），連線後發佈分項、合併不重複計。
@@ -2168,7 +2192,11 @@ function sqSendPresence(){
 function sqConnect(){
   var gen=++sqGeneration;
   sqInitialDone=false; sqDirty=true; sqPeers={};
-  if(typeof mqtt==="undefined"){ sqFinishInitial(); renderSharedPanel(); return; }
+  if(typeof mqtt==="undefined"){
+    sqFinishInitial();
+    if(typeof scSettleNow==="function") scSettleNow();
+    renderSharedPanel(); return;
+  }
   var firstConnect=true;
   SQ_RELAYS.forEach(function(url){
     var entry={client:null,connected:false};
@@ -2180,8 +2208,9 @@ function sqConnect(){
       client.on("connect",function(){
         if(gen!==sqGeneration) return;
         entry.connected=true; renderSharedPanel();
-        client.subscribe([sqTopic+"/state",sqTopic+"/presence"],{qos:1});
+        client.subscribe([sqTopic+"/state",sqTopic+"/presence",sqTopic+"/cache/#"],{qos:1});
         sqSendPresence();
+        if(typeof scOnConnect==="function") scOnConnect(firstConnect);
         if(firstConnect){
           firstConnect=false;
           clearTimeout(sqSettleTimer);
@@ -2195,7 +2224,16 @@ function sqConnect(){
       client.on("error",function(){});
       client.on("message",function(topic,message){
         if(gen!==sqGeneration) return;
+        if(!message||message.length===0){
+          /* retained 清除訊號（過期快取清理），不含內容 */
+          if(topic.indexOf(sqTopic+"/cache/")===0&&typeof scOnClear==="function") scOnClear(topic);
+          return;
+        }
         sqDecrypt(message.toString()).then(function(text){
+          if(topic.indexOf(sqTopic+"/cache/")===0){
+            if(typeof scOnWire==="function") scOnWire(topic,text);
+            return;
+          }
           var obj=JSON.parse(text);
           if(topic===sqTopic+"/state"&&obj.devices){
             if(obj.session&&obj.session===sqSession) return; /* 自己這次開啟的回音 */
@@ -2218,6 +2256,7 @@ function sqConnect(){
 }
 function sqDisconnect(){
   sqGeneration++;
+  if(typeof scOnDisconnect==="function") scOnDisconnect();
   clearTimeout(sqPublishTimer); clearTimeout(sqSettleTimer);
   clearInterval(sqPresenceTimer);
   sqClients.forEach(function(c){ try{ c.client.end(true); }catch(e){} });
@@ -2226,6 +2265,7 @@ function sqDisconnect(){
 function sqStartWithCode(code){
   sqDisconnect();
   sqCode=code;
+  if(typeof scResetForCode==="function") scResetForCode(code);
   if(!sqDeviceId){
     sqDeviceId="d"+Math.random().toString(36).slice(2,10)+
                Math.random().toString(36).slice(2,10);
@@ -2236,15 +2276,18 @@ function sqStartWithCode(code){
   store("ztcw:shared:seq",{seq:sqSeq,at:sqOwnUpdatedAt});
   renderSharedPanel();
   sqDeriveRoom(code).then(function(){ if(sqCode!==code) return;
-    if(sqCryptoOk) sqConnect(); else renderSharedPanel(); });
+    if(sqCryptoOk) sqConnect();
+    else { if(typeof scSettleNow==="function") scSettleNow(); renderSharedPanel(); } });
 }
 function renderSharedPanel(){
   var state=$("sharedState"),detail=$("sharedDetail"),dot=$("sharedDot");
+  var cacheDetail=$("sharedCacheDetail");
   if(!state||!detail) return;
   if(!sqEnabled()){
     if(dot) dot.classList.remove("on");
-    state.textContent="尚未設定共用代碼：目前是單機計數（兩台手機各算各的）。";
+    state.textContent="尚未設定共用代碼：目前是單機計數、快取也各存各的（兩台手機各算各的）。";
     detail.textContent="";
+    if(cacheDetail) cacheDetail.textContent="";
     return;
   }
   var now=Date.now(),tot=sqMergedTotals(now);
@@ -2255,7 +2298,7 @@ function renderSharedPanel(){
   state.textContent=(!sqCryptoOk
       ?"此環境無法加密（需 HTTPS 安全連線），共用同步已停用、用量只記本機"
       :(connected
-      ?(sqDirty?"已連線，同步中…":"已連線，共用計數同步中")
+      ?(sqDirty?"已連線，同步中…":"已連線，共用計數與快取同步中")
       :(typeof mqtt==="undefined"?"本機模式（同步元件未載入，用量先記本機）"
                                  :"離線（用量先記本機，連上後自動合併）"))
     +"・對方裝置 "+tot.otherCount+" 台（目前在線 "+online+" 台）"
@@ -2266,7 +2309,9 @@ function renderSharedPanel(){
     "／"+TDX_LIMITS.perDay+"）；Google Places 自己 "+tot.g.ownMonth+"＋對方 "+
     tot.g.otherMonth+"＝<b>"+tot.g.month+"／"+GPLACES_LIMITS.month+
     "</b> 次（今日 "+tot.g.day+"／"+GPLACES_LIMITS.day+"）。"+
-    "守門用合併總量判斷；只同步數字，金鑰不傳輸。";
+    "守門用合併總量判斷；同步用量數字與查詢快取，金鑰不傳輸。";
+  if(cacheDetail&&typeof scStatusText==="function")
+    cacheDetail.innerHTML=scStatusText();
 }
 function initSharedQuota(){
   sqDeviceId=store("ztcw:shared:deviceId")||"";
@@ -2281,24 +2326,510 @@ function initSharedQuota(){
       toast("共用代碼要 4–24 字，兩台手機輸入同一組"); return; }
     store("ztcw:shared:code",code);
     sqStartWithCode(code);
-    toast("共用代碼已儲存，正在連線同步用量（只同步數字、不傳金鑰）");
+    toast("共用代碼已儲存，正在連線同步用量與快取（不傳金鑰）");
   });
   $("sharedClear").addEventListener("click",function(){
     sqDisconnect();
     sqCode=""; sqDevices={};
+    if(typeof scOnCodeCleared==="function") scOnCodeCleared();
     store("ztcw:shared:code",null);
     store("ztcw:shared:cache",null);
     $("sharedCode").value="";
     renderSharedPanel(); renderTdxPanel(); renderGPlacesState();
-    toast("共用代碼已清除，回到單機計數");
+    toast("共用代碼已清除，回到單機計數與本機快取");
   });
   document.addEventListener("visibilitychange",function(){
     if(!sqEnabled()) return;
-    if(document.hidden){ if(sqDirty&&sqInitialDone) sqPublish(); }
+    if(document.hidden){
+      if(sqDirty&&sqInitialDone) sqPublish();
+      if(typeof scFlushPending==="function") scFlushPending();
+    }
     else sqSendPresence();
   });
   if(saved&&saved.length>=4&&saved.length<=24) sqStartWithCode(saved);
   else renderSharedPanel();
+}
+
+/* ============ 共用快取同步（A 查到的資料 B 直接用，不重打 API） ============
+   沿用共用額度代碼：同代碼衍生 AES-GCM 金鑰、同 MQTT 多 relay，
+   topic 在 sqTopic 之下分 cache/<種類>/<鍵>/<分片序號>，retained 保存，
+   B 之後才開程式也拿得到。範圍：
+   - TDX 費率快取（縣市別，30 天）
+   - TDX 即時空位（縣市別，3 分鐘，帶查詢時間戳）
+   - Google Places 評論快取（店家別，30 天；查無此店負快取 7 天）
+   分縣市／分店家小訊息、只同步有變更的項目（費率一縣市可能上百 KB，
+   再切 12KB 分片）；接收合併以時間戳新者勝，過期丟棄（不拿舊資料
+   裝新、也不用過期快取跳過查詢）。金鑰與 Token 絕不同步。
+   未設定代碼完全不連線、不改變原本行為。手動清除快取只清本機並記
+   水位線，舊的共用快取不會再灌回來、不影響對方那台。 */
+/* SHARED-CACHE-BEGIN */
+var SC_TTL={rate:30*24*3600*1000, live:3*60*1000,
+            g:30*24*3600*1000, gNeg:7*24*3600*1000};
+var SC_CHUNK=12000, SC_MAX_CHUNKS=80;
+function scHash(s){
+  var h1=0xdeadbeef,h2=0x41c6ce57; s=String(s||"");
+  for(var i=0;i<s.length;i++){ var c=s.charCodeAt(i);
+    h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16)+(h1>>>0).toString(16);
+}
+function scTopicKey(kind,key){ return kind==="g"?scHash(key):String(key); }
+function scStr(v,max){ return typeof v==="string"&&v?v.slice(0,max||200):null; }
+function scIntOrNull(v){
+  if(v==null||v==="") return null;
+  var n=parseInt(v,10); return isNaN(n)?null:n;
+}
+/* 費率快取緊湊編碼：lots 改陣列 [id,name,lat,lng,feeText,total,ev,address] */
+function scEncodeRate(entry){
+  return {cityZh:entry.cityZh||"",
+    lots:(entry.lots||[]).map(function(l){
+      return [l.id||"",l.name||"",l.lat,l.lng,l.feeText||null,
+              l.total||null,l.ev?1:0,l.address||null]; })};
+}
+function scDecodeRate(item){
+  if(!item||!Array.isArray(item.lots)) return null;
+  var lots=[];
+  item.lots.slice(0,6000).forEach(function(a){
+    if(!Array.isArray(a)) return;
+    var name=scStr(a[1],100), lat=Number(a[2]), lng=Number(a[3]);
+    if(!name||!isFinite(lat)||!isFinite(lng)) return;
+    if(lat<20.5||lat>27.5||lng<117||lng>124) return;
+    var total=scIntOrNull(a[5]);
+    lots.push({id:scStr(a[0],64)||name,name:name,lat:lat,lng:lng,
+      feeText:scStr(a[4],300),total:(total&&total>0)?total:null,
+      ev:!!a[6],address:scStr(a[7],200)});
+  });
+  return {cityZh:scStr(item.cityZh,20)||"",lots:lots};
+}
+/* 即時空位緊湊編碼：rows 改陣列 [id,name,avail,total,collectAt] */
+function scEncodeLive(entry){
+  return {cityZh:entry.cityZh||"",srcAt:entry.srcAt||null,
+    note:entry.note||"",
+    rows:(entry.rows||[]).map(function(r){
+      return [r.id||null,r.name||null,r.avail,r.total,r.collectAt||null]; })};
+}
+function scDecodeLive(item){
+  if(!item||!Array.isArray(item.rows)) return null;
+  var rows=[];
+  item.rows.slice(0,6000).forEach(function(a){
+    if(!Array.isArray(a)) return;
+    var avail=scIntOrNull(a[2]), total=scIntOrNull(a[3]);
+    if(avail!=null&&avail<0) avail=null;
+    if(total!=null&&total<=0) total=null;
+    var collectAt=scIntOrNull(a[4]);
+    rows.push({id:scStr(a[0],64),name:scStr(a[1],100),
+      avail:avail,total:total,collectAt:collectAt||null});
+  });
+  var srcAt=scIntOrNull(item.srcAt);
+  return {cityZh:scStr(item.cityZh,20)||"",srcAt:srcAt||null,
+          note:scStr(item.note,200)||"",rows:rows};
+}
+/* Places 評論快取清理：只留顯示需要的欄位與型別，遠端資料不可信 */
+function scSanitizeG(item){
+  if(!item||typeof item!=="object") return null;
+  if(item.notFound) return {notFound:true};
+  var d=item.data;
+  if(!d||typeof d!=="object") return null;
+  var rating=(typeof d.rating==="number"&&isFinite(d.rating)&&
+              d.rating>=0&&d.rating<=5)?d.rating:null;
+  var count=scIntOrNull(d.count);
+  var reviews=[];
+  (Array.isArray(d.reviews)?d.reviews:[]).slice(0,5).forEach(function(r){
+    if(!r||typeof r!=="object") return;
+    var rr=(typeof r.rating==="number"&&isFinite(r.rating)&&
+            r.rating>=0&&r.rating<=5)?r.rating:null;
+    reviews.push({author:scStr(r.author,60)||"Google 使用者",rating:rr,
+      when:scStr(r.when,40)||"",text:scStr(r.text,2000)||""});
+  });
+  var hours=[];
+  (Array.isArray(d.hours)?d.hours:[]).slice(0,7).forEach(function(h){
+    var s=scStr(h,80); if(s) hours.push(s);
+  });
+  var uri=scStr(d.mapsUri,500);
+  return {data:{placeId:scStr(d.placeId,128),name:scStr(d.name,120),
+    rating:rating,count:(count!=null&&count>=0)?count:null,
+    phone:scStr(d.phone,40),
+    mapsUri:(uri&&/^https:\/\//.test(uri))?uri:null,
+    openNow:d.openNow===true?true:(d.openNow===false?false:null),
+    hours:hours,reviews:reviews}};
+}
+function scTtlFor(kind,item){
+  if(kind==="g"&&item&&item.notFound) return SC_TTL.gNeg;
+  return SC_TTL[kind]||0;
+}
+/* 合併決策（純邏輯）：時間戳新者勝；過期／手動清除水位線之前／
+   未來時間（對方時鐘偏差過大）一律丟棄，不跳過該查的查詢。 */
+function scMergeDecision(o){
+  var remoteAt=o.remoteAt;
+  if(typeof remoteAt!=="number"||!isFinite(remoteAt)||remoteAt<=0)
+    return "ignore-bad";
+  var futureSlack=o.ttl<=SC_TTL.live?120000:86400000;
+  if(remoteAt>o.now+futureSlack) return "ignore-future";
+  if(o.clearedAt&&remoteAt<=o.clearedAt) return "ignore-cleared";
+  if(o.now-remoteAt>=o.ttl) return "ignore-expired";
+  if(o.localAt&&remoteAt<=o.localAt) return "ignore-older";
+  return "adopt";
+}
+/* 一個快取項目切成小訊息分片（每片加密後約 16KB，公開 relay 安全） */
+function scSplitChunks(kind,key,at,from,itemObj){
+  var s=JSON.stringify(itemObj);
+  var total=Math.max(1,Math.ceil(s.length/SC_CHUNK));
+  if(total>SC_MAX_CHUNKS) return null;
+  var out=[];
+  for(var i=0;i<total;i++)
+    out.push({v:2,kind:kind,key:key,at:at,from:from,idx:i,total:total,
+              data:s.slice(i*SC_CHUNK,(i+1)*SC_CHUNK)});
+  return out;
+}
+/* 分片組裝（純邏輯）：亂序、重複（多 relay）都可；同序號內容衝突就重組。
+   集滿回傳 {done,kind,key,at,total,item}，未滿回傳 null。 */
+function scChunkAdd(state,chunk){
+  if(!chunk||typeof chunk!=="object") return null;
+  var kind=chunk.kind, key=chunk.key, at=chunk.at;
+  var idx=chunk.idx, total=chunk.total, data=chunk.data;
+  if(kind!=="rate"&&kind!=="live"&&kind!=="g") return null;
+  if(typeof key!=="string"||!key||key.length>128) return null;
+  if(typeof at!=="number"||!isFinite(at)||at<=0) return null;
+  if(typeof total!=="number"||total<1||total>SC_MAX_CHUNKS) return null;
+  if(typeof idx!=="number"||idx<0||idx>=total) return null;
+  if(typeof data!=="string"||data.length>SC_CHUNK+100) return null;
+  var ak=kind+"|"+key, cur=state[ak];
+  if(!cur||cur.at!==at||cur.total!==total){
+    cur={at:at,total:total,parts:{},got:0}; state[ak]=cur;
+  }
+  if(!(idx in cur.parts)){ cur.parts[idx]=data; cur.got++; }
+  else if(cur.parts[idx]!==data){
+    cur={at:at,total:total,parts:{},got:0}; state[ak]=cur;
+    cur.parts[idx]=data; cur.got=1;
+  }
+  if(cur.got<cur.total) return null;
+  var s="";
+  for(var i=0;i<cur.total;i++) s+=cur.parts[i];
+  delete state[ak];
+  var item=null;
+  try{ item=JSON.parse(s); }catch(e){ return {done:true,bad:true,
+    kind:kind,key:key,at:at,total:total}; }
+  return {done:true,kind:kind,key:key,at:at,total:total,item:item};
+}
+/* SHARED-CACHE-END */
+
+var scMeta=null;              /* {fp,cleared:{kind:ts},pub:{kind:key:at},lastSyncAt} */
+var scAssemblies={}, scReceivedAt={}, scPending={};
+var scSettled=true, scSettleWaiters=[], scArmTimer=null, scArmStart=0;
+var scLastWireAt=0, scAdoptRenderTimer=null, scFlushTimer=null;
+
+function scLoadMeta(){
+  if(scMeta) return scMeta;
+  scMeta=store("ztcw:shared:cacheMeta")||{};
+  if(!scMeta.cleared) scMeta.cleared={};
+  if(!scMeta.pub) scMeta.pub={};
+  if(!scMeta.lastSyncAt) scMeta.lastSyncAt=0;
+  return scMeta;
+}
+function scSaveMeta(){ if(scMeta) store("ztcw:shared:cacheMeta",scMeta); }
+function scIsSettled(){ return scSettled||!sqEnabled(); }
+function scSettleNow(){
+  scSettled=true;
+  clearInterval(scArmTimer); scArmTimer=null;
+  var waiters=scSettleWaiters; scSettleWaiters=[];
+  waiters.forEach(function(fn){ fn(); });
+}
+function scWaitSettled(ms){
+  if(scIsSettled()) return Promise.resolve();
+  return new Promise(function(resolve){
+    var done=false;
+    function fin(){ if(!done){ done=true; resolve(); } }
+    scSettleWaiters.push(fin);
+    setTimeout(fin,ms||8000);
+  });
+}
+function scResetForCode(code){
+  scLoadMeta();
+  var fp=sqFingerprint(code);
+  if(scMeta.fp!==fp){
+    /* 換代碼＝換一組共用人：清除水位線與已發佈記錄重新開始 */
+    scMeta={fp:fp,cleared:{},pub:{},lastSyncAt:0};
+    scSaveMeta();
+  }
+  scAssemblies={}; scReceivedAt={}; scPending={};
+  scSettled=false; scLastWireAt=Date.now();
+}
+function scOnDisconnect(){
+  clearInterval(scArmTimer); scArmTimer=null;
+  scSettleNow();   /* 等待者先放行；新代碼會在 scResetForCode 重新武裝 */
+}
+function scOnCodeCleared(){
+  scAssemblies={}; scReceivedAt={}; scPending={};
+  scSettleNow();
+}
+/* 第一次連上後等 retained 快取送達（安靜 2.5 秒或最久 14 秒）再對帳：
+   本機比 broker 上新的項目才發佈，避免覆蓋對方較新的 retained。 */
+function scOnConnect(firstConnect){
+  if(firstConnect&&!scSettled&&!scArmTimer){
+    scArmStart=Date.now();
+    scArmTimer=setInterval(function(){
+      var now=Date.now();
+      if((now-scLastWireAt>2500&&now-scArmStart>6000)||now-scArmStart>14000){
+        clearInterval(scArmTimer); scArmTimer=null;
+        scReconcile();
+      }
+    },1000);
+  }
+  scScheduleFlush();
+}
+function scOnClear(topic){ scLastWireAt=Date.now(); }
+function scOnWire(topic,text){
+  scLastWireAt=Date.now();
+  var rest=topic.slice((sqTopic+"/cache/").length).split("/");
+  if(rest.length!==3) return;
+  var chunk=null;
+  try{ chunk=JSON.parse(text); }catch(e){ return; }
+  if(!chunk||chunk.kind!==rest[0]) return;
+  if(scTopicKey(chunk.kind,chunk.key)!==rest[1]) return;
+  if(String(chunk.idx)!==rest[2]) return;
+  if(typeof chunk.at==="number"&&chunk.key){
+    var rk=chunk.kind+":"+chunk.key;
+    if(chunk.at>(scReceivedAt[rk]||0)) scReceivedAt[rk]=chunk.at;
+  }
+  if(chunk.from===sqDeviceId) return;   /* 自己發的（含上次開啟的 retained） */
+  var res=scChunkAdd(scAssemblies,chunk);
+  if(res&&!res.bad) scAdopt(res);
+}
+function scAdopt(res){
+  var now=Date.now(), kind=res.kind, key=res.key, at=res.at;
+  scLoadMeta();
+  var clearedAt=scMeta.cleared[kind]||0;
+  if(kind==="rate"){
+    var zh=null;
+    Object.keys(TDX_CITY).forEach(function(z){ if(TDX_CITY[z]===key) zh=z; });
+    if(!zh) return;
+    var rateItem=scDecodeRate(res.item); if(!rateItem) return;
+    var localRate=tdxCacheGet(key);
+    var decR=scMergeDecision({localAt:localRate?localRate.at:0,remoteAt:at,
+      now:now,ttl:SC_TTL.rate,clearedAt:clearedAt});
+    if(decR==="ignore-expired") scMaybeClearRetained(res,now);
+    if(decR!=="adopt") return;
+    tdxCacheSet(key,{at:at,cityZh:rateItem.cityZh||zh,code:key,
+                     lots:rateItem.lots,shared:true});
+    /* 全台 22 縣市都新鮮（含對方同步的）：每月自動更新不用再打 API */
+    var entries=tdxCityEntries();
+    if(tdxDueCities(entries,now).length===0){
+      var minAt=Math.min.apply(null,entries.map(function(e){return e.at;}));
+      if(!tdxLastFullAt()||minAt>tdxLastFullAt())
+        store("ztcw:tdx:lastFullAt",minAt);
+    }
+  }else if(kind==="live"){
+    var zh2=null;
+    Object.keys(TDX_CITY).forEach(function(z){ if(TDX_CITY[z]===key) zh2=z; });
+    if(!zh2) return;
+    var liveItem=scDecodeLive(res.item); if(!liveItem) return;
+    var localLive=tdxLiveCacheGet(key);
+    var decL=scMergeDecision({localAt:localLive?localLive.at:0,remoteAt:at,
+      now:now,ttl:SC_TTL.live,clearedAt:clearedAt});
+    if(decL!=="adopt") return;   /* 過期即時空位直接丟棄，不裝即時 */
+    tdxLiveCacheSet(key,{at:at,cityZh:liveItem.cityZh||zh2,code:key,
+      srcAt:liveItem.srcAt,note:liveItem.note,rows:liveItem.rows,
+      matched:0,shared:true});
+    if(currentTdxCity().code===key)
+      lastTdxLiveStats={code:key,cityZh:liveItem.cityZh||zh2,at:at,
+        srcAt:liveItem.srcAt,matched:0,staleMatched:0,fromCache:true,
+        shared:true,note:liveItem.note,appliedKey:key+":"+at};
+  }else if(kind==="g"){
+    var gItem=scSanitizeG(res.item); if(!gItem) return;
+    var localG=gPlacesCache[key];
+    var decG=scMergeDecision({localAt:localG?localG.at:0,remoteAt:at,
+      now:now,ttl:scTtlFor("g",gItem),clearedAt:clearedAt});
+    if(decG==="ignore-expired") scMaybeClearRetained(res,now);
+    if(decG!=="adopt") return;
+    var en={at:at,shared:true};
+    if(gItem.notFound) en.notFound=true; else en.data=gItem.data;
+    gPlacesCache[key]=en;
+    gSaveCache();
+  }else return;
+  scMeta.lastSyncAt=now; scSaveMeta();
+  scScheduleAdoptRender();
+}
+/* 過期很久的 retained 順手清掉（發空訊息），broker 不累積舊資料；
+   留 1 天寬限，避免對方時鐘較慢時誤清還有效的快取。即時空位不清
+   （3 分鐘就過期、會被下次查詢覆蓋，清了反而可能誤刪對方新資料）。 */
+function scMaybeClearRetained(res,now){
+  if(res.kind==="live") return;
+  if(now-res.at<scTtlFor(res.kind,res.item)+86400000) return;
+  sqClients.forEach(function(c){
+    if(!c.connected) return;
+    for(var i=0;i<res.total;i++)
+      c.client.publish(sqTopic+"/cache/"+res.kind+"/"+
+        scTopicKey(res.kind,res.key)+"/"+i,"",{qos:1,retain:true});
+  });
+}
+function scScheduleAdoptRender(){
+  clearTimeout(scAdoptRenderTimer);
+  scAdoptRenderTimer=setTimeout(function(){
+    applyTdxToBase();
+    if(baseLots.length||lots.length) renderList();
+    renderTdxPanel(); renderGPlacesState(); renderSharedPanel();
+    if(currentView==="food"&&foodLoaded&&
+       !document.querySelector('.gReviews[data-open="1"]')) renderFood();
+  },500);
+}
+/* 本機快取有新項目（自己查到的）時由各快取 setter 呼叫 */
+function scOnCacheSet(kind,key,entry){
+  if(!sqEnabled()||!entry||!entry.at) return;
+  scLoadMeta();
+  if(entry.shared){
+    scMeta.pub[kind+":"+key]=entry.at; scSaveMeta(); return;
+  }
+  scQueuePublish(kind,key,entry.at,false);
+}
+function scOnGCacheSaved(){
+  if(!sqEnabled()) return;
+  scLoadMeta();
+  var now=Date.now(), changed=false;
+  Object.keys(gPlacesCache).forEach(function(id){
+    var e=gPlacesCache[id];
+    if(!e||!e.at||!gCacheFresh(e,now)) return;
+    if(e.shared){
+      if(scMeta.pub["g:"+id]!==e.at){ scMeta.pub["g:"+id]=e.at; changed=true; }
+    }else if(scMeta.pub["g:"+id]!==e.at){
+      scQueuePublish("g",id,e.at,false);
+    }
+  });
+  if(changed) scSaveMeta();
+}
+function scQueuePublish(kind,key,at,force){
+  if(!sqEnabled()) return;
+  scLoadMeta();
+  var pk=kind+":"+key;
+  if(!force&&scMeta.pub[pk]===at&&!scPending[pk]) return;
+  scPending[pk]={kind:kind,key:key,at:at};
+  scScheduleFlush();
+  renderSharedPanel();
+}
+function scScheduleFlush(){
+  clearTimeout(scFlushTimer);
+  scFlushTimer=setTimeout(scFlushPending,400);
+}
+function scEntryFor(kind,key){
+  if(kind==="rate") return tdxCacheGet(key);
+  if(kind==="live") return tdxLiveCacheGet(key);
+  return gPlacesCache[key]||null;
+}
+function scItemFor(kind,entry){
+  if(kind==="rate") return scEncodeRate(entry);
+  if(kind==="live") return scEncodeLive(entry);
+  return entry.notFound?{notFound:true}:{data:entry.data};
+}
+function scFlushPending(){
+  if(!sqEnabled()||!scSettled) return;   /* 先等 retained 對帳完再發 */
+  var connected=sqClients.some(function(c){return c.connected;});
+  if(!connected) return;                  /* 離線保留待同步，連上再送 */
+  Object.keys(scPending).forEach(function(pk){
+    var p=scPending[pk];
+    if((scReceivedAt[pk]||0)>=p.at){
+      /* broker 上已有同版或更新（對方查的）：不用再發 */
+      scLoadMeta(); scMeta.pub[pk]=scReceivedAt[pk]; scSaveMeta();
+      delete scPending[pk]; renderSharedPanel();
+      return;
+    }
+    var entry=scEntryFor(p.kind,p.key);
+    if(!entry||!entry.at){ delete scPending[pk]; return; }
+    var at=entry.at;
+    if(Date.now()-at>=scTtlFor(p.kind,entry)){
+      delete scPending[pk]; return;      /* 已過期就不同步 */
+    }
+    var chunks=scSplitChunks(p.kind,p.key,at,sqDeviceId,scItemFor(p.kind,entry));
+    if(!chunks){ delete scPending[pk]; return; }
+    delete scPending[pk];
+    var jobs=chunks.map(function(chunk){
+      return sqEncrypt(JSON.stringify(chunk)).then(function(payload){
+        var sent=false;
+        sqClients.forEach(function(c){
+          if(c.connected){
+            c.client.publish(sqTopic+"/cache/"+p.kind+"/"+
+              scTopicKey(p.kind,p.key)+"/"+chunk.idx,
+              payload,{qos:1,retain:true});
+            sent=true;
+          }
+        });
+        return sent;
+      });
+    });
+    Promise.all(jobs).then(function(results){
+      if(results.some(function(x){return x;})){
+        scLoadMeta();
+        scMeta.pub[pk]=at; scMeta.lastSyncAt=Date.now(); scSaveMeta();
+        if((scReceivedAt[pk]||0)<at) scReceivedAt[pk]=at;
+        renderSharedPanel();
+      }else{
+        scPending[pk]=p;   /* 沒送出去（剛斷線）：保留待同步 */
+      }
+    }).catch(function(){ scPending[pk]=p; });
+  });
+}
+/* 開啟程式對帳：本機有、broker 上沒有或較舊的新鮮快取補發佈
+   （含離線時查到的、broker retained 被清掉的自癒）；其餘不重發。 */
+function scReconcile(){
+  if(!sqEnabled()){ scSettleNow(); return; }
+  var now=Date.now();
+  scLoadMeta();
+  tdxAllCities().forEach(function(c){
+    var e=tdxCacheGet(c.code);
+    if(e&&e.at&&now-e.at<SC_TTL.rate){
+      if((scReceivedAt["rate:"+c.code]||0)<e.at)
+        scQueuePublish("rate",c.code,e.at,true);
+      else scMeta.pub["rate:"+c.code]=e.at;
+    }
+    var lv=tdxLiveCacheGet(c.code);
+    if(lv&&lv.at&&now-lv.at<SC_TTL.live){
+      if((scReceivedAt["live:"+c.code]||0)<lv.at)
+        scQueuePublish("live",c.code,lv.at,true);
+      else scMeta.pub["live:"+c.code]=lv.at;
+    }
+  });
+  Object.keys(gPlacesCache).forEach(function(id){
+    var e=gPlacesCache[id];
+    if(e&&e.at&&gCacheFresh(e,now)){
+      if((scReceivedAt["g:"+id]||0)<e.at)
+        scQueuePublish("g",id,e.at,true);
+      else scMeta.pub["g:"+id]=e.at;
+    }
+  });
+  scSaveMeta();
+  scSettleNow();
+  scFlushPending();
+  renderSharedPanel();
+}
+/* 手動清除快取：只清本機＋記水位線，舊共用快取不再灌回、不動對方的 */
+function scSetCleared(kind){
+  scLoadMeta();
+  scMeta.cleared[kind]=Date.now();
+  scSaveMeta();
+}
+function scStatusText(){
+  scLoadMeta();
+  var now=Date.now();
+  var rateN=0,rateShared=0,liveN=0;
+  tdxAllCities().forEach(function(c){
+    var e=tdxCacheGet(c.code);
+    if(e&&e.at){ rateN++; if(e.shared) rateShared++; }
+    var lv=tdxLiveCacheGet(c.code);
+    if(lv&&lv.at&&now-lv.at<SC_TTL.live) liveN++;
+  });
+  var gN=0,gShared=0;
+  Object.keys(gPlacesCache).forEach(function(id){
+    var e=gPlacesCache[id];
+    if(e&&gCacheFresh(e,now)){ gN++; if(e.shared) gShared++; }
+  });
+  var pendingN=Object.keys(scPending).length;
+  return "共用快取：TDX 費率 <b>"+rateN+"／22</b> 縣市"+
+    (rateShared?"（含對方同步 "+rateShared+" 縣市）":"")+
+    "、即時空位 "+liveN+" 縣市（3 分鐘內有效）、Google 評論 <b>"+gN+"</b> 家"+
+    (gShared?"（含對方同步 "+gShared+" 家）":"")+"。"+
+    (scSettled?"":"正在接收對方快取…")+
+    (pendingN?"待同步 "+pendingN+" 項（連線後自動送出）。":"")+
+    (scMeta.lastSyncAt?"最近同步 "+fmtDateTime(scMeta.lastSyncAt)+"。":"尚未同步過快取。")+
+    "對方查過的未過期快取會直接用、不打 API、不扣額度；過期就丟棄、照常查詢。";
 }
 
 /* ============ TDX 費率＋即時空位（只用免費額度） ============
@@ -2453,21 +2984,25 @@ function tdxCacheGet(code){
 }
 function tdxCacheSet(code,entry){
   tdxMemCache[code]=entry;
-  try{ localStorage.setItem("ztcw:tdx:cache:"+code,JSON.stringify(entry)); return true; }
+  var ok=false;
+  try{ localStorage.setItem("ztcw:tdx:cache:"+code,JSON.stringify(entry)); ok=true; }
   catch(e){
     /* 容量不足：去掉地址／說明再試一次（費率與座標保留） */
-    var slim={at:entry.at,cityZh:entry.cityZh,code:entry.code,
+    var slim={at:entry.at,cityZh:entry.cityZh,code:entry.code,shared:entry.shared,
       lots:entry.lots.map(function(l){
         return {id:l.id,name:l.name,lat:l.lat,lng:l.lng,feeText:l.feeText,
           total:l.total,ev:l.ev}; })};
-    try{ localStorage.setItem("ztcw:tdx:cache:"+code,JSON.stringify(slim)); return true; }
-    catch(e2){ return false; }
+    try{ localStorage.setItem("ztcw:tdx:cache:"+code,JSON.stringify(slim)); ok=true; }
+    catch(e2){ ok=false; }
   }
+  if(typeof scOnCacheSet==="function") scOnCacheSet("rate",code,entry);
+  return ok;
 }
 function tdxCityEntries(){
   return tdxAllCities().map(function(c){
     var e=tdxCacheGet(c.code);
-    return {zh:c.zh,code:c.code,at:e?e.at:null,count:e&&e.lots?e.lots.length:0};
+    return {zh:c.zh,code:c.code,at:e?e.at:null,
+      count:e&&e.lots?e.lots.length:0,shared:!!(e&&e.shared)};
   });
 }
 function tdxAutoEnabled(){ return store("ztcw:tdx:auto")!==false; }
@@ -2483,6 +3018,7 @@ function tdxLiveCacheSet(code,entry){
   tdxLiveMemCache[code]=entry;
   try{ localStorage.setItem("ztcw:tdx:livecache:"+code,JSON.stringify(entry)); }
   catch(e){ /* 存不下就只留本次開啟期間的記憶體快取 */ }
+  if(typeof scOnCacheSet==="function") scOnCacheSet("live",code,entry);
 }
 function tdxLiveCacheClearAll(){
   tdxLiveMemCache={}; tdxLiveAppliedKey=null;
@@ -2613,12 +3149,14 @@ function applyTdxLiveCacheToLots(){
      lastTdxLiveStats.at===entry.at){
     lastTdxLiveStats.matched=stats.matched;
     lastTdxLiveStats.staleMatched=stats.staleMatched;
+    lastTdxLiveStats.shared=!!entry.shared;
     lastTdxLiveStats.appliedKey=tdxLiveAppliedKey;
   }else if(!lastTdxLiveStats||!lastTdxLiveStats.pending||
-           lastTdxLiveStats.code!==city.code){
+           lastTdxLiveStats.code!==city.code||
+           (entry.at>(lastTdxLiveStats.at||0))){
     lastTdxLiveStats={code:city.code,cityZh:city.zh,at:entry.at,
       srcAt:entry.srcAt||null,matched:stats.matched,
-      staleMatched:stats.staleMatched,fromCache:true,
+      staleMatched:stats.staleMatched,fromCache:true,shared:!!entry.shared,
       note:entry.note||"",appliedKey:tdxLiveAppliedKey};
   }
 }
@@ -2643,7 +3181,8 @@ function tdxLiveStatusHTML(anyAvail){
       var dataAt=st.srcAt||st.at;
       parts.push("TDX 即時空位（"+esc(city.zh)+"）：已合併 <b>"+(st.matched||0)+
         "</b> 處剩餘車位，資料 "+esc(fmtClock(dataAt))+"（"+esc(minutesAgoText(dataAt))+"更新"+
-        (st.fromCache?"，3 分鐘快取內未打 API":"")+"）"+
+        (st.shared?"，對方同步的共用快取、未打 API":
+          st.fromCache?"，3 分鐘快取內未打 API":"")+"）"+
         (st.staleMatched?"，其中 "+st.staleMatched+" 處來源已逾時、標示僅供參考":"")+
         "；查不到的標「無即時空位資料」。");
     }
@@ -2663,17 +3202,18 @@ function applyTdxToBase(){
   });
   var city=currentTdxCity(), now=Date.now();
   var curCache=tdxCacheGet(city.code);
-  var cachedCities=0, allEntries=[];
+  var cachedCities=0, sharedCities=0, allEntries=[];
   tdxAllCities().forEach(function(c){
     var cache=tdxCacheGet(c.code);
     if(!cache||!cache.lots) return;
     cachedCities++;
+    if(cache.shared) sharedCities++;
     cache.lots.forEach(function(t){
       allEntries.push({t:t,code:c.code,at:cache.at});
     });
   });
   lastTdxStats={cityZh:city.zh,code:city.code,cached:cachedCities>0,
-    cachedCities:cachedCities,
+    cachedCities:cachedCities,sharedCities:sharedCities,
     fresh:tdxCacheFresh(curCache,now),
     at:curCache?curCache.at:null,filled:0,added:0,
     total:curCache&&curCache.lots?curCache.lots.length:0};
@@ -2821,7 +3361,8 @@ function renderTdxPanel(){
     "目前縣市（依查詢中心判定）："+city.zh+"。")+
     (cached.length?
       "已快取 "+cached.length+"／22 縣市（"+
-      cached.map(function(e){ return e.zh+" "+e.count+" 處・"+fmtDate(e.at); }).join("；")+"）。":
+      cached.map(function(e){ return e.zh+" "+e.count+" 處・"+fmtDate(e.at)+
+        (e.shared?"・對方同步":""); }).join("；")+"）。":
       "尚無費率快取。")+
     (due.length?"待更新："+due.map(function(e){ return e.zh; }).join("、")+"。":"全台費率都在 30 天內。");
   var autoOn=tdxAutoEnabled(), lastFull=tdxLastFullAt(), nextAuto=tdxNextAutoAt(lastFull);
@@ -2854,6 +3395,7 @@ function tdxLiveRowText(keys,city){
   if(!tdxLiveEnabled()) return "即時空位已關閉（設定頁可開啟）。";
   var lc=tdxLiveCacheGet(city.code);
   if(lc) return "即時空位（"+city.zh+"）"+minutesAgoText(lc.at)+"更新"+
+    (lc.shared?"（對方同步的共用快取）":"")+
     (tdxLiveCacheFresh(lc,Date.now())?"，3 分鐘快取內不重查":"，下次搜尋／重新整理重查")+"。";
   return "即時空位：搜尋時只查"+city.zh+"一次（快取 3 分鐘、不輪詢）。";
 }
@@ -2871,7 +3413,8 @@ function renderTdxRow(){
   if(cache&&cache.lots&&cache.lots.length){
     var entries=tdxCityEntries(), cachedN=entries.filter(function(e){return e.at;}).length;
     el.textContent="TDX 費率："+(isAllTaiwan()?"全台模式，合併全部已快取縣市；最近縣市 ":"")+city.zh+"已快取 "+cache.lots.length+" 處（更新於 "+
-      fmtDate(cache.at)+(tdxCacheFresh(cache,Date.now())?"，30 天內不重查":"，已超過 30 天，將自動更新")+
+      fmtDate(cache.at)+(cache.shared?"，對方同步的共用快取":"")+
+      (tdxCacheFresh(cache,Date.now())?"，30 天內不重查":"，已超過 30 天，將自動更新")+
       "），全台已快取 "+cachedN+"／22 縣市。"+liveTxt;
     btn.textContent="更新費率（TDX）";
   }else if(keys&&keys.id){
@@ -3036,7 +3579,8 @@ async function doEnsureTdxLive(reason){
   if(dec.action==="cache"){
     lastTdxLiveStats={code:city.code,cityZh:city.zh,at:cache.at,
       srcAt:cache.srcAt||null,matched:cache.matched||0,staleMatched:0,
-      fromCache:true,note:cache.note||"",appliedKey:city.code+":"+cache.at};
+      fromCache:true,shared:!!cache.shared,
+      note:cache.note||"",appliedKey:city.code+":"+cache.at};
     if(reason==="refresh")
       toast("即時空位"+minutesAgoText(cache.at)+"更新，3 分鐘快取內不重查、不耗額度");
     renderTdxPanel();
@@ -3059,6 +3603,25 @@ async function doEnsureTdxLive(reason){
     if(reason==="refresh"||reason==="toggle") toast(note);
     renderTdxPanel();
     return lastTdxLiveStats;
+  }
+  /* 剛開啟程式、共用快取還在接收時先等一下：對方 3 分鐘內查過的
+     即時空位同步過來就能直接用，不必自己再打一次 API 扣額度。 */
+  if(typeof scWaitSettled==="function"&&sqEnabled()&&!scIsSettled()){
+    var waitUntil=Date.now()+4000;
+    while(!scIsSettled()&&Date.now()<waitUntil){
+      await scWaitSettled(500);
+      if(tdxLiveCacheFresh(tdxLiveCacheGet(city.code),Date.now())) break;
+    }
+    var sharedCache=tdxLiveCacheGet(city.code);
+    if(tdxLiveCacheFresh(sharedCache,Date.now())){
+      lastTdxLiveStats={code:city.code,cityZh:city.zh,at:sharedCache.at,
+        srcAt:sharedCache.srcAt||null,matched:sharedCache.matched||0,
+        staleMatched:0,fromCache:true,shared:!!sharedCache.shared,
+        note:sharedCache.note||"",appliedKey:city.code+":"+sharedCache.at};
+      renderTdxPanel();
+      return lastTdxLiveStats;
+    }
+    if(document.hidden) return null;
   }
   if(!cache)
     lastTdxLiveStats={code:city.code,cityZh:city.zh,pending:true,note:""};
@@ -3207,6 +3770,10 @@ async function startTdxAllUpdate(opts){
   for(var i=0;i<cities.length;i++){
     if(q.cancelled){ stopped="cancelled"; break; }
     var city=cities[i];
+    /* 自動補查時，排隊期間對方同步過來的新鮮快取直接用，不重打 API */
+    if(opts.onlyDue&&tdxCacheFresh(tdxCacheGet(city.code),Date.now())){
+      q.done++; renderTdxProgress(); continue;
+    }
     q.current=city.zh; q.waiting="";
     renderTdxProgress(); renderTdxRow();
     try{
@@ -3273,8 +3840,14 @@ function cancelTdxAllUpdate(){
   tdxQueue.waiting="取消中…";
   renderTdxProgress();
 }
-/* 每月自動更新：開啟程式／存好金鑰／打開開關時檢查，到期才在背景查 */
-function maybeAutoTdxUpdate(){
+/* 每月自動更新：開啟程式／存好金鑰／打開開關時檢查，到期才在背景查。
+   設了共用代碼時先等共用快取對帳完：對方已更新的縣市同步過來就
+   不用自己再查一遍（省額度）；等太久（12 秒）就照常檢查。 */
+function maybeAutoTdxUpdate(force){
+  if(!force&&typeof scWaitSettled==="function"&&sqEnabled()&&!scIsSettled()){
+    scWaitSettled(12000).then(function(){ maybeAutoTdxUpdate(true); });
+    return;
+  }
   if(tdxQueue.running||tdxBusy) return;
   if(!tdxAutoEnabled()) return;
   var keys=tdxKeys();
@@ -3308,6 +3881,7 @@ $("tdxClearKeys").addEventListener("click",function(){
   cancelTdxAllUpdate();
   store("ztcw:tdx:keys",null); store("ztcw:tdx:token",null);
   tdxLiveCacheClearAll(); lastTdxLiveStats=null;
+  if(typeof scSetCleared==="function") scSetCleared("live");
   $("tdxId").value=""; $("tdxSecret").value="";
   applyTdxToBase();
   if(baseLots.length||lots.length) renderList();
@@ -3325,6 +3899,7 @@ $("tdxClearCache").addEventListener("click",function(){
   }catch(e){}
   tdxMemCache={};
   tdxLiveCacheClearAll(); lastTdxLiveStats=null;
+  if(typeof scSetCleared==="function"){ scSetCleared("rate"); scSetCleared("live"); }
   store("ztcw:tdx:lastFullAt",null);
   applyTdxToBase();
   if(baseLots.length||lots.length) renderList();
@@ -3368,11 +3943,18 @@ $("tdxAutoToggle").addEventListener("click",function(){
 function setCenter(lat,lng,label,fromUser,reason){
   center={lat:lat,lng:lng,label:label};
   centerFromUser=!!fromUser;
+  if(reason!=="locate") centerLocateAcc=null;
   autoExpandNote=""; queryWarning=""; suppressAutoExpand=false;
-  foodAutoNote=""; foodWarning=""; foodSuppressExpand=false;
+  foodAutoNote=""; foodWarning=""; foodSuppressExpand=false; foodTruncNote="";
+  /* 上一個中心查無結果自動放大到的範圍（最高 5 公里）不要沿用到新中心，
+     否則定位後查的是大範圍、看起來不像附近；用戶自己選的範圍則保留。 */
+  if(parkingAutoRadius&&parseInt($("radiusSel").value,10)>1000) $("radiusSel").value="1000";
+  if(foodAutoRadius&&parseInt($("foodRadiusSel").value,10)>1000) $("foodRadiusSel").value="1000";
+  parkingAutoRadius=false; foodAutoRadius=false;
   if(map) map.setView([lat,lng],15);
   if(currentView==="food"){
     parkingDirty=true;
+    foodSub="near";   /* 定位／搜尋後看附近清單，不要停在收藏／想吃 */
     runFoodQuery(reason||"search");
   }else{
     if(foodLoaded) foodDirty=true;
@@ -3391,19 +3973,58 @@ $("locateBtn").addEventListener("click",function(){
     (currentView==="food"?$("foodCitySel"):$("citySel")).focus(); return;
   }
   var btn=$("locateBtn"); btn.disabled=true; btn.textContent="定位中…"; if(currentView!=="food") showRadar();
+  var locatingHtml='<span class="spin"></span>定位中…取得你的目前位置後，會以該座標為中心查詢附近'+
+    (currentView==="food"?"美食":"停車位")+"（下方仍是「"+esc(center.label)+"」的舊清單）。";
+  if(currentView==="food") $("foodStatus").innerHTML=locatingHtml; else setStatus(locatingHtml);
+  /* maximumAge:0 不用舊座標（舊版接受 60 秒內的舊定位，人移動後會查到舊地點附近） */
   navigator.geolocation.getCurrentPosition(function(pos){
     btn.disabled=false; updateHeader();
-    myPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
-    setCenter(myPos.lat,myPos.lng,"我的位置",true);
-    toast(currentView==="food"?"已定位，查詢附近美食":"已定位，查詢附近停車位");
+    var lat=pos.coords.latitude, lng=pos.coords.longitude;
+    var acc=(typeof pos.coords.accuracy==="number"&&isFinite(pos.coords.accuracy))
+      ?pos.coords.accuracy:null;
+    if(!(lat>20.5&&lat<27.5&&lng>117&&lng<124)){
+      hideRadar();
+      toast("定位座標不在台灣附近，沒有用它查詢；請確認定位權限，或手動選縣市／輸入地點");
+      locateFail("定位到的座標不在台灣附近（可能是定位服務異常），沒有用它查詢。");
+      return;
+    }
+    myPos={lat:lat,lng:lng,accuracy:acc};
+    centerLocateAcc=acc;
+    /* 縣市選單同步到定位所在縣市（全台模式不動），畫面與實際中心一致 */
+    if($("citySel").value!=="全台"){
+      var best=null,bestD=1e18;
+      CITIES.forEach(function(c){ var d=distM(lat,lng,c[1],c[2]);
+        if(d<bestD){ bestD=d; best=c[0]; } });
+      if(best) syncCitySelects(best);
+    }
+    setCenter(lat,lng,"我的位置",true,"locate");
+    toast((currentView==="food"?"已定位，查詢你附近的美食":"已定位，查詢你附近的停車位")+
+      (acc!=null&&acc>300?"（定位精度約 "+Math.round(acc)+" 公尺，結果可能偏離）":""));
   },function(err){
     btn.disabled=false; updateHeader(); hideRadar();
-    toast("定位被拒絕或失敗，改用手動選縣市／輸入地點");
-    var failHtml='<span class="err">定位失敗（'+esc(err.message||"使用者拒絕")+'）。</span>'+
-      "沒關係：用上方選單選縣市，或輸入地點關鍵字，一樣能查全台"+(currentView==="food"?"美食":"停車位")+"。";
-    if(currentView==="food") $("foodStatus").innerHTML=failHtml; else setStatus(failHtml);
+    var why=err&&err.code===1?"定位權限被拒絕（請到手機設定允許此網站使用定位）"
+      :err&&err.code===3?"定位逾時（訊號不佳，走到戶外再試一次）"
+      :"目前位置不可用";
+    toast("定位失敗："+why+"。改用手動選縣市／輸入地點");
+    locateFail("定位失敗："+why+"。");
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  function locateFail(head){
+    /* 舊清單保留但明確標示不是你的位置，避免誤認成定位結果 */
+    var tail="沒關係：用上方選單選縣市，或輸入地點關鍵字，一樣能查全台"+
+      (currentView==="food"?"美食":"停車位")+"。";
+    if(currentView==="food"){
+      if(foodShops.length){
+        foodWarning=head+"下方仍是「"+center.label+"」周邊的清單，不是你的目前位置。"+tail;
+        renderFood();
+      }else $("foodStatus").innerHTML='<span class="err">'+esc(head)+"</span>"+tail;
+    }else{
+      if(lots.length){
+        queryWarning=head+"下方仍是「"+center.label+"」周邊的清單，不是你的目前位置。"+tail;
+        renderList();
+      }else setStatus('<span class="err">'+esc(head)+"</span>"+tail);
+    }
     (currentView==="food"?$("foodCitySel"):$("citySel")).focus();
-  },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  }
 });
 function doSearch(kwId,city){
   var kw=$(kwId).value.trim(); if(!kw){ toast("先輸入地點或地址"); return; }
@@ -3713,7 +4334,7 @@ function onCityChange(v){
       setTimeout(function(){ (currentView==="food"?$("foodKw"):$("kw")).focus(); },60);
     }
     autoExpandNote=""; queryWarning=""; suppressAutoExpand=false;
-    foodAutoNote=""; foodWarning=""; foodSuppressExpand=false;
+    foodAutoNote=""; foodWarning=""; foodSuppressExpand=false; foodTruncNote="";
     if(currentView==="food"){ parkingDirty=true; runFoodQuery("city"); }
     else { if(foodLoaded) foodDirty=true; runQuery("city"); }
     return;
@@ -3725,7 +4346,7 @@ $("citySel").addEventListener("change",function(){ onCityChange($("citySel").val
 $("foodCitySel").addEventListener("change",function(){ onCityChange($("foodCitySel").value); });
 $("radiusSel").addEventListener("change",function(){
   /* 用戶自己選的範圍就照用，不自動放大；查無時清單下方有放大按鈕 */
-  suppressAutoExpand=true; autoExpandNote="";
+  suppressAutoExpand=true; autoExpandNote=""; parkingAutoRadius=false;
   runQuery("search");
 });
 $("sortSel").addEventListener("change",function(){ if(lots.length) renderList(); });
@@ -3775,7 +4396,7 @@ $("rateChips").querySelectorAll("[data-rate]").forEach(function(b){
 /* ============ 美食分頁 ============ */
 var foodLoaded=false, foodShops=[], foodSeq=0;
 var foodCat="all", foodOpenOnly=false, foodSub="near";
-var foodWarning="", foodAutoNote="", foodSuppressExpand=false;
+var foodWarning="", foodAutoNote="", foodSuppressExpand=false, foodTruncNote="";
 var foodSaved=store("ztcw:food:saved")||{};
 var randomShopId=null, randomTimer=null;
 var FOOD_CATS=[
@@ -3896,7 +4517,7 @@ function foodOverpassQuery(lat,lng,r){
   return '[out:json][timeout:20];('+
     'nwr["amenity"~"^(restaurant|fast_food|cafe|bar|pub|ice_cream|food_court|biergarten)$"](around:'+r+','+lat+','+lng+');'+
     'nwr["shop"~"^(bakery|pastry|confectionery|coffee|tea)$"](around:'+r+','+lat+','+lng+');'+
-    ');out center tags 500;';
+    ');out center tags 1200;';
 }
 function osmToFood(data){
   var out=[], seen={};
@@ -4139,11 +4760,19 @@ function renderFood(){
   }
   var list=filteredFood();
   var when=new Date().toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"});
+  var foodRadiusNow=parseInt($("foodRadiusSel").value,10);
+  var nearestShop=null;
+  foodShops.forEach(function(s){ if(isFinite(s.dist)&&(nearestShop==null||s.dist<nearestShop)) nearestShop=s.dist; });
   statusEl.innerHTML=(isAllTaiwan()?"<b>全台模式</b>：以「"+esc(center.label)+"」為中心跨縣市搜尋附近美食。"+
       (centerFromUser?"":"尚未定位或搜尋地點，目前先以此為中心；按「定位找美食」或輸入地點可換中心。")+"<br>":"")+
     (foodWarning?'<span class="err">'+esc(foodWarning)+"</span><br>":"")+
     (foodAutoNote?esc(foodAutoNote)+"<br>":"")+
-    "「<b>"+esc(center.label)+"</b>」周邊找到 <b>"+foodShops.length+"</b> 家"+
+    (foodTruncNote?esc(foodTruncNote)+"<br>":"")+
+    (centerLocateAcc!=null?"已用你的目前位置為中心（定位精度約 "+Math.round(centerLocateAcc)+" 公尺"+
+      (centerLocateAcc>300?"，精度偏差較大、結果可能偏離實際位置，可再按一次定位或手動選地點":"")+"）。<br>":"")+
+    "「<b>"+esc(center.label)+"</b>」周邊 "+fmtDist(foodRadiusNow)+" 內找到 <b>"+foodShops.length+"</b> 家"+
+    (nearestShop!=null?"（最近 "+fmtDist(nearestShop)+"，"+
+      ($("foodSortSel").value==="open"?"營業中優先、再依距離排序":"依距離由近到遠排序")+"）":"")+
     (list.length!==foodShops.length?"，篩選後 <b>"+list.length+"</b> 家":"")+
     "・查詢時間 "+when+"<br>資料來源：OpenStreetMap（餐廳／小吃／咖啡飲料／速食／酒吧等）；評分與評論點「看評論」"+(gKey()?"直接顯示 Google 評分評論（快取 30 天）。":"到 Google Maps 查看（設定填 Google Places 金鑰可直接顯示）。");
   listEl.innerHTML=list.slice(0,80).map(function(shop,i){ return foodCardHTML(shop,i); }).join("");
@@ -4192,13 +4821,15 @@ function runFoodQuery(reason){
       var nr=nextRadius(r);
       if(nr){
         foodAutoNote="「"+center.label+"」周邊 "+fmtDist(r)+" 內查無美食，已自動放大到 "+fmtDist(nr)+" 再查。";
-        $("foodRadiusSel").value=String(nr);
+        $("foodRadiusSel").value=String(nr); foodAutoRadius=true;
         toast(foodAutoNote);
         runFoodQuery("expand");
         return;
       }
     }
     foodShops=shops; foodWarning="";
+    foodTruncNote=(data.elements||[]).length>=1200
+      ?"這一帶店家很多，開放資料一次回傳筆數已達上限，清單可能不完整（已依距離由近到遠排序）；縮小搜尋範圍可看到更完整的附近店家。":"";
     renderFood();
   })
   .catch(function(e){
@@ -4345,6 +4976,7 @@ function gSaveCache(){
     .sort(function(a,b){ return gPlacesCache[b].at-gPlacesCache[a].at; });
   keys.slice(200).forEach(function(k){ delete gPlacesCache[k]; });
   store("ztcw:google:cache",gPlacesCache);
+  if(typeof scOnGCacheSaved==="function") scOnGCacheSaved();
 }
 function gStars(r){
   if(r==null) return "";
@@ -4391,7 +5023,8 @@ function gPanelHTML(shop,entry,fromCache){
   }
   html+=gFootHTML(shop,
     "資料來源：Google・查詢於 "+fmtDate(entry.at)+
-    (fromCache?"（本機快取，30 天內不重複查詢）":"")+
+    (entry.shared?"（對方同步的共用快取，30 天內不重複查詢、不扣額度）":
+      fromCache?"（本機快取，30 天內不重複查詢）":"")+
     "・本月已用 "+q.month+"／"+GPLACES_LIMITS.month+" 次",
     d.mapsUri);
   return html;
@@ -4496,7 +5129,8 @@ function onFoodReview(shop,btn){
   }
   if(action==="notfound"){
     panel.innerHTML=gMsgHTML(shop,
-      "Google 上查不到這家店（"+fmtDate(entry.at)+" 查過，7 天內不重複查詢），可到 Google Maps 自己找。");
+      "Google 上查不到這家店（"+fmtDate(entry.at)+" 查過"+
+      (entry.shared?"，對方同步的共用快取":"")+"，7 天內不重複查詢），可到 Google Maps 自己找。");
     bindGPanel(panel,btn); togglePanel(panel,true);
     return false;
   }
@@ -4602,7 +5236,7 @@ function initFood(){
     renderFood();
   });
   $("foodRadiusSel").addEventListener("change",function(){
-    foodSuppressExpand=true; foodAutoNote="";
+    foodSuppressExpand=true; foodAutoNote=""; foodAutoRadius=false;
     runFoodQuery("search");
   });
   $("foodSortSel").addEventListener("change",renderFood);
@@ -4634,6 +5268,7 @@ function initFood(){
   $("gPlacesClearCache").addEventListener("click",function(){
     gPlacesCache={};
     store("ztcw:google:cache",gPlacesCache);
+    if(typeof scSetCleared==="function") scSetCleared("g");
     renderGPlacesState();
     toast("評論快取已清除（本月查詢計數保留）");
   });
@@ -4642,7 +5277,7 @@ function initFood(){
 
 /* ============ 說明驚嘆號／下拉選單／更新日誌 ============ */
 /* 之後每次更新功能：往更新日誌最上方加一條，並改這個版本字串，紅點就會再出現 */
-var CHANGELOG_VERSION="2026-12-30.2";
+var CHANGELOG_VERSION="2026-12-30.3";
 function markChangelogRead(){
   store("ztcw:changelogSeen",CHANGELOG_VERSION);
   var d1=$("changelogDot"), d2=$("setTabDot");
